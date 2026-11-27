@@ -9,11 +9,6 @@ namespace OvermorrowMod.Common.RoomManager
     public class NPCSpawnPoint : ModTileEntity
     {
         /// <summary>
-        /// The room that this spawn point is associated with.
-        /// </summary>
-        public Room Room { get; set; }
-
-        /// <summary>
         /// The NPC that this spawn point should create.
         /// </summary>
         public virtual int NPCType { get; set; } = 0;
