@@ -30,6 +30,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             new BookshelfCell(),
             new CorridorCell(),
             new WritingRoom(),
+            new MiddleStair(),
         };
 
         protected override GridRoom[] AllowedNeighbors(Direction side) => side switch

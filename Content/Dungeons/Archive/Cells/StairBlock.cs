@@ -48,6 +48,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             typeof(CorridorCell),
             typeof(CombatRoom),
             typeof(WritingRoom),
+            typeof(MiddleStair),
         };
 
         public override HashSet<Type> GetAcceptedNeighbors(int subCol, int subRow, Direction side)

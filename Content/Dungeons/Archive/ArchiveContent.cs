@@ -109,6 +109,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
         {
             var loungeAnchors = new List<Point>();
             var fireplaceAnchors = new List<Point>();
+            var middleStairAnchors = new List<Point>();
             var seenGroups = new HashSet<int>();
 
             for (int col = 0; col < grid.Cols; col++)
@@ -122,6 +123,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
                     Point anchor = new Point(col - slot.SubCol, row - slot.SubRow);
                     if (slot.Room is FireplaceRoom) fireplaceAnchors.Add(anchor);
                     else if (slot.Room is LoungeRoom) loungeAnchors.Add(anchor);
+                    else if (slot.Room is MiddleStair) middleStairAnchors.Add(anchor);
                 }
             }
 
@@ -153,6 +155,9 @@ namespace OvermorrowMod.Content.Dungeons.Archive
                 ReplaceGroupRoom(grid, anchor, new FireplaceRoom());
                 fireplaceAnchors.Add(anchor);
             }
+
+            foreach (var anchor in middleStairAnchors)
+                if (rand.Next(2) == 0) ReplaceGroupRoom(grid, anchor, new MiddleStair { SecondLayout = true });
         }
 
         private static bool NearAnyFireplace(List<Point> fireplaceAnchors, Point anchor) => DistanceToNearestFireplace(fireplaceAnchors, anchor) < MinFireplaceSpacing;
