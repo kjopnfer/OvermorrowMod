@@ -129,7 +129,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         private Point? _walkOrigin;
         private List<(LayoutDirection Dir, Point Anchor)> _onwardDoors;
 
-        private GridGenerator(DungeonContent content, IEnumerable<Func<GridRoom>> extraRequiredRooms, int dungeonIndex, PlanOptions options)
+        private GridGenerator(DungeonContent content, List<Func<GridRoom>> requiredRooms, IEnumerable<Func<GridRoom>> extraRequiredRooms, int dungeonIndex, PlanOptions options)
         {
             _content = content;
             _typeWeights = content.TypeWeights;
@@ -139,8 +139,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             // _requiredRooms is the dungeon's own feature set (also what forks decorate with).
             // _spineRequiredRooms adds the per-dungeon extras (e.g. a portal door) the spine must place
             // exactly once, kept out of the fork's feature picker so they are never duplicated.
-            _requiredRooms = content.RequiredRooms;
-            _spineRequiredRooms = new List<Func<GridRoom>>(content.RequiredRooms);
+            _requiredRooms = requiredRooms;
+            _spineRequiredRooms = new List<Func<GridRoom>>(requiredRooms);
             if (extraRequiredRooms != null) _spineRequiredRooms.AddRange(extraRequiredRooms);
             _dungeonIndex = dungeonIndex;
             _diagnostics = options.Diagnostics;
@@ -169,6 +169,10 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// </param>
         public static DungeonPlan Plan(DungeonContent content, Random rand, IReadOnlyCollection<LayoutDirection> doorDirections, IEnumerable<Func<GridRoom>> extraRequiredRooms, int dungeonIndex, PlanOptions options, IReadOnlyList<(LayoutDirection Dir, Func<GridRoom> Factory)> exits, int zone, IReadOnlyDictionary<LayoutDirection, int> doorZones)
         {
+            var required = new List<Func<GridRoom>>(content.RequiredRooms);
+            foreach (var choices in content.RequiredRoomChoices)
+                required.Add(choices[rand.Next(choices.Length)]);
+
             var rooms = new List<Func<GridRoom>>();
             if (extraRequiredRooms != null) rooms.AddRange(extraRequiredRooms);
             var plannedExits = new List<(LayoutDirection Dir, Func<GridRoom> Factory)>();
@@ -181,11 +185,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 else plannedExits.Add(exit);
             }
 
-            var plan = new GridGenerator(content, rooms, dungeonIndex, options).PlanDungeon(rand, doorDirections, plannedExits, zone, doorZones);
+            var plan = new GridGenerator(content, required, rooms, dungeonIndex, options).PlanDungeon(rand, doorDirections, plannedExits, zone, doorZones);
             if (plan != null) return plan;
 
             rooms.AddRange(plannedExits.Where(e => e.Dir.SpineEnd(marchesDown) == 0).Select(e => e.Factory));
-            plan = new GridGenerator(content, rooms, dungeonIndex, options).PlanDungeon(rand, doorDirections, plannedExits.Where(e => e.Dir.SpineEnd(marchesDown) != 0).ToList(), zone, doorZones);
+            plan = new GridGenerator(content, required, rooms, dungeonIndex, options).PlanDungeon(rand, doorDirections, plannedExits.Where(e => e.Dir.SpineEnd(marchesDown) != 0).ToList(), zone, doorZones);
             plan.Stats.ExitForkFallbacks++;
             return plan;
         }

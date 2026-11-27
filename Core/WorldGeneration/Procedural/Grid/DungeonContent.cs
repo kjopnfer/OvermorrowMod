@@ -61,6 +61,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// </summary>
         public abstract List<Func<GridRoom>> RequiredRooms { get; }
 
+        /// <summary>
+        /// Required room slots. Each slot places one of its options, picked once per dungeon from the planner's random.
+        /// </summary>
+        public virtual List<Func<GridRoom>[]> RequiredRoomChoices => new();
+
         public abstract GridRoom CreateCombat(bool isFeature);
         public abstract GridRoom CreateChest(bool isFeature);
         public abstract GridRoom CreateDoor(bool isFeature);
