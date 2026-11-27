@@ -124,5 +124,25 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public readonly List<(LayoutDirection Door, int Tiles, bool ForwardRoute, double TrapShare, double DeadEndShare)> Approaches = new();
         public int TreasureDoors;
         public long ElapsedMs;
+
+        public int SpineMoves;
+        public int SpineVerticalMoves;
+
+        /// <summary>
+        /// Every required room the dungeon asked for, with where an instance of its type was found: on the spine, off it, or nowhere.
+        /// </summary>
+        public readonly List<(string Room, RoomPlacement Where)> RequiredRooms = new();
+
+        /// <summary>
+        /// Per exit door: rows below the walk origin (negative when above) and the dungeon's height in rows.
+        /// </summary>
+        public readonly List<(LayoutDirection Exit, int Depth, int Rows)> ExitDepths = new();
+    }
+
+    public enum RoomPlacement
+    {
+        Spine,
+        Branch,
+        Missing
     }
 }

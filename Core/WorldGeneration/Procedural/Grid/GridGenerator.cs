@@ -221,6 +221,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             // A hub has a spawn room, a junction, one spine-end door and a door below. The spawn takes the free spine
             // end, the spine runs from the junction to the spine-end door, and a switchback drops from below the
             // junction to the door below.
+            var requestedRooms = _spineRequiredRooms.Select(factory => factory().GetType()).ToList();
             Func<GridRoom> spawnFactory = null, junctionFactory = null;
             if (!_marchesDown && doorAtStart != doorAtEnd && forkDirs.Any(d => d.Delta().Y > 0))
             {
@@ -715,8 +716,15 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 LogWarn($"OvermorrowDungeon: {dir} exit door at row {anchor.Y} is in the back half (middle row {middleRow}).");
             }
 
+            var spineRooms = spineAndHubSteps.Concat(spinePath.Rooms).Append(new PathStep(grid.GetSlot(start.X, start.Y).Room, start)).Append(new PathStep(grid.GetSlot(endTarget.X, endTarget.Y).Room, endTarget));
+            if (hubStart.HasValue) spineRooms = spineRooms.Append(new PathStep(grid.GetSlot(spawn.X, spawn.Y).Room, spawn));
+            RecordShape(grid, spineSteps ?? new List<PathStep>(), spineRooms.ToList(), requestedRooms);
+
             var meaningfulDoors = doorAnchors.Select(kv => (kv.Key, kv.Value)).Concat(exitAnchors).ToList();
             Point? walkOrigin = spawnRoomAnchor ?? (doorAnchors.Count > 0 ? doorAnchors.First().Value : null);
+            if (walkOrigin.HasValue)
+                foreach (var (dir, anchor) in exitAnchors)
+                    _stats.ExitDepths.Add((dir, anchor.Y - walkOrigin.Value.Y, maxRow - minRow + 1));
             var walkTiles = walkOrigin.HasValue ? WalkTiles(grid, walkOrigin.Value) : new Dictionary<Point, int>();
             var monotoneByDoor = meaningfulDoors.Select(door => MonotoneCells(grid, door.Item2, door.Item1)).ToList();
             var onwardMonotone = meaningfulDoors.Select((door, i) => (door, i)).Where(d => d.door.Item2 != walkOrigin).Select(d => monotoneByDoor[d.i]).ToList();
@@ -2256,6 +2264,29 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         {
             for (int i = placed.Count - 1; i >= 0; i--)
                 grid.Clear(placed[i].cell, placed[i].anchor.X, placed[i].anchor.Y);
+        }
+
+        private void RecordShape(DungeonGrid grid, List<PathStep> spineSteps, List<PathStep> spineRooms, List<Type> requestedRooms)
+        {
+            for (int i = 1; i < spineSteps.Count; i++)
+            {
+                _stats.SpineMoves++;
+                if (spineSteps[i].Anchor.Y != spineSteps[i - 1].Anchor.Y) _stats.SpineVerticalMoves++;
+            }
+
+            var spineGroups = spineRooms.Select(step => grid.GetSlot(step.Anchor.X, step.Anchor.Y).GroupId).ToHashSet();
+            var claimed = new HashSet<Point>();
+            foreach (var type in requestedRooms)
+            {
+                var found = grid.AnchorsOf(type).Where(a => grid.GetSlot(a.X, a.Y).Room.GetType() == type && !claimed.Contains(a)).OrderByDescending(a => spineGroups.Contains(grid.GetSlot(a.X, a.Y).GroupId)).Take(1).ToList();
+                if (found.Count == 0)
+                {
+                    _stats.RequiredRooms.Add((type.Name, RoomPlacement.Missing));
+                    continue;
+                }
+                claimed.Add(found[0]);
+                _stats.RequiredRooms.Add((type.Name, spineGroups.Contains(grid.GetSlot(found[0].X, found[0].Y).GroupId) ? RoomPlacement.Spine : RoomPlacement.Branch));
+            }
         }
 
         private static List<PathStep> RoomSteps(DungeonGrid grid, List<Point> anchors)

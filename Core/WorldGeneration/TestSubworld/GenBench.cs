@@ -77,6 +77,8 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
             sb.AppendLine();
             AppendZones(sb, layouts);
             sb.AppendLine();
+            AppendShape(sb, layouts);
+            sb.AppendLine();
             AppendRoomCounts(sb, plans);
             sb.AppendLine();
             sb.AppendLine($"GC collections: gen0 {GC.CollectionCount(0) - gen0}, gen1 {GC.CollectionCount(1) - gen1}, gen2 {GC.CollectionCount(2) - gen2}");
@@ -224,6 +226,47 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
                 }
                 sb.AppendLine($"  dungeon {d}: " + string.Join(", ", counts.Select(kv => $"zone {kv.Key} {(double)kv.Value / layouts.Count:0.0}")));
             }
+        }
+
+        /// <summary>
+        /// Per dungeon index: plan success, size in cells, the vertical share of spine moves, feature rooms and exit depth; then
+        /// where each required room type was placed.
+        /// </summary>
+        private static void AppendShape(StringBuilder sb, List<DungeonPlan[]> layouts)
+        {
+            sb.AppendLine("shape          accepted  cols x rows  spine vertical  features | exit         depth: average    min  share of rows");
+            for (int d = 0; d < layouts[0].Length; d++)
+            {
+                var plans = layouts.Select(l => l[d]).ToList();
+                double cols = plans.Average(p => p.BoundsMax.X - p.BoundsMin.X + 1);
+                double rows = plans.Average(p => p.BoundsMax.Y - p.BoundsMin.Y + 1);
+                int moves = plans.Sum(p => p.Stats.SpineMoves);
+                double vertical = moves == 0 ? 0 : (double)plans.Sum(p => p.Stats.SpineVerticalMoves) / moves;
+                string line = $"  dungeon {d}  {plans.Count(p => p.Stats.Accepted),4} of {plans.Count,-3} {cols,5:0} x {rows,-5:0} {vertical,14:P0} {plans.Average(FeatureRooms),9:0.0} |";
+                foreach (var exit in plans.SelectMany(p => p.Stats.ExitDepths).GroupBy(e => e.Exit))
+                    line += $" {exit.Key,-10} {exit.Average(e => e.Depth),16:0.0} {exit.Min(e => e.Depth),6} {exit.Average(e => (double)e.Depth / e.Rows),14:P0}";
+                sb.AppendLine(line);
+            }
+
+            sb.AppendLine("required rooms         spine   branch  missing");
+            foreach (var room in layouts.SelectMany(l => l).SelectMany(p => p.Stats.RequiredRooms).GroupBy(r => r.Room).OrderBy(g => g.Key))
+                sb.AppendLine($"  {room.Key,-18} {room.Count(r => r.Where == RoomPlacement.Spine),7} {room.Count(r => r.Where == RoomPlacement.Branch),8} {room.Count(r => r.Where == RoomPlacement.Missing),8}");
+        }
+
+        /// <summary>
+        /// Rooms that are not plain path pieces (filler, connectors, stairs, bridges).
+        /// </summary>
+        private static int FeatureRooms(DungeonPlan plan)
+        {
+            int count = 0;
+            for (int c = 0; c < plan.Grid.Cols; c++)
+                for (int r = 0; r < plan.Grid.Rows; r++)
+                {
+                    var slot = plan.Grid.GetSlot(c, r);
+                    if (slot.IsEmpty || slot.SubCol != 0 || slot.SubRow != 0) continue;
+                    if (slot.Room.Type is not (RoomType.Filler or RoomType.VerticalConnector or RoomType.HorizontalConnector or RoomType.DiagonalConnector or RoomType.Bridge)) count++;
+                }
+            return count;
         }
 
         private static readonly Direction[] Sides = { Direction.Left, Direction.Right, Direction.Top, Direction.Bottom };
