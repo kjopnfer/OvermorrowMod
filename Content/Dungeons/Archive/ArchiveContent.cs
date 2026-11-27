@@ -92,7 +92,9 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [typeof(AscendingStair)] = 0.7,
             [typeof(FireplaceRoom)] = 1.5,
             [typeof(LoungeRoom)] = 0.3,
-            [typeof(CombatRoom)] = 0.7
+            [typeof(CombatRoom)] = 0.7,
+            [typeof(WritingRoom)] = 0.5,
+            [typeof(MiddleStair)] = 0.5,
         };
 
         public override IReadOnlyDictionary<Type, int> StreakLimits => new Dictionary<Type, int>
@@ -162,8 +164,18 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             }
 
             foreach (var anchor in middleStairAnchors)
-                if (rand.Next(2) == 0) ReplaceGroupRoom(grid, anchor, new MiddleStair { SecondLayout = true });
+            {
+                if (!LowerFloorConnected(grid, anchor)) ReplaceGroupRoom(grid, anchor, new WritingRoom());
+                else if (rand.Next(2) == 0) ReplaceGroupRoom(grid, anchor, new MiddleStair { SecondLayout = true });
+            }
         }
+
+        /// <summary>
+        /// Whether a room joins the lower floor of the 3x2 room anchored at <paramref name="anchor"/> on either side.
+        /// </summary>
+        private static bool LowerFloorConnected(DungeonGrid grid, Point anchor) => OpensToward(grid.GetSlot(anchor.X - 1, anchor.Y + 1), Direction.Right) || OpensToward(grid.GetSlot(anchor.X + 3, anchor.Y + 1), Direction.Left);
+
+        private static bool OpensToward(GridSlot slot, Direction side) => slot != null && !slot.IsEmpty && slot.Room.IsOpenSide(slot.SubCol, slot.SubRow, side);
 
         private static bool NearAnyFireplace(List<Point> fireplaceAnchors, Point anchor) => DistanceToNearestFireplace(fireplaceAnchors, anchor) < MinFireplaceSpacing;
 
