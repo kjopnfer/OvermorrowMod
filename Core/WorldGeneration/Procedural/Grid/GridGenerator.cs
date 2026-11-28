@@ -484,13 +484,13 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     bool combatMandatory = !HasCombatBypass(grid, start, endTarget);
 
                     BranchPlacement? branchPlacement = null;
-                    if (spineHasOneCombat && combatMandatory)
+                    if (spineHasOneCombat && combatMandatory && _content.HasCombatLoop)
                     {
                         _search.Phase = SearchPhase.Branch;
                         branchPlacement = TryPlaceBranchThroughSecondCombat(grid, spineSteps, requiredAnchors, spineCostFn, gridCols, gridRows, hub, rand);
                         _search.Phase = SearchPhase.Spine;
                     }
-                    bool branchPlaced = branchPlacement.HasValue;
+                    bool branchPlaced = branchPlacement.HasValue || !_content.HasCombatLoop;
                     if (branchPlaced) _stats.SpineAttemptsWithBranch++;
 
                     int score = 10 * spineSpanRows + totalAnchors;
@@ -674,7 +674,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             _walkOrigin = spawnRoomAnchor ?? (doorAnchors.Count > 0 ? doorAnchors.First().Value : null);
             _onwardDoors = doorAnchors.Select(kv => (kv.Key, kv.Value)).Concat(exitAnchors).Where(d => d.Item2 != _walkOrigin).ToList();
             _search.Phase = SearchPhase.Aux;
-            _stats.AuxAttempts = MaxAuxBranchAttempts;
+            _stats.AuxAttempts = _content.AuxBranchAttempts;
             _stats.AuxPlaced = TryAddAuxBranches(grid, paths, spineCostFn, gridCols, gridRows, rand);
             PlaceRequiredRooms(grid, paths, start, endTarget, spineCostFn, gridCols, gridRows, rand);
             PlaceLandmarks(grid, paths, keyPoints.Append(spawnAnchor).ToList(), start, endTarget, spineCostFn, gridCols, gridRows, rand);
@@ -1385,7 +1385,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         private const int MinExitDoorSpacing = 8;
 
         // Aux branch tuning
-        private const int MaxAuxBranchAttempts = 6;
         private const int MaxAuxNodeManhattan = 10;
         private const int MinAuxNodeManhattan = 3;
         private const int MinDeadEndDepth = 3;
@@ -1433,7 +1432,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             if (parentLimit == 0) return 0;
 
             int placed = 0;
-            for (int attempt = 0; attempt < MaxAuxBranchAttempts; attempt++)
+            for (int attempt = 0; attempt < _content.AuxBranchAttempts; attempt++)
             {
                 var parent = paths[rand.Next(parentLimit)];
                 bool closedLoop = rand.Next(2) == 0;
@@ -1450,7 +1449,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 }
             }
 
-            Log($"OvermorrowDungeon aux branches placed: {placed}/{MaxAuxBranchAttempts}");
+            Log($"OvermorrowDungeon aux branches placed: {placed}/{_content.AuxBranchAttempts}");
             return placed;
         }
 
@@ -2157,11 +2156,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         private static int ChebyshevDistance(Point a, Point b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
 
         /// <summary>
-        /// Most branches <see cref="GrowFromOpenSides"/> adds to one dungeon.
-        /// </summary>
-        private const int GrowthBudget = 8;
-
-        /// <summary>
         /// Rooms <see cref="GridAStar.Grow"/> may try per grown dead end.
         /// </summary>
         private const int GrowExpansions = 300;
@@ -2169,7 +2163,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// <summary>
         /// Grows a branch out of each free opening of the junction rooms (<see cref="GridRoom.IsJunction"/>), openings a room
         /// needs joined (<see cref="GridRoom.HasRequiredConnections"/>) first: a reward dead end grown room by room from the room
-        /// kit (<see cref="TryGrowReward"/>), or else a loop back to a nearby path. Stops after <see cref="GrowthBudget"/> branches.
+        /// kit (<see cref="TryGrowReward"/>), or else a loop back to a nearby path. Stops after <see cref="DungeonContent.GrowthBudget"/> branches.
         /// </summary>
         private void GrowFromOpenSides(DungeonGrid grid, List<DungeonPath> paths, Point start, Point end, EdgeCost costFn, int gridCols, int gridRows, Random rand)
         {
@@ -2186,7 +2180,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             bool bypassBefore = HasCombatBypass(grid, start, end);
             foreach (var (room, opening, _) in frontier)
             {
-                if (_stats.GrownRewards + _stats.GrownLoops >= GrowthBudget) break;
+                if (_stats.GrownRewards + _stats.GrownLoops >= _content.GrowthBudget) break;
                 if (!StillPlaced(grid, room)) continue;
                 var outside = new Point(room.Anchor.X + opening.OutsideCell.X, room.Anchor.Y + opening.OutsideCell.Y);
                 if (!IsEmptyCell(grid, outside.X, outside.Y)) continue;

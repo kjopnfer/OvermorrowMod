@@ -7,11 +7,13 @@ using OvermorrowMod.Content.Dungeons.Archive;
 using OvermorrowMod.Content.Dungeons.Archive.Cells;
 using OvermorrowMod.Content.Dungeons.Inkwell.Cells;
 using OvermorrowMod.Core.LoadingScreen;
+using OvermorrowMod.Core.WorldGeneration.Procedural.Grid;
 using OvermorrowMod.Core.Runs;
 using OvermorrowMod.Core.UI;
 using ReLogic.Content;
 using ReLogic.Graphics;
 using SubworldLibrary;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Terraria;
@@ -32,7 +34,7 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
 
         public override List<GenPass> Tasks => [CreateGenPass()];
 
-        public static TestGenPass CreateGenPass() => new TestGenPass("Loading", 1, () => new SubworldDoorRoom("OvermorrowMod/TestSubworld2"), () => new InkwellDoorRoom("OvermorrowMod/InkwellSubworld"), () => new ArchiveContent());
+        public static TestGenPass CreateGenPass(Func<DungeonContent> contentFactory = null) => new TestGenPass("Loading", 1, () => new SubworldDoorRoom("OvermorrowMod/TestSubworld2"), () => new InkwellDoorRoom("OvermorrowMod/InkwellSubworld"), contentFactory ?? (() => new ArchiveContent()));
 
         public override void OnLoad()
         {

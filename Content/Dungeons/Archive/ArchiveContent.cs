@@ -15,11 +15,17 @@ namespace OvermorrowMod.Content.Dungeons.Archive
 {
     public class ArchiveContent : DungeonContent
     {
-        public override int Cols => 44;
+        /// <summary>
+        /// A short section: a narrower span with one void strip at most, one combat room with no loop, fewer branches and one
+        /// Writing Room or Middle Stair slot.
+        /// </summary>
+        public bool Small { get; init; }
+
+        public override int Cols => Small ? 32 : 44;
         public override int Rows => 30;
 
         public override int MinVoidStrips => 1;
-        public override int MaxVoidStrips => 2;
+        public override int MaxVoidStrips => Small ? 1 : 2;
 
         public override int MaxPlainRun => 6;
 
@@ -72,12 +78,23 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             () => new CombatRoom(),
         };
 
-        public override List<Func<GridRoom>[]> RequiredRoomChoices => new()
+        public override List<Func<GridRoom>[]> RequiredRoomChoices
         {
-            new Func<GridRoom>[] { () => new FireplaceRoom() },
-            new Func<GridRoom>[] { () => new WritingRoom(), () => new MiddleStair() },
-            new Func<GridRoom>[] { () => new WritingRoom(), () => new MiddleStair() },
-        };
+            get
+            {
+                var slots = new List<Func<GridRoom>[]>
+                {
+                    new Func<GridRoom>[] { () => new FireplaceRoom() },
+                    new Func<GridRoom>[] { () => new WritingRoom(), () => new MiddleStair() },
+                };
+                if (!Small) slots.Add(new Func<GridRoom>[] { () => new WritingRoom(), () => new MiddleStair() });
+                return slots;
+            }
+        }
+
+        public override bool HasCombatLoop => !Small;
+        public override int AuxBranchAttempts => Small ? 2 : 6;
+        public override int GrowthBudget => Small ? 4 : 8;
 
         public override List<Func<GridRoom>> LandmarkRooms => new()
         {

@@ -120,6 +120,22 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public virtual int MaxVerticalRun => 2;
 
         /// <summary>
+        /// Whether the spine's combat room gets a loop around it through a second combat room, so the player picks which fight
+        /// to take.
+        /// </summary>
+        public virtual bool HasCombatLoop => true;
+
+        /// <summary>
+        /// Closed loops and reward dead ends tried off the spine and the combat loop.
+        /// </summary>
+        public virtual int AuxBranchAttempts => 6;
+
+        /// <summary>
+        /// Most branches grown from junction rooms' free openings.
+        /// </summary>
+        public virtual int GrowthBudget => 8;
+
+        /// <summary>
         /// Most path pieces (<see cref="GridRoom.IsPathPiece"/>) in a row on a route between the doors and the spawn. A longer run
         /// gets one of <see cref="LandmarkRooms"/> swapped over it where one fits. 0 is no limit.
         /// </summary>

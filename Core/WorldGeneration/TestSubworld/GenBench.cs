@@ -26,9 +26,12 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
             public long WorstMs;
         }
 
-        public static Result Run(int count, int baseSeed, PlanOptions options)
+        /// <param name="contentFactory">
+        /// The content every dungeon of the layout plans with, or null for the TestSubworld's.
+        /// </param>
+        public static Result Run(int count, int baseSeed, PlanOptions options, Func<DungeonContent> contentFactory = null)
         {
-            var pass = TestSubworld.CreateGenPass();
+            var pass = TestSubworld.CreateGenPass(contentFactory);
             var plans = new List<DungeonPlan>();
             var layouts = new List<DungeonPlan[]>();
             var layoutLines = new StringBuilder();
