@@ -1774,7 +1774,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// <summary>
         /// Swaps a <see cref="DungeonContent.LandmarkRooms"/> room over the path pieces of each run longer than
         /// <see cref="DungeonContent.MaxPlainRun"/> on the shortest routes between <paramref name="keyPoints"/>, nearest the run's
-        /// middle first. A room missing required connections grows branches from its free openings, or is undone.
+        /// middle first, or else cuts out the run's middle and routes it again through the room (<see cref="TryRerouteLandmark"/>).
+        /// A room missing required connections grows branches from its free openings, or is undone.
         /// </summary>
         private void PlaceLandmarks(DungeonGrid grid, List<DungeonPath> paths, List<Point> keyPoints, Point start, Point end, EdgeCost costFn, int gridCols, int gridRows, Random rand)
         {
@@ -1789,6 +1790,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 var run = LongRuns(grid, keyPoints, limit).FirstOrDefault(r => !r.Any(stuck.Contains));
                 if (run == null) return;
                 if (TrySwapLandmark(grid, paths, run, factories, start, end, bypassBefore, costFn, gridCols, gridRows, rand)) _stats.LandmarkSwaps++;
+                else if (TryRerouteLandmark(grid, paths, run, factories, start, end, bypassBefore, costFn, gridCols, gridRows, rand)) _stats.LandmarkReroutes++;
                 else stuck.UnionWith(run);
             }
         }
@@ -1840,6 +1842,149 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 }
             }
             return runs.OrderByDescending(r => r.Count).ToList();
+        }
+
+        /// <summary>
+        /// Most rooms <see cref="TryRerouteLandmark"/> cuts from a run.
+        /// </summary>
+        private const int MaxRerouteCut = 6;
+
+        /// <summary>
+        /// Cells around the cut where <see cref="TryRerouteLandmark"/> may place the landmark's footprint.
+        /// </summary>
+        private const int RerouteReach = 2;
+
+        /// <summary>
+        /// Score added in <see cref="TryRerouteLandmark"/> to a spot whose footprint covers none of the cut cells.
+        /// </summary>
+        private const double OffCutPenalty = 4;
+
+        /// <summary>
+        /// Landmark spots tried per room in <see cref="TryRerouteLandmark"/>.
+        /// </summary>
+        private const int RerouteSpotTries = 6;
+
+        /// <summary>
+        /// Clears up to <see cref="MaxRerouteCut"/> rooms from the middle of <paramref name="run"/>, each joined to exactly two
+        /// rooms, places a landmark room near the gap and routes the run's two loose ends to it. Leaves the grid unchanged and
+        /// returns false when no landmark links up without opening a combat bypass or trapping cells.
+        /// </summary>
+        private bool TryRerouteLandmark(DungeonGrid grid, List<DungeonPath> paths, List<int> run, List<Func<GridRoom>> factories, Point start, Point end, bool bypassBefore, EdgeCost costFn, int gridCols, int gridRows, Random rand)
+        {
+            var links = grid.GroupLinks();
+            var anchors = new Dictionary<int, PathStep>();
+            var cells = new Dictionary<int, List<Point>>();
+            for (int c = 0; c < grid.Cols; c++)
+                for (int r = 0; r < grid.Rows; r++)
+                {
+                    var slot = grid.GetSlot(c, r);
+                    if (slot.IsEmpty) continue;
+                    if (!cells.TryGetValue(slot.GroupId, out var list)) cells[slot.GroupId] = list = new List<Point>();
+                    list.Add(new Point(c, r));
+                    if (slot.SubCol == 0 && slot.SubRow == 0) anchors[slot.GroupId] = new PathStep(slot.Room, new Point(c, r));
+                }
+
+            bool Cuttable(int index) => index > 0 && index < run.Count - 1 && links[run[index]].Count == 2 && anchors[run[index]].Cell.Type != RoomType.Bridge;
+            int mid = Enumerable.Range(1, Math.Max(0, run.Count - 2)).Where(Cuttable).OrderBy(i => Math.Abs(i - run.Count / 2)).DefaultIfEmpty(-1).First();
+            if (mid < 0) return false;
+            int first = mid, last = mid;
+            while (last - first + 1 < MaxRerouteCut)
+            {
+                if (Cuttable(first - 1) && (mid - first <= last - mid || !Cuttable(last + 1))) first--;
+                else if (Cuttable(last + 1)) last++;
+                else break;
+            }
+
+            var before = anchors[run[first - 1]];
+            var after = anchors[run[last + 1]];
+            int trappedBefore = _walkOrigin.HasValue && _onwardDoors.Count > 0 ? CountTrapped(grid) : 0;
+            var original = grid.CaptureSlots();
+            int pathCount = paths.Count;
+            var cut = new List<Point>();
+            for (int i = first; i <= last; i++)
+            {
+                var piece = anchors[run[i]];
+                grid.Clear(piece.Cell, piece.Anchor.X, piece.Anchor.Y);
+                cut.AddRange(cells[run[i]]);
+            }
+            var opened = grid.CaptureSlots();
+            var center = new Vector2((float)cut.Average(p => p.X), (float)cut.Average(p => p.Y));
+
+            var order = new List<Func<GridRoom>>(factories);
+            ShuffleInPlace(order, rand);
+            foreach (var factory in order)
+            {
+                var proto = factory();
+                var spots = new List<(Point Anchor, double Score)>();
+                for (int x = cut.Min(p => p.X) - RerouteReach - proto.CellWidth + 1; x <= cut.Max(p => p.X) + RerouteReach; x++)
+                    for (int y = cut.Min(p => p.Y) - RerouteReach - proto.CellHeight + 1; y <= cut.Max(p => p.Y) + RerouteReach; y++)
+                    {
+                        var anchor = new Point(x, y);
+                        if (!InColBounds(gridCols, x) || !InColBounds(gridCols, x + proto.CellWidth - 1) || !InVerticalBounds(gridRows, y) || !InVerticalBounds(gridRows, y + proto.CellHeight - 1)) continue;
+                        if (!FootprintOpen(grid, proto, anchor) || !proto.IsValidPlacement(grid, anchor)) continue;
+                        var middle = new Vector2(x + (proto.CellWidth - 1) / 2f, y + (proto.CellHeight - 1) / 2f);
+                        bool onCut = cut.Any(p => p.X >= x && p.X < x + proto.CellWidth && p.Y >= y && p.Y < y + proto.CellHeight);
+                        spots.Add((anchor, Vector2.Distance(middle, center) + (onCut ? 0 : OffCutPenalty) + rand.NextDouble()));
+                    }
+
+                foreach (var anchor in spots.OrderBy(s => s.Score).Select(s => s.Anchor).Take(RerouteSpotTries))
+                {
+                    grid.RestoreSlots(opened);
+                    paths.RemoveRange(pathCount, paths.Count - pathCount);
+                    var room = factory();
+                    room.IsFeature = true;
+                    grid.Place(room, anchor.X, anchor.Y, grid.NextGroupId());
+                    var legIn = Joined(grid, before, new PathStep(room, anchor)) ? new List<PathStep>() : _search.FindPath(before.Anchor, anchor, before.Cell, costFn);
+                    if (legIn == null) continue;
+                    foreach (var s in legIn)
+                        grid.Place(s.Cell, s.Anchor.X, s.Anchor.Y, grid.NextGroupId());
+                    var legOut = Joined(grid, new PathStep(room, anchor), after) ? new List<PathStep>() : _search.FindPath(anchor, after.Anchor, room, costFn);
+                    if (legOut == null) continue;
+                    foreach (var s in legOut)
+                        grid.Place(s.Cell, s.Anchor.X, s.Anchor.Y, grid.NextGroupId());
+                    if (!bypassBefore && HasCombatBypass(grid, start, end)) continue;
+
+                    var step = new PathStep(room, anchor);
+                    paths.Add(new DungeonPath(id: paths.Count + 1, role: PathRole.ClosedLoopBranch, parent: paths[0], steps: legIn.Concat(legOut).ToList(), combatAnchor: null, rooms: new List<PathStep> { step }));
+                    if (!SettleRoom(grid, paths, step, start, end, bypassBefore, costFn, gridCols, gridRows, rand)) continue;
+                    if (_walkOrigin.HasValue && _onwardDoors.Count > 0 && CountTrapped(grid) > trappedBefore) continue;
+                    return true;
+                }
+            }
+
+            grid.RestoreSlots(original);
+            paths.RemoveRange(pathCount, paths.Count - pathCount);
+            return false;
+        }
+
+        /// <summary>
+        /// Whether a cell of <paramref name="a"/> shares a doorway with a cell of <paramref name="b"/>.
+        /// </summary>
+        private static bool Joined(DungeonGrid grid, PathStep a, PathStep b)
+        {
+            int other = grid.GetSlot(b.Anchor.X, b.Anchor.Y).GroupId;
+            for (int sc = 0; sc < a.Cell.CellWidth; sc++)
+                for (int sr = 0; sr < a.Cell.CellHeight; sr++)
+                {
+                    var slot = grid.GetSlot(a.Anchor.X + sc, a.Anchor.Y + sr);
+                    foreach (var side in AllSides)
+                    {
+                        var neighbor = grid.GetSlot(a.Anchor.X + sc + side.Step().X, a.Anchor.Y + sr + side.Step().Y);
+                        if (neighbor != null && !neighbor.IsEmpty && neighbor.GroupId == other && GridRoom.Connects(slot, side, neighbor)) return true;
+                    }
+                }
+            return false;
+        }
+
+        private static bool FootprintOpen(DungeonGrid grid, GridRoom room, Point anchor)
+        {
+            for (int sc = 0; sc < room.CellWidth; sc++)
+            {
+                if (grid.IsVoid(anchor.X + sc)) return false;
+                for (int sr = 0; sr < room.CellHeight; sr++)
+                    if (!grid.GetSlot(anchor.X + sc, anchor.Y + sr).IsEmpty) return false;
+            }
+            return true;
         }
 
         /// <summary>

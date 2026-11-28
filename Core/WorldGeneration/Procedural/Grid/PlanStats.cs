@@ -128,6 +128,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// Landmark rooms swapped over long runs of path pieces (<see cref="DungeonContent.MaxPlainRun"/>).
         /// </summary>
         public int LandmarkSwaps;
+
+        /// <summary>
+        /// Landmark rooms placed by cutting a long run's middle and routing it again through the room.
+        /// </summary>
+        public int LandmarkReroutes;
         public long ElapsedMs;
 
         public int SpineMoves;
