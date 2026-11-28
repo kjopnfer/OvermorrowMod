@@ -22,16 +22,11 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         // Lounges must always sit between bookshelves, so they accept
         // bookshelves only on both horizontal sides.
-        private static readonly GridRoom[] HorizontalNeighbors =
-        {
-            new BookshelfCell(),
-        };
+        private static readonly IReadOnlySet<string> HorizontalTags = new HashSet<string> { ArchiveTags.Shelf };
 
-        protected override GridRoom[] AllowedNeighbors(Direction side) => side switch
-        {
-            Direction.Left or Direction.Right => HorizontalNeighbors,
-            _ => Array.Empty<GridRoom>(),
-        };
+        public override string NeighborTag => ArchiveTags.Hall;
+
+        protected override IReadOnlySet<string> AcceptedTags(Direction side) => side is Direction.Left or Direction.Right ? HorizontalTags : null;
 
         public override bool IsOpenSide(int subCol, int subRow, Direction side)
         {

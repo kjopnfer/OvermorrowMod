@@ -367,13 +367,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 return false;
 
             // Mutual compatibility: both sides must accept each other
-            var thisAccepts = room.GetAcceptedNeighbors(subCol, subRow, side);
-            var neighborAccepts = neighborRoom.GetAcceptedNeighbors(neighborSlot.SubCol, neighborSlot.SubRow, opposite);
-
-            bool thisAcceptsNeighbor = thisAccepts != null && thisAccepts.Contains(neighborRoom.GetType());
-            bool neighborAcceptsThis = neighborAccepts != null && neighborAccepts.Contains(room.GetType());
-
-            return thisAcceptsNeighbor && neighborAcceptsThis;
+            return room.Accepts(subCol, subRow, side, neighborRoom) && neighborRoom.Accepts(neighborSlot.SubCol, neighborSlot.SubRow, opposite, room);
         }
 
         private static Direction GetOpposite(Direction dir)

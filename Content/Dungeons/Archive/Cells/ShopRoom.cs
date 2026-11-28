@@ -25,24 +25,11 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public static readonly (byte R, byte G, byte B) ShopkeeperMarker = (220, 255, 4);
 
-        private static readonly GridRoom[] HorizontalNeighbors =
-        {
-            new BookshelfCell(),
-            new CorridorCell(),
-            new DescendingStair(),
-            new AscendingStair(),
-            new DescendingStair { EntersFromRight = true },
-            new AscendingStair { EntersFromRight = true },
-        };
+        private static readonly IReadOnlySet<string> VerticalTags = new HashSet<string> { ArchiveTags.Shaft };
 
-        private static readonly GridRoom[] VerticalNeighbors = { new ShaftCell() };
+        public override string NeighborTag => ArchiveTags.Shop;
 
-        protected override GridRoom[] AllowedNeighbors(Direction side) => side switch
-        {
-            Direction.Left or Direction.Right => HorizontalNeighbors,
-            Direction.Top or Direction.Bottom => VerticalNeighbors,
-            _ => Array.Empty<GridRoom>(),
-        };
+        protected override IReadOnlySet<string> AcceptedTags(Direction side) => side is Direction.Left or Direction.Right ? ArchiveTags.FloorPath : VerticalTags;
 
         public override bool IsOpenSide(int subCol, int subRow, Direction side) => true;
 

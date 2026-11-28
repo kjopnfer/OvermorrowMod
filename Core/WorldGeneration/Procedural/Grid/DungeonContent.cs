@@ -94,6 +94,12 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public abstract GridRoom CreateVerticalConnector(bool isFeature);
 
         /// <summary>
+        /// The rooms A* may place along a path, in the order it tries them. Each step's candidates are the kit rooms the room
+        /// before accepts (<see cref="GridRoom.Accepts"/>, <see cref="GridRoom.LeadsTo"/>).
+        /// </summary>
+        public abstract IReadOnlyList<GridRoom> RoomKit { get; }
+
+        /// <summary>
         /// Per-room-type A* weight. Below 1 is preferred, above 1 is avoided.
         /// </summary>
         public abstract IReadOnlyDictionary<Type, double> TypeWeights { get; }

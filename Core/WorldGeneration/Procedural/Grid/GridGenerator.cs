@@ -282,7 +282,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             else if (_content.MaxVoidStrips > 0) grid.AddVoidStrip((bandLeft + bandRight + 1 - _content.VoidStripWidth) / 2, _content.VoidStripWidth);
 
             var borderBlocked = BuildBorderBlockedSet(gridCols, gridRows);
-            _search = new GridAStar(grid, borderBlocked, _streakLimits, _minStreakLimits, _maxVerticalRun, _validateReachability, _stats);
+            _search = new GridAStar(grid, borderBlocked, _content.RoomKit, _streakLimits, _minStreakLimits, _maxVerticalRun, _validateReachability, _stats);
 
             int baseRow = 0;
             int startRow = 0, endRow = 0;
@@ -1646,8 +1646,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         private void PlaceInlineTreasureDoors(DungeonGrid grid, Point spawnAnchor, Random rand)
         {
             var proto = _content.CreateTreasureDoor(true);
-            var acceptLeft = proto.GetAcceptedNeighbors(0, 0, Direction.Left);
-            var acceptRight = proto.GetAcceptedNeighbors(0, 0, Direction.Right);
 
             var candidates = new List<Point>();
             for (int col = 0; col < grid.Cols; col++)
@@ -1664,7 +1662,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     var right = grid.GetSlot(col + 1, row);
                     if (left == null || left.IsEmpty || right == null || right.IsEmpty) continue;
                     if (!GridRoom.Connects(slot, Direction.Left, left) || !GridRoom.Connects(slot, Direction.Right, right)) continue;
-                    if (!acceptLeft.Contains(left.Room.GetType()) || !acceptRight.Contains(right.Room.GetType())) continue;
+                    if (!proto.Accepts(0, 0, Direction.Left, left.Room) || !proto.Accepts(0, 0, Direction.Right, right.Room)) continue;
 
                     var cell = new Point(col, row);
                     if (ChebyshevDistance(cell, spawnAnchor) < InlineTreasureDoorClearance) continue;
@@ -2147,8 +2145,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                             continue;
                         }
                         if (!roomOpen || !neighborOpen) return false;
-                        if (room.GetAcceptedNeighbors(sc, sr, side)?.Contains(neighbor.Room.GetType()) != true) return false;
-                        if (neighbor.Room.GetAcceptedNeighbors(neighbor.SubCol, neighbor.SubRow, side.Opposite())?.Contains(room.GetType()) != true) return false;
+                        if (!room.Accepts(sc, sr, side, neighbor.Room) || !neighbor.Room.Accepts(neighbor.SubCol, neighbor.SubRow, side.Opposite(), room)) return false;
                     }
             return true;
         }

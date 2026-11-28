@@ -23,17 +23,11 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override RoomType Type => RoomType.Bridge;
 
-        private static readonly GridRoom[] HorizontalNeighbors =
-        {
-            new BookshelfCell(),
-            new BridgeCell(),
-        };
+        private static readonly IReadOnlySet<string> HorizontalTags = new HashSet<string> { ArchiveTags.Shelf, ArchiveTags.Bridge };
 
-        protected override GridRoom[] AllowedNeighbors(Direction side) => side switch
-        {
-            Direction.Left or Direction.Right => HorizontalNeighbors,
-            _ => Array.Empty<GridRoom>(),
-        };
+        public override string NeighborTag => ArchiveTags.Bridge;
+
+        protected override IReadOnlySet<string> AcceptedTags(Direction side) => side is Direction.Left or Direction.Right ? HorizontalTags : null;
 
         public override bool IsOpenSide(int subCol, int subRow, Direction side) => side == Direction.Left || side == Direction.Right;
 

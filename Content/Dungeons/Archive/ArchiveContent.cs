@@ -94,6 +94,22 @@ namespace OvermorrowMod.Content.Dungeons.Archive
         public override GridRoom CreateFiller(bool isFeature) => new BookshelfCell { IsFeature = isFeature };
         public override GridRoom CreateVerticalConnector(bool isFeature) => new ShaftCell { IsFeature = isFeature };
 
+        public override IReadOnlyList<GridRoom> RoomKit { get; } = new GridRoom[]
+        {
+            new ShaftCell(),
+            new BookshelfCell(),
+            new CorridorCell(),
+            new DescendingStair(),
+            new AscendingStair(),
+            new DescendingStair { EntersFromRight = true },
+            new AscendingStair { EntersFromRight = true },
+            new FireplaceRoom(),
+            new LoungeRoom(),
+            new WritingRoom(),
+            new MiddleStair(),
+            new BridgeCell(),
+        };
+
         public override IReadOnlyDictionary<Type, double> TypeWeights => new Dictionary<Type, double>
         {
             [typeof(ShaftCell)] = 1.4,

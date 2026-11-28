@@ -63,6 +63,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
         private readonly PlanStats _stats;
         private readonly PendingPlacements _pending;
         private readonly List<Point> _pathShafts = new();
+        private readonly IReadOnlyList<GridRoom> _roomKit;
+        private readonly Dictionary<(GridRoom Room, Direction Side, Point SubCell), GridRoom[]> _candidates = new();
 
         // A node's parent, best cost and placed cell are overwritten whenever a cheaper route to it is found,
         // so walking parents always follows the current best chain.
@@ -93,9 +95,10 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
         /// </summary>
         public SearchPhase Phase { get; set; }
 
-        public GridAStar(DungeonGrid grid, HashSet<Point> blocked, IReadOnlyDictionary<Type, int> streakLimits, IReadOnlyDictionary<Type, int> minStreakLimits, int maxVerticalRun, bool validateReachability, PlanStats stats)
+        public GridAStar(DungeonGrid grid, HashSet<Point> blocked, IReadOnlyList<GridRoom> roomKit, IReadOnlyDictionary<Type, int> streakLimits, IReadOnlyDictionary<Type, int> minStreakLimits, int maxVerticalRun, bool validateReachability, PlanStats stats)
         {
             _grid = grid;
+            _roomKit = roomKit;
             _streakLimits = streakLimits;
             _minStreakLimits = minStreakLimits;
             _maxVerticalRun = maxVerticalRun;
@@ -195,7 +198,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
                 foreach (var exit in prevCell.Exits)
                 {
                     if (filterMoves && forbidden.Includes(exit.CursorDelta)) continue;
-                    if (!GoalAcceptsArrival(current.Position, exit, current.PrevType)) continue;
+                    if (!GoalAcceptsArrival(current.Position, exit, prevCell)) continue;
                     if (_minStreakLimits.TryGetValue(current.PrevType, out int minA) && current.Streak < minA) continue;
                     return ReconstructPath(currentId);
                 }
@@ -216,7 +219,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
                     var candNext = new Point(current.Position.X + exit.CursorDelta.X, current.Position.Y + exit.CursorDelta.Y);
                     bool isCardinalSource = (exit.CursorDelta.X == 0) ^ (exit.CursorDelta.Y == 0);
 
-                    foreach (var candidate in exit.AllowedNext)
+                    foreach (var candidate in Candidates(prevCell, exit))
                     {
                         // Streak: same type increments, different resets, exceed-limit skips.
                         // Leaving a type before its minimum streak is satisfied is rejected.
@@ -328,7 +331,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
                 if (firstCell.HasValue && next != firstCell.Value) continue;
                 int run = exit.CursorDelta.Y != 0 && exit.CursorDelta.X == 0 ? verticalRun + 1 : 0;
                 if (run > _maxVerticalRun) continue;
-                foreach (var candidate in exit.AllowedNext)
+                foreach (var candidate in Candidates(prevCell, exit))
                 {
                     var type = candidate.GetType();
                     bool sameType = type == prevType;
@@ -379,6 +382,17 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
                 _pending.Add(step.Cell, step.Anchor);
                 if (step.Cell.Type == RoomType.VerticalConnector) _pathShafts.Add(step.Anchor);
             }
+        }
+
+        /// <summary>
+        /// The kit rooms that may follow <paramref name="room"/> out of <paramref name="exit"/>, in kit order.
+        /// </summary>
+        private GridRoom[] Candidates(GridRoom room, CellExit exit)
+        {
+            var key = (room, exit.Side, exit.SubCell);
+            if (!_candidates.TryGetValue(key, out var list))
+                _candidates[key] = list = _roomKit.Where(candidate => room.Accepts(exit.SubCell.X, exit.SubCell.Y, exit.Side, candidate) && room.LeadsTo(candidate)).ToArray();
+            return list;
         }
 
         private int AddNode(Node node)
@@ -549,18 +563,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
                         // Mutual AllowedNeighbors check on top of geometry. When one side is a planner-placed
                         // feature, the other side's whitelist is skipped so standard rooms don't have to list
                         // every feature type, but the feature's own whitelist still gates what can dock against it.
-                        if (!neighbor.IsFeature)
-                        {
-                            var weAccept = candidate.GetAcceptedNeighbors(sc, sr, d.side);
-                            if (weAccept == null || !weAccept.Contains(neighbor.GetType()))
-                                return false;
-                        }
-                        if (!candidate.IsFeature)
-                        {
-                            var theyAccept = neighbor.GetAcceptedNeighbors(neighborSubX, neighborSubY, d.opposite);
-                            if (theyAccept == null || !theyAccept.Contains(candidate.GetType()))
-                                return false;
-                        }
+                        if (!neighbor.IsFeature && !candidate.Accepts(sc, sr, d.side, neighbor)) return false;
+                        if (!candidate.IsFeature && !neighbor.Accepts(neighborSubX, neighborSubY, d.opposite, candidate)) return false;
                     }
                 }
             }
@@ -682,17 +686,15 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
 
         /// <summary>
         /// True if <paramref name="exit"/>, taken from <paramref name="cursor"/>, lands on a goal sub-cell whose side facing
-        /// the walker is open and accepts <paramref name="walkerType"/>.
+        /// the walker is open and accepts <paramref name="walker"/>.
         /// </summary>
-        private bool GoalAcceptsArrival(Point cursor, CellExit exit, Type walkerType)
+        private bool GoalAcceptsArrival(Point cursor, CellExit exit, GridRoom walker)
         {
             int subCol = cursor.X + exit.CursorDelta.X - _goalAnchor.X;
             int subRow = cursor.Y + exit.CursorDelta.Y - _goalAnchor.Y;
             if (subCol < 0 || subCol >= _goalRoom.CellWidth || subRow < 0 || subRow >= _goalRoom.CellHeight) return false;
             var facing = exit.Side.Opposite();
-            if (!_goalRoom.IsOpenSide(subCol, subRow, facing)) return false;
-            var accepted = _goalRoom.GetAcceptedNeighbors(subCol, subRow, facing);
-            return accepted != null && accepted.Contains(walkerType);
+            return _goalRoom.IsOpenSide(subCol, subRow, facing) && _goalRoom.Accepts(subCol, subRow, facing, walker);
         }
 
         /// <summary>
