@@ -81,6 +81,8 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
             sb.AppendLine();
             AppendLandmarkGaps(sb, layouts);
             sb.AppendLine();
+            AppendOpenSides(sb, plans);
+            sb.AppendLine();
             AppendRoomCounts(sb, plans);
             sb.AppendLine();
             sb.AppendLine($"GC collections: gen0 {GC.CollectionCount(0) - gen0}, gen1 {GC.CollectionCount(1) - gen1}, gen2 {GC.CollectionCount(2) - gen2}");
@@ -309,6 +311,36 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
                 string Stats(List<double> values) => values.Count == 0 ? $"{"-",7} {"-",6} {"-",6}" : $"{values.Average(),7:0.0} {Percentile(values, 0.9),6:0} {values.Max(),6:0}";
                 sb.AppendLine($"  dungeon {d}  {Stats(nearest),37} | {Stats(runs),40} | {Stats(spineRuns),34}");
             }
+        }
+
+        /// <summary>
+        /// Per room type with more than two openings: how many of its openings are joined to a neighbor, on average and at
+        /// the fewest.
+        /// </summary>
+        private static void AppendOpenSides(StringBuilder sb, List<DungeonPlan> plans)
+        {
+            var used = new Dictionary<string, List<int>>();
+            var declared = new Dictionary<string, int>();
+            foreach (var grid in plans.Select(p => p.Grid))
+                for (int c = 0; c < grid.Cols; c++)
+                    for (int r = 0; r < grid.Rows; r++)
+                    {
+                        var slot = grid.GetSlot(c, r);
+                        if (slot.IsEmpty || slot.SubCol != 0 || slot.SubRow != 0 || slot.Room.Openings.Length <= 2) continue;
+                        string name = slot.Room.GetType().Name;
+                        int joined = slot.Room.Openings.Count(o =>
+                        {
+                            var neighbor = grid.GetSlot(c + o.OutsideCell.X, r + o.OutsideCell.Y);
+                            return neighbor != null && !neighbor.IsEmpty && GridRoom.Connects(grid.GetSlot(c + o.SubCol, r + o.SubRow), o.Side, neighbor);
+                        });
+                        if (!used.ContainsKey(name)) used[name] = new List<int>();
+                        used[name].Add(joined);
+                        declared[name] = slot.Room.Openings.Length;
+                    }
+
+            sb.AppendLine("open sides used        declared  average  fewest");
+            foreach (var name in used.Keys.OrderBy(n => n))
+                sb.AppendLine($"  {name,-20} {declared[name],8} {used[name].Average(),8:0.00} {used[name].Min(),7}");
         }
 
         /// <summary>
