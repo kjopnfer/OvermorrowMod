@@ -18,6 +18,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         public override int PaddingPriority => 10;
         public override bool IsJunction => true;
 
+        private const int MinSpacingBetweenMiddleStairs = 5;
+
         /// <summary>
         /// Paints the second layout, with the bookshelf walls and arches.
         /// </summary>
@@ -46,6 +48,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         }
 
         public override Point AnchorOffsetFromCursor => new Point(0, -1);
+
+        public override bool IsValidPlacement(DungeonGrid grid, Point anchor, PendingPlacements pending = null) => !AnyCellWithin(grid, pending, typeof(MiddleStair), anchor, MinSpacingBetweenMiddleStairs);
 
         public override bool HasRequiredConnections(Func<RoomOpening, bool> joined)
         {
