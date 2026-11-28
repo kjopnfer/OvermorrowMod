@@ -67,12 +67,12 @@ namespace OvermorrowMod.Content.Dungeons.Archive
 
         public override List<Func<GridRoom>> RequiredRooms => new()
         {
-            () => new FireplaceRoom(),
             () => new CombatRoom(),
         };
 
         public override List<Func<GridRoom>[]> RequiredRoomChoices => new()
         {
+            new Func<GridRoom>[] { () => new FireplaceRoom() },
             new Func<GridRoom>[] { () => new WritingRoom(), () => new MiddleStair() },
             new Func<GridRoom>[] { () => new WritingRoom(), () => new MiddleStair() },
         };

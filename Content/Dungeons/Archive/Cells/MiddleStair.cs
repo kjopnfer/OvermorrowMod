@@ -47,6 +47,12 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override Point AnchorOffsetFromCursor => new Point(0, -1);
 
+        public override bool HasRequiredConnections(Func<RoomOpening, bool> joined)
+        {
+            bool Joined(int subCol, int subRow, Direction side) => joined(new RoomOpening(subCol, subRow, side));
+            return Joined(0, 1, Direction.Left) && Joined(2, 1, Direction.Right) && (Joined(0, 0, Direction.Left) || Joined(2, 0, Direction.Right));
+        }
+
         public override bool IsInternalEdge(int subCol, int subRow, Direction side)
         {
             if (subCol == 0 && side == Direction.Right) return true;

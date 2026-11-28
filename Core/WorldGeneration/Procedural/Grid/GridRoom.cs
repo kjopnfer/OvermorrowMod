@@ -299,10 +299,17 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public static bool Connects(GridSlot from, Direction side, GridSlot to) => from.Room.OpensToward(from.SubCol, from.SubRow, side, to.Room) && to.Room.OpensToward(to.SubCol, to.SubRow, side.Opposite(), from.Room);
 
         /// <summary>
-        /// Whether this cell may sit next to an empty neighbor. False for connectors,
-        /// whose open sides must connect to another cell.
+        /// Whether the openings joined to a neighbor are enough for this room to be placed.
         /// </summary>
-        public virtual bool AllowsEmptyNeighbors => true;
+        /// <param name="joined">
+        /// Whether an opening from <see cref="Openings"/> is joined to a neighbor.
+        /// </param>
+        public virtual bool HasRequiredConnections(Func<RoomOpening, bool> joined) => true;
+
+        /// <summary>
+        /// Every opening joined: the rule for connectors, whose open sides must lead somewhere.
+        /// </summary>
+        protected bool AllOpeningsJoined(Func<RoomOpening, bool> joined) => Array.TrueForAll(Openings, opening => joined(opening));
 
         /// <summary>
         /// Whether this room's padding reads correctly facing an empty neighbor. False for connectors;

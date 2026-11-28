@@ -41,7 +41,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         public override bool IsOpenSide(int subCol, int subRow, Direction side) =>
             side == Direction.Top || side == Direction.Bottom;
 
-        public override bool AllowsEmptyNeighbors => false;
+        public override bool HasRequiredConnections(Func<RoomOpening, bool> joined) => AllOpeningsJoined(joined);
 
         private const string AsepritePath = AssetDirectory.GrandArchives + "ShaftCell.aseprite";
 

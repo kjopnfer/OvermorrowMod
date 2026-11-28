@@ -57,12 +57,13 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public abstract IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool> SpawnBindings { get; }
 
         /// <summary>
-        /// Factories for rooms guaranteed to appear on the spine, in order.
+        /// Factories for rooms the spine passes through, in order.
         /// </summary>
         public abstract List<Func<GridRoom>> RequiredRooms { get; }
 
         /// <summary>
-        /// Required room slots. Each slot places one of its options, picked once per dungeon from the planner's random.
+        /// Required room slots, placed wherever they fit once the paths are laid. Each slot places one of its options,
+        /// picked once per dungeon from the planner's random.
         /// </summary>
         public virtual List<Func<GridRoom>[]> RequiredRoomChoices => new();
 

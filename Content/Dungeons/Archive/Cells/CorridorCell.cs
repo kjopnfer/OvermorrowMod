@@ -46,7 +46,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         public override bool IsOpenSide(int subCol, int subRow, Direction side) =>
             side == Direction.Left || side == Direction.Right;
 
-        public override bool AllowsEmptyNeighbors => false;
+        public override bool HasRequiredConnections(Func<RoomOpening, bool> joined) => AllOpeningsJoined(joined);
 
         /// <summary>
         /// A corridor cannot sit directly above or below a shaft, since

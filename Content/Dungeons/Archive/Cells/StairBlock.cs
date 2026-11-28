@@ -134,7 +134,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             return false;
         }
 
-        public override bool AllowsEmptyNeighbors => false;
+        public override bool HasRequiredConnections(Func<RoomOpening, bool> joined) => AllOpeningsJoined(joined);
 
         public override bool IsInternalEdge(int subCol, int subRow, Direction side)
         {
