@@ -21,6 +21,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive
         public override int MinVoidStrips => 1;
         public override int MaxVoidStrips => 2;
 
+        public override int MaxPlainRun => 6;
+
         public override int FillTile => ModContent.TileType<CastleBrick>();
         public override int LiningTile => ModContent.TileType<ArchiveWood>();
 
@@ -75,6 +77,13 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             new Func<GridRoom>[] { () => new FireplaceRoom() },
             new Func<GridRoom>[] { () => new WritingRoom(), () => new MiddleStair() },
             new Func<GridRoom>[] { () => new WritingRoom(), () => new MiddleStair() },
+        };
+
+        public override List<Func<GridRoom>> LandmarkRooms => new()
+        {
+            () => new LoungeRoom(),
+            () => new WritingRoom(),
+            () => new MiddleStair(),
         };
 
         public override GridRoom CreateCombat(bool isFeature) => new CombatRoom { IsFeature = isFeature };

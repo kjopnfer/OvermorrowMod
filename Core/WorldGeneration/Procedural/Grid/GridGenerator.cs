@@ -678,6 +678,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             _stats.AuxAttempts = MaxAuxBranchAttempts;
             _stats.AuxPlaced = TryAddAuxBranches(grid, paths, spineCostFn, gridCols, gridRows, rand);
             PlaceRequiredRooms(grid, paths, start, endTarget, spineCostFn, gridCols, gridRows, rand);
+            PlaceLandmarks(grid, paths, keyPoints.Append(spawnAnchor).ToList(), start, endTarget, spineCostFn, gridCols, gridRows, rand);
 
             PlaceInlineTreasureDoors(grid, spawnAnchor, rand);
             _stats.TreasureDoors = grid.CountPlacements(RoomType.TreasureDoor);
@@ -1703,12 +1704,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
             bool Settle(PathStep room)
             {
-                for (int tries = 0; tries < room.Cell.Openings.Length && !HasRequiredConnections(grid, room) && HasFreeOpening(grid, room); tries++)
-                {
-                    var branch = UnlessTrapping(grid, () => rand.Next(2) == 0 ? TryJunctionReward(grid, paths[0], room, paths.Count + 1, costFn, gridCols, gridRows, rand) : TryJunctionLoop(grid, paths, paths[0], room, paths.Count + 1, start, end, bypassBefore, costFn, rand));
-                    if (branch != null) paths.Add(branch);
-                }
-                if (!HasRequiredConnections(grid, room)) return false;
+                if (!SettleRoom(grid, paths, room, start, end, bypassBefore, costFn, gridCols, gridRows, rand)) return false;
                 claimed.Add(grid.GetSlot(room.Anchor.X, room.Anchor.Y).GroupId);
                 return true;
             }
@@ -1754,7 +1750,145 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             }
         }
 
+        /// <summary>
+        /// Grows reward dead ends and loops from <paramref name="room"/>'s free openings until its required connections
+        /// (<see cref="GridRoom.HasRequiredConnections"/>) hold.
+        /// </summary>
+        private bool SettleRoom(DungeonGrid grid, List<DungeonPath> paths, PathStep room, Point start, Point end, bool bypassBefore, EdgeCost costFn, int gridCols, int gridRows, Random rand)
+        {
+            for (int tries = 0; tries < room.Cell.Openings.Length && !HasRequiredConnections(grid, room) && HasFreeOpening(grid, room); tries++)
+            {
+                var branch = UnlessTrapping(grid, () => rand.Next(2) == 0 ? TryJunctionReward(grid, paths[0], room, paths.Count + 1, costFn, gridCols, gridRows, rand) : TryJunctionLoop(grid, paths, paths[0], room, paths.Count + 1, start, end, bypassBefore, costFn, rand));
+                if (branch != null) paths.Add(branch);
+            }
+            return HasRequiredConnections(grid, room);
+        }
+
         private const int RoomBranchTries = 3;
+
+        /// <summary>
+        /// Runs <see cref="PlaceLandmarks"/> looks at before it stops.
+        /// </summary>
+        private const int MaxLandmarkRuns = 32;
+
+        /// <summary>
+        /// Swaps a <see cref="DungeonContent.LandmarkRooms"/> room over the path pieces of each run longer than
+        /// <see cref="DungeonContent.MaxPlainRun"/> on the shortest routes between <paramref name="keyPoints"/>, nearest the run's
+        /// middle first. A room missing required connections grows branches from its free openings, or is undone.
+        /// </summary>
+        private void PlaceLandmarks(DungeonGrid grid, List<DungeonPath> paths, List<Point> keyPoints, Point start, Point end, EdgeCost costFn, int gridCols, int gridRows, Random rand)
+        {
+            int limit = _content.MaxPlainRun;
+            var factories = _content.LandmarkRooms;
+            if (limit == 0 || factories.Count == 0) return;
+
+            bool bypassBefore = HasCombatBypass(grid, start, end);
+            var stuck = new HashSet<int>();
+            for (int i = 0; i < MaxLandmarkRuns; i++)
+            {
+                var run = LongRuns(grid, keyPoints, limit).FirstOrDefault(r => !r.Any(stuck.Contains));
+                if (run == null) return;
+                if (TrySwapLandmark(grid, paths, run, factories, start, end, bypassBefore, costFn, gridCols, gridRows, rand)) _stats.LandmarkSwaps++;
+                else stuck.UnionWith(run);
+            }
+        }
+
+        /// <summary>
+        /// Runs of more than <paramref name="limit"/> path pieces in a row, as group ids in walking order, on the shortest
+        /// route between each pair of <paramref name="keyPoints"/>. Longest first.
+        /// </summary>
+        private static List<List<int>> LongRuns(DungeonGrid grid, List<Point> keyPoints, int limit)
+        {
+            var links = grid.GroupLinks();
+            var rooms = new Dictionary<int, GridRoom>();
+            for (int c = 0; c < grid.Cols; c++)
+                for (int r = 0; r < grid.Rows; r++)
+                {
+                    var slot = grid.GetSlot(c, r);
+                    if (!slot.IsEmpty) rooms[slot.GroupId] = slot.Room;
+                }
+
+            var keys = keyPoints.Select(p => grid.GetSlot(p.X, p.Y)).Where(s => s != null && !s.IsEmpty).Select(s => s.GroupId).Distinct().ToList();
+            var runs = new List<List<int>>();
+            var ends = new HashSet<(int, int)>();
+            foreach (int source in keys)
+            {
+                var parents = new Dictionary<int, int> { [source] = source };
+                var queue = new Queue<int>();
+                queue.Enqueue(source);
+                while (queue.Count > 0)
+                {
+                    int g = queue.Dequeue();
+                    foreach (int next in links[g])
+                        if (parents.TryAdd(next, g)) queue.Enqueue(next);
+                }
+
+                foreach (int target in keys)
+                {
+                    if (target == source || !parents.ContainsKey(target)) continue;
+                    var run = new List<int>();
+                    for (int g = target; ; g = parents[g])
+                    {
+                        if (rooms[g].IsPathPiece) run.Add(g);
+                        if ((!rooms[g].IsPathPiece || g == source) && run.Count > 0)
+                        {
+                            if (run.Count > limit && ends.Add((Math.Min(run[0], run[^1]), Math.Max(run[0], run[^1])))) runs.Add(run);
+                            run = new List<int>();
+                        }
+                        if (g == source) break;
+                    }
+                }
+            }
+            return runs.OrderByDescending(r => r.Count).ToList();
+        }
+
+        /// <summary>
+        /// Swap spots tried per landmark room in <see cref="TrySwapLandmark"/>.
+        /// </summary>
+        private const int LandmarkSpotTries = 4;
+
+        private bool TrySwapLandmark(DungeonGrid grid, List<DungeonPath> paths, List<int> run, List<Func<GridRoom>> factories, Point start, Point end, bool bypassBefore, EdgeCost costFn, int gridCols, int gridRows, Random rand)
+        {
+            var position = run.Select((g, i) => (g, i)).ToDictionary(x => x.g, x => x.i);
+            var runCells = new List<(Point Cell, int Index)>();
+            for (int c = 0; c < grid.Cols; c++)
+                for (int r = 0; r < grid.Rows; r++)
+                {
+                    var slot = grid.GetSlot(c, r);
+                    if (!slot.IsEmpty && position.TryGetValue(slot.GroupId, out int index)) runCells.Add((new Point(c, r), index));
+                }
+
+            var order = new List<Func<GridRoom>>(factories);
+            ShuffleInPlace(order, rand);
+            double middle = (run.Count - 1) / 2.0;
+            foreach (var factory in order)
+            {
+                var proto = factory();
+                var spots = new Dictionary<Point, double>();
+                foreach (var (cell, index) in runCells)
+                    for (int sc = 0; sc < proto.CellWidth; sc++)
+                        for (int sr = 0; sr < proto.CellHeight; sr++)
+                        {
+                            var anchor = new Point(cell.X - sc, cell.Y - sr);
+                            if (spots.ContainsKey(anchor) || !InColBounds(gridCols, anchor.X) || !InColBounds(gridCols, anchor.X + proto.CellWidth - 1)) continue;
+                            if (!InVerticalBounds(gridRows, anchor.Y) || !InVerticalBounds(gridRows, anchor.Y + proto.CellHeight - 1)) continue;
+                            if (CanSwapIn(grid, proto, anchor)) spots[anchor] = Math.Abs(index - middle) + rand.NextDouble();
+                        }
+
+                foreach (var anchor in spots.OrderBy(s => s.Value).Select(s => s.Key).Take(LandmarkSpotTries))
+                {
+                    var snapshot = grid.CaptureSlots();
+                    int pathCount = paths.Count;
+                    var room = factory();
+                    room.IsFeature = true;
+                    grid.Place(room, anchor.X, anchor.Y, grid.NextGroupId());
+                    if (SettleRoom(grid, paths, new PathStep(room, anchor), start, end, bypassBefore, costFn, gridCols, gridRows, rand)) return true;
+                    grid.RestoreSlots(snapshot);
+                    paths.RemoveRange(pathCount, paths.Count - pathCount);
+                }
+            }
+            return false;
+        }
 
         private const int RoomBranchNodes = 16;
         private const int RoomBranchTargets = 6;

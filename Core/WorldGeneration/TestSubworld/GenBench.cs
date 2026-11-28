@@ -143,6 +143,7 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
             sb.AppendLine($"spawn past the middle toward a door: {plans.Count(p => p.Stats.SpawnTowardDoor)}, fork exit in the back half: {plans.Count(p => p.Stats.ExitInBackHalf)}");
             int treasureDoors = plans.Sum(p => p.Stats.TreasureDoors);
             sb.AppendLine($"treasure doors: {treasureDoors} ({(double)treasureDoors / n:0.00} per dungeon), none in {plans.Count(p => p.Stats.TreasureDoors == 0)} of {n} dungeons");
+            sb.AppendLine($"landmark swaps: {plans.Sum(p => p.Stats.LandmarkSwaps)} ({plans.Average(p => p.Stats.LandmarkSwaps):0.00} per dungeon)");
             var unreachable = plans.Select(UnreachableRooms).ToList();
             sb.AppendLine($"rooms unreachable from the spawn: {unreachable.Sum()} in {unreachable.Count(u => u > 0)} of {n} dungeons");
         }

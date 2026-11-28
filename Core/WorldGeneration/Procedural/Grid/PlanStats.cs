@@ -123,6 +123,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// </summary>
         public readonly List<(LayoutDirection Door, int Tiles, bool ForwardRoute, double TrapShare, double DeadEndShare)> Approaches = new();
         public int TreasureDoors;
+
+        /// <summary>
+        /// Landmark rooms swapped over long runs of path pieces (<see cref="DungeonContent.MaxPlainRun"/>).
+        /// </summary>
+        public int LandmarkSwaps;
         public long ElapsedMs;
 
         public int SpineMoves;

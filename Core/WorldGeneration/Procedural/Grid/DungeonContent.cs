@@ -114,6 +114,17 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public virtual int MaxVerticalRun => 2;
 
         /// <summary>
+        /// Most path pieces (<see cref="GridRoom.IsPathPiece"/>) in a row on a route between the doors and the spawn. A longer run
+        /// gets one of <see cref="LandmarkRooms"/> swapped over it where one fits. 0 is no limit.
+        /// </summary>
+        public virtual int MaxPlainRun => 0;
+
+        /// <summary>
+        /// Rooms swapped over path pieces to break up runs longer than <see cref="MaxPlainRun"/>, tried in a random order.
+        /// </summary>
+        public virtual List<Func<GridRoom>> LandmarkRooms => new();
+
+        /// <summary>
         /// Fewest void strips reserved across the spine before it is planned. Paths cross a strip only
         /// straight across, through rooms of type <see cref="RoomType.Bridge"/>, which the room kit must list as neighbors.
         /// </summary>
