@@ -79,6 +79,8 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
             sb.AppendLine();
             AppendShape(sb, layouts);
             sb.AppendLine();
+            AppendLandmarkGaps(sb, layouts);
+            sb.AppendLine();
             AppendRoomCounts(sb, plans);
             sb.AppendLine();
             sb.AppendLine($"GC collections: gen0 {GC.CollectionCount(0) - gen0}, gen1 {GC.CollectionCount(1) - gen1}, gen2 {GC.CollectionCount(2) - gen2}");
@@ -264,9 +266,94 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
                 {
                     var slot = plan.Grid.GetSlot(c, r);
                     if (slot.IsEmpty || slot.SubCol != 0 || slot.SubRow != 0) continue;
-                    if (slot.Room.Type is not (RoomType.Filler or RoomType.VerticalConnector or RoomType.HorizontalConnector or RoomType.DiagonalConnector or RoomType.Bridge)) count++;
+                    if (!IsPathPiece(slot.Room)) count++;
                 }
             return count;
+        }
+
+        private static bool IsPathPiece(GridRoom room) => room.Type is RoomType.Filler or RoomType.VerticalConnector or RoomType.HorizontalConnector or RoomType.DiagonalConnector or RoomType.Bridge;
+
+        /// <summary>
+        /// Per dungeon index, in rooms: how far each path piece is from the nearest feature room, and the longest run of path
+        /// pieces on the shortest route from the spawn to each door.
+        /// </summary>
+        private static void AppendLandmarkGaps(StringBuilder sb, List<DungeonPlan[]> layouts)
+        {
+            sb.AppendLine("landmark gaps (rooms)   to nearest: average    p90    max | plain run to a door: average    p90    max");
+            for (int d = 0; d < layouts[0].Length; d++)
+            {
+                var nearest = new List<double>();
+                var runs = new List<double>();
+                foreach (var plan in layouts.Select(l => l[d]))
+                {
+                    var (rooms, links) = RoomGraph(plan.Grid);
+                    var landmarks = rooms.Keys.Where(g => !IsPathPiece(rooms[g])).ToList();
+                    nearest.AddRange(Distances(links, landmarks).Steps.Where(kv => IsPathPiece(rooms[kv.Key])).Select(kv => (double)kv.Value));
+                    var spawn = plan.Grid.GetSlot(plan.SpawnAnchor.X, plan.SpawnAnchor.Y);
+                    if (spawn == null || spawn.IsEmpty) continue;
+                    var parents = Distances(links, new List<int> { spawn.GroupId }).Parents;
+                    foreach (int door in rooms.Keys.Where(g => rooms[g].Type == RoomType.Door && g != spawn.GroupId && parents.ContainsKey(g)))
+                    {
+                        int run = 0;
+                        int longest = 0;
+                        for (int g = door; g != spawn.GroupId; g = parents[g])
+                        {
+                            run = IsPathPiece(rooms[g]) ? run + 1 : 0;
+                            longest = Math.Max(longest, run);
+                        }
+                        runs.Add(longest);
+                    }
+                }
+                nearest.Sort();
+                runs.Sort();
+                string Stats(List<double> values) => values.Count == 0 ? $"{"-",7} {"-",6} {"-",6}" : $"{values.Average(),7:0.0} {Percentile(values, 0.9),6:0} {values.Max(),6:0}";
+                sb.AppendLine($"  dungeon {d}  {Stats(nearest),37} | {Stats(runs),40}");
+            }
+        }
+
+        /// <summary>
+        /// Placed rooms by group id, and which groups each group joins through matching open sides.
+        /// </summary>
+        private static (Dictionary<int, GridRoom> Rooms, Dictionary<int, HashSet<int>> Links) RoomGraph(DungeonGrid grid)
+        {
+            var rooms = new Dictionary<int, GridRoom>();
+            var links = new Dictionary<int, HashSet<int>>();
+            for (int c = 0; c < grid.Cols; c++)
+            {
+                for (int r = 0; r < grid.Rows; r++)
+                {
+                    var slot = grid.GetSlot(c, r);
+                    if (slot.IsEmpty) continue;
+                    rooms[slot.GroupId] = slot.Room;
+                    if (!links.ContainsKey(slot.GroupId)) links[slot.GroupId] = new HashSet<int>();
+                    foreach (var side in Sides)
+                    {
+                        var neighbor = grid.GetSlot(c + side.Step().X, r + side.Step().Y);
+                        if (neighbor == null || neighbor.IsEmpty || neighbor.GroupId == slot.GroupId || !GridRoom.Connects(slot, side, neighbor)) continue;
+                        links[slot.GroupId].Add(neighbor.GroupId);
+                    }
+                }
+            }
+            return (rooms, links);
+        }
+
+        private static (Dictionary<int, int> Steps, Dictionary<int, int> Parents) Distances(Dictionary<int, HashSet<int>> links, List<int> sources)
+        {
+            var steps = sources.ToDictionary(g => g, _ => 0);
+            var parents = new Dictionary<int, int>();
+            var queue = new Queue<int>(sources);
+            while (queue.Count > 0)
+            {
+                int g = queue.Dequeue();
+                foreach (int next in links[g])
+                {
+                    if (steps.ContainsKey(next)) continue;
+                    steps[next] = steps[g] + 1;
+                    parents[next] = g;
+                    queue.Enqueue(next);
+                }
+            }
+            return (steps, parents);
         }
 
         private static readonly Direction[] Sides = { Direction.Left, Direction.Right, Direction.Top, Direction.Bottom };
