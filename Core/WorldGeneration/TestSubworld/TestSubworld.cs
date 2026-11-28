@@ -34,7 +34,16 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
 
         public override List<GenPass> Tasks => [CreateGenPass()];
 
-        public static TestGenPass CreateGenPass(Func<DungeonContent> contentFactory = null) => new TestGenPass("Loading", 1, () => new SubworldDoorRoom("OvermorrowMod/TestSubworld2"), () => new InkwellDoorRoom("OvermorrowMod/InkwellSubworld"), contentFactory ?? (() => new ArchiveContent()));
+        /// <summary>
+        /// The Archive's sections (<see cref="ArchiveGenPass"/>), or with <paramref name="contentFactory"/> the generic test
+        /// layout planned with that content.
+        /// </summary>
+        public static TestGenPass CreateGenPass(Func<DungeonContent> contentFactory = null)
+        {
+            Func<GridRoom> onward = () => new SubworldDoorRoom("OvermorrowMod/TestSubworld2");
+            Func<GridRoom> inkwell = () => new InkwellDoorRoom("OvermorrowMod/InkwellSubworld");
+            return contentFactory == null ? new ArchiveGenPass("Loading", 1, onward, inkwell) : new TestGenPass("Loading", 1, onward, inkwell, contentFactory);
+        }
 
         public override void OnLoad()
         {

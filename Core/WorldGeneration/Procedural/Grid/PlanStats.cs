@@ -101,6 +101,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public int ExitForkFallbacks;
 
         /// <summary>
+        /// Times the dungeon was planned again because an exit off the spine ends didn't fit.
+        /// </summary>
+        public int ExitRetries;
+
+        /// <summary>
         /// The spawn room sits past the middle of the dungeon's occupied cells toward one of its doors.
         /// </summary>
         public bool SpawnTowardDoor;

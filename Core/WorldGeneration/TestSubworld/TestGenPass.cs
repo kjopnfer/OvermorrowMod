@@ -10,8 +10,8 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
 {
     public class TestGenPass : GenPass
     {
-        private readonly Func<GridRoom> _sideExit;
-        private readonly Func<GridRoom> _downExit;
+        protected readonly Func<GridRoom> _sideExit;
+        protected readonly Func<GridRoom> _downExit;
         private readonly Func<DungeonContent> _contentFactory;
 
         public TestGenPass(string name, double loadWeight, Func<GridRoom> sideExit, Func<GridRoom> downExit, Func<DungeonContent> contentFactory) : base(name, loadWeight)
@@ -25,7 +25,7 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
         /// Declares this subworld's dungeons: the root, a dungeon below it with an exit at its bottom, and a dungeon east or
         /// west of the root with an exit at its far end.
         /// </summary>
-        public DungeonLayout CreateLayout(Random rand)
+        public virtual DungeonLayout CreateLayout(Random rand)
         {
             var layout = new DungeonLayout();
             LayoutDirection side = rand.Next(2) == 0 ? LayoutDirection.East : LayoutDirection.West;
