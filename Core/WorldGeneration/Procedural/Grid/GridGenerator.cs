@@ -1863,7 +1863,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
         /// <summary>
         /// Clears up to <see cref="MaxRerouteCut"/> rooms from the middle of <paramref name="run"/>, each joined to exactly two
-        /// rooms, places a landmark room near the gap and routes the run's two loose ends to it. Leaves the grid unchanged and
+        /// rooms and none of them a bridge or a planner-placed feature, places a landmark room near the gap and routes the run's two loose ends to it. Leaves the grid unchanged and
         /// returns false when no landmark links up without opening a combat bypass or trapping cells.
         /// </summary>
         private bool TryRerouteLandmark(DungeonGrid grid, List<DungeonPath> paths, List<int> run, List<Func<GridRoom>> factories, Point start, Point end, bool bypassBefore, EdgeCost costFn, int gridCols, int gridRows, Random rand)
@@ -1881,7 +1881,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     if (slot.SubCol == 0 && slot.SubRow == 0) anchors[slot.GroupId] = new PathStep(slot.Room, new Point(c, r));
                 }
 
-            bool Cuttable(int index) => index > 0 && index < run.Count - 1 && links[run[index]].Count == 2 && anchors[run[index]].Cell.Type != RoomType.Bridge;
+            bool Cuttable(int index) => index > 0 && index < run.Count - 1 && links[run[index]].Count == 2 && !anchors[run[index]].Cell.IsFeature && anchors[run[index]].Cell.Type != RoomType.Bridge;
             int mid = Enumerable.Range(1, Math.Max(0, run.Count - 2)).Where(Cuttable).OrderBy(i => Math.Abs(i - run.Count / 2)).DefaultIfEmpty(-1).First();
             if (mid < 0) return false;
             int first = mid, last = mid;
