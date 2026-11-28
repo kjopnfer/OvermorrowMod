@@ -1142,22 +1142,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// </summary>
         private static HashSet<int> RouteGroups(DungeonGrid grid, List<Point> keep)
         {
-            var neighbors = new Dictionary<int, HashSet<int>>();
-            for (int c = 0; c < grid.Cols; c++)
-                for (int r = 0; r < grid.Rows; r++)
-                {
-                    var slot = grid.GetSlot(c, r);
-                    if (slot.IsEmpty) continue;
-                    if (!neighbors.TryGetValue(slot.GroupId, out var set)) neighbors[slot.GroupId] = set = new HashSet<int>();
-                    foreach (var side in CardinalSides)
-                    {
-                        Point step = side.Step();
-                        var other = grid.GetSlot(c + step.X, r + step.Y);
-                        if (other == null || other.IsEmpty || other.GroupId == slot.GroupId) continue;
-                        if (GridRoom.Connects(slot, side, other)) set.Add(other.GroupId);
-                    }
-                }
-
+            var neighbors = grid.GroupLinks();
             var kept = keep.Select(p => grid.GetSlot(p.X, p.Y).GroupId).ToHashSet();
             var leaves = new Queue<int>(neighbors.Keys.Where(g => neighbors[g].Count <= 1 && !kept.Contains(g)));
             var removed = new HashSet<int>();

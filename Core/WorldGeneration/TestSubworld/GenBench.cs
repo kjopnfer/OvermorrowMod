@@ -316,24 +316,13 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
         private static (Dictionary<int, GridRoom> Rooms, Dictionary<int, HashSet<int>> Links) RoomGraph(DungeonGrid grid)
         {
             var rooms = new Dictionary<int, GridRoom>();
-            var links = new Dictionary<int, HashSet<int>>();
             for (int c = 0; c < grid.Cols; c++)
-            {
                 for (int r = 0; r < grid.Rows; r++)
                 {
                     var slot = grid.GetSlot(c, r);
-                    if (slot.IsEmpty) continue;
-                    rooms[slot.GroupId] = slot.Room;
-                    if (!links.ContainsKey(slot.GroupId)) links[slot.GroupId] = new HashSet<int>();
-                    foreach (var side in Sides)
-                    {
-                        var neighbor = grid.GetSlot(c + side.Step().X, r + side.Step().Y);
-                        if (neighbor == null || neighbor.IsEmpty || neighbor.GroupId == slot.GroupId || !GridRoom.Connects(slot, side, neighbor)) continue;
-                        links[slot.GroupId].Add(neighbor.GroupId);
-                    }
+                    if (!slot.IsEmpty) rooms[slot.GroupId] = slot.Room;
                 }
-            }
-            return (rooms, links);
+            return (rooms, grid.GroupLinks());
         }
 
         private static (Dictionary<int, int> Steps, Dictionary<int, int> Parents) Distances(Dictionary<int, HashSet<int>> links, List<int> sources)
