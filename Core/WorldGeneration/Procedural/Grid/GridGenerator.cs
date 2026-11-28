@@ -2044,7 +2044,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// </summary>
         private DungeonPath TryBranchToRoom(DungeonGrid grid, List<DungeonPath> paths, GridRoom room, EdgeCost costFn, int gridCols, int gridRows, Random rand)
         {
-            var nodes = paths.SelectMany(path => BranchNodes(grid, path.Steps, path.Rooms).Select(node => (node, path))).Where(n => grid.GetSlot(n.node.Anchor.X, n.node.Anchor.Y).Room == n.node.Cell).ToList();
+            var nodes = paths.SelectMany(path => BranchNodes(grid, path.Steps, path.Rooms).Select(node => (node, path))).Where(n => StillPlaced(grid, n.node)).ToList();
             ShuffleInPlace(nodes, rand);
             foreach (var (node, parent) in nodes.Take(RoomBranchNodes))
             {
@@ -2190,7 +2190,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             foreach (var (room, opening, _) in frontier)
             {
                 if (_stats.GrownRewards + _stats.GrownLoops >= GrowthBudget) break;
-                if (grid.GetSlot(room.Anchor.X, room.Anchor.Y).Room != room.Cell) continue;
+                if (!StillPlaced(grid, room)) continue;
                 var outside = new Point(room.Anchor.X + opening.OutsideCell.X, room.Anchor.Y + opening.OutsideCell.Y);
                 if (!IsEmptyCell(grid, outside.X, outside.Y)) continue;
 
@@ -2275,7 +2275,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             {
                 foreach (var node in BranchNodes(grid, path.Steps, path.Rooms))
                 {
-                    if (node.Anchor == room.Anchor || grid.GetSlot(node.Anchor.X, node.Anchor.Y).Room != node.Cell) continue;
+                    if (node.Anchor == room.Anchor || !StillPlaced(grid, node)) continue;
                     int distance = DistanceToFootprint(room, node.Anchor);
                     if (distance >= MinAuxNodeManhattan && distance <= MaxAuxNodeManhattan) targets.Add(node);
                 }
@@ -2301,6 +2301,15 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 return new DungeonPath(id: newId, role: PathRole.ClosedLoopBranch, parent: parent, steps: legSteps, combatAnchor: null);
             }
             return null;
+        }
+
+        /// <summary>
+        /// Whether a room of <paramref name="step"/>'s type still has its anchor at the step's anchor.
+        /// </summary>
+        private static bool StillPlaced(DungeonGrid grid, PathStep step)
+        {
+            var slot = grid.GetSlot(step.Anchor.X, step.Anchor.Y);
+            return !slot.IsEmpty && slot.SubCol == 0 && slot.SubRow == 0 && slot.Room.GetType() == step.Cell.GetType();
         }
 
         private static int DistanceToFootprint(PathStep room, Point p)
