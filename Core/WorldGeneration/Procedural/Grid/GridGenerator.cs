@@ -1286,11 +1286,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             var branchCombatProto = _content.CreateCombat(true);
             int bw = branchCombatProto.CellWidth;
             int bh = branchCombatProto.CellHeight;
-            const int BranchDepthMin = 3;
+            const int BranchDepthMin = 2;
             const int BranchDepthMax = 4;
             const int MaxColumnJitter = 4;
-            const int MaxLegRooms = 7;
-            const int LegMaxExpansions = 800;
+            const int MaxLegRooms = 10;
+            const int LegMaxExpansions = 1600;
             const int MaxPositionAttempts = 20;
             int beforeCap = System.Math.Min(8, beforeNodes.Count);
             int afterCap = System.Math.Min(8, afterNodes.Count);
