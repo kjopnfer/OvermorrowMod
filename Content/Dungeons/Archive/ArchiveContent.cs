@@ -123,7 +123,6 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             new FireplaceRoom(),
             new LoungeRoom(),
             new WritingRoom(),
-            new MiddleStair(),
             new BridgeCell(),
         };
 

@@ -141,10 +141,10 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             _streakLimits = content.StreakLimits;
             _minStreakLimits = content.MinStreakLimits;
             _maxVerticalRun = content.MaxVerticalRun;
-            // _requiredRooms is the dungeon's own feature set (also what forks decorate with).
-            // _spineRequiredRooms adds the per-dungeon extras (e.g. a portal door) the spine must place
-            // exactly once, kept out of the fork's feature picker so they are never duplicated.
-            _requiredRooms = requiredRooms.Concat(placedRooms.Select(slot => slot[0])).ToList();
+            // _requiredRooms is what forks decorate with: the dungeon's own feature set, less rooms a fork's one way in and
+            // one way out can't satisfy (PassThroughSuffices). _spineRequiredRooms adds the per-dungeon extras (e.g. a portal
+            // door) the spine must place exactly once, kept out of the fork's feature picker so they are never duplicated.
+            _requiredRooms = requiredRooms.Concat(placedRooms.Select(slot => slot[0])).Where(factory => PassThroughSuffices(factory())).ToList();
             _placedRooms = placedRooms;
             _spineRequiredRooms = new List<Func<GridRoom>>(requiredRooms);
             if (extraRequiredRooms != null) _spineRequiredRooms.AddRange(extraRequiredRooms);
@@ -1709,7 +1709,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// Places each <see cref="_placedRooms"/> room the grid doesn't already hold (a fork may have placed one): by swapping
         /// plain path cells for its footprint (<see cref="SwapSpots"/>), or else at the end of a new dead end
         /// (<see cref="TryBranchToRoom"/>). When the room's required connections (<see cref="GridRoom.HasRequiredConnections"/>)
-        /// are missing, loops and reward dead ends grow from its free openings; a spot they can't satisfy is undone.
+        /// are missing, loops and reward dead ends grow from its free openings; a spot they can't satisfy is undone. A held
+        /// room grows them the same way but stays where it is.
         /// </summary>
         private void PlaceRequiredRooms(DungeonGrid grid, List<DungeonPath> paths, Point start, Point end, EdgeCost costFn, int gridCols, int gridRows, Random rand)
         {
@@ -1733,10 +1734,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             foreach (var slot in _placedRooms)
             {
                 var types = slot.Select(factory => factory().GetType()).ToArray();
-                var existing = types.SelectMany(type => grid.AnchorsOf(type).Select(a => grid.GetSlot(a.X, a.Y)).Where(s => s.Room.GetType() == type)).FirstOrDefault(s => !claimed.Contains(s.GroupId));
-                if (existing != null)
+                var existing = types.SelectMany(type => grid.AnchorsOf(type).Where(a => grid.GetSlot(a.X, a.Y).Room.GetType() == type)).Cast<Point?>().FirstOrDefault(a => !claimed.Contains(grid.GetSlot(a.Value.X, a.Value.Y).GroupId));
+                if (existing is Point held)
                 {
-                    claimed.Add(existing.GroupId);
+                    claimed.Add(grid.GetSlot(held.X, held.Y).GroupId);
+                    SettleRoom(grid, paths, new PathStep(grid.GetSlot(held.X, held.Y).Room, held), start, end, bypassBefore, costFn, gridCols, gridRows, rand);
                     continue;
                 }
 
@@ -1942,7 +1944,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     {
                         var anchor = new Point(x, y);
                         if (!InColBounds(gridCols, x) || !InColBounds(gridCols, x + proto.CellWidth - 1) || !InVerticalBounds(gridRows, y) || !InVerticalBounds(gridRows, y + proto.CellHeight - 1)) continue;
-                        if (!FootprintOpen(grid, proto, anchor) || !proto.IsValidPlacement(grid, anchor)) continue;
+                        if (!FootprintOpen(grid, proto, anchor) || !proto.IsValidPlacement(grid, anchor) || !SidesAgree(grid, proto, anchor)) continue;
                         var middle = new Vector2(x + (proto.CellWidth - 1) / 2f, y + (proto.CellHeight - 1) / 2f);
                         bool onCut = cut.Any(p => p.X >= x && p.X < x + proto.CellWidth && p.Y >= y && p.Y < y + proto.CellHeight);
                         spots.Add((anchor, Vector2.Distance(middle, center) + (onCut ? 0 : OffCutPenalty) + rand.NextDouble()));
@@ -1995,6 +1997,26 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     }
                 }
             return false;
+        }
+
+        /// <summary>
+        /// Whether every side of <paramref name="room"/>'s footprint facing a placed room is open on both sides with each
+        /// accepting the other, or closed on both.
+        /// </summary>
+        private static bool SidesAgree(DungeonGrid grid, GridRoom room, Point anchor)
+        {
+            for (int sc = 0; sc < room.CellWidth; sc++)
+                for (int sr = 0; sr < room.CellHeight; sr++)
+                    foreach (var side in AllSides)
+                    {
+                        if (room.IsInternalEdge(sc, sr, side)) continue;
+                        var neighbor = grid.GetSlot(anchor.X + sc + side.Step().X, anchor.Y + sr + side.Step().Y);
+                        if (neighbor == null || neighbor.IsEmpty) continue;
+                        bool roomOpen = room.OpensToward(sc, sr, side, neighbor.Room);
+                        if (roomOpen != neighbor.Room.OpensToward(neighbor.SubCol, neighbor.SubRow, side.Opposite(), room)) return false;
+                        if (roomOpen && (!room.Accepts(sc, sr, side, neighbor.Room) || !neighbor.Room.Accepts(neighbor.SubCol, neighbor.SubRow, side.Opposite(), room))) return false;
+                    }
+            return true;
         }
 
         private static bool FootprintOpen(DungeonGrid grid, GridRoom room, Point anchor)
@@ -2722,6 +2744,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             paths.Add(new DungeonPath(id: paths.Count + 1, role: PathRole.DeadEndBranch, parent: paths[0], steps: steps, combatAnchor: null, placeholderAnchor: doorAnchor.Value));
             return doorAnchor;
         }
+
+        /// <summary>
+        /// Whether two joined openings can be enough for <paramref name="room"/>'s required connections (<see cref="GridRoom.HasRequiredConnections"/>).
+        /// </summary>
+        private static bool PassThroughSuffices(GridRoom room) => room.Openings.Any(a => room.Openings.Any(b => room.HasRequiredConnections(o => o.Equals(a) || o.Equals(b))));
 
         /// <summary>
         /// Places one feature room (built by <paramref name="factory"/>, marked a planner feature so
