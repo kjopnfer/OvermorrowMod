@@ -43,7 +43,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override bool OwnsPadding => true;
 
-        private const string AsepritePath = AssetDirectory.GrandArchives + "BookshelfCell.aseprite";
+        internal const string AsepritePath = AssetDirectory.GrandArchives + "BookshelfCell.aseprite";
 
         // Build / BuildPadding / PlaceFurniture
 

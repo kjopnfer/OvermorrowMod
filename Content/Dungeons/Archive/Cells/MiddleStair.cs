@@ -84,6 +84,15 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             int interiorW = CellWidth * DungeonGrid.CellTileWidth + (CellWidth - 1) * hp;
             int interiorH = CellHeight * DungeonGrid.CellTileHeight + (CellHeight - 1) * vp;
 
+            if (ctx.Side is Direction.Left or Direction.Right)
+            {
+                int ch = DungeonGrid.CellTileHeight;
+                int shelfX = ctx.Side == Direction.Left ? 0 : hp + DungeonGrid.CellTileWidth;
+                PaintShelfStrip(ctx, ctx.Y, shelfX, ch + vp);
+                PaintShelfStrip(ctx, ctx.Y + ch + vp, shelfX, ch);
+                return;
+            }
+
             int worldX;
             int worldY;
             int srcX;
@@ -92,22 +101,6 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             int srcH;
             switch (ctx.Side)
             {
-                case Direction.Left:
-                    worldX = ctx.X;
-                    worldY = ctx.Y;
-                    srcX = 0;
-                    srcY = vp;
-                    srcW = hp;
-                    srcH = interiorH;
-                    break;
-                case Direction.Right:
-                    worldX = ctx.X;
-                    worldY = ctx.Y;
-                    srcX = hp + interiorW;
-                    srcY = vp;
-                    srcW = hp;
-                    srcH = interiorH;
-                    break;
                 case Direction.Top:
                     worldX = ctx.X - hp;
                     worldY = ctx.Y;
@@ -131,6 +124,18 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             TexGen.PaintClearLayer(AsepritePath, worldX, worldY, srcX, srcY, srcW, srcH);
             TexGen.PaintAsepriteLayer(SheetLayer.Walls, AsepritePath, worldX, worldY, ctx.Palette.Walls, srcX, srcY, srcW, srcH);
             TexGen.PaintAsepriteLayer(SheetLayer.Tiles, AsepritePath, worldX, worldY, ctx.Palette.Tiles, srcX, srcY, srcW, srcH);
+        }
+
+        /// <summary>
+        /// Paints <paramref name="height"/> rows of a bookshelf's side padding, from the top of its cell, at <paramref name="worldY"/>.
+        /// </summary>
+        private static void PaintShelfStrip(PaddingContext ctx, int worldY, int shelfX, int height)
+        {
+            int hp = DungeonGrid.HorizontalPadding;
+            int vp = DungeonGrid.VerticalPadding;
+            TexGen.PaintClearLayer(BookshelfCell.AsepritePath, ctx.X, worldY, shelfX, vp, hp, height);
+            TexGen.PaintAsepriteLayer(SheetLayer.Walls, BookshelfCell.AsepritePath, ctx.X, worldY, ctx.Palette.Walls, shelfX, vp, hp, height);
+            TexGen.PaintAsepriteLayer(SheetLayer.Tiles, BookshelfCell.AsepritePath, ctx.X, worldY, ctx.Palette.Tiles, shelfX, vp, hp, height);
         }
 
         public override void PlaceFurniture(FurnitureContext ctx)
