@@ -133,6 +133,12 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// Landmark rooms placed by cutting a long run's middle and routing it again through the room.
         /// </summary>
         public int LandmarkReroutes;
+
+        /// <summary>
+        /// Reward dead ends and loops grown from junction rooms' free openings.
+        /// </summary>
+        public int GrownRewards;
+        public int GrownLoops;
         public long ElapsedMs;
 
         public int SpineMoves;

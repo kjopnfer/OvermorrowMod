@@ -674,11 +674,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             _walkOrigin = spawnRoomAnchor ?? (doorAnchors.Count > 0 ? doorAnchors.First().Value : null);
             _onwardDoors = doorAnchors.Select(kv => (kv.Key, kv.Value)).Concat(exitAnchors).Where(d => d.Item2 != _walkOrigin).ToList();
             _search.Phase = SearchPhase.Aux;
-            TryAddJunctionBranches(grid, paths, start, endTarget, spineCostFn, gridCols, gridRows, rand);
             _stats.AuxAttempts = MaxAuxBranchAttempts;
             _stats.AuxPlaced = TryAddAuxBranches(grid, paths, spineCostFn, gridCols, gridRows, rand);
             PlaceRequiredRooms(grid, paths, start, endTarget, spineCostFn, gridCols, gridRows, rand);
             PlaceLandmarks(grid, paths, keyPoints.Append(spawnAnchor).ToList(), start, endTarget, spineCostFn, gridCols, gridRows, rand);
+            GrowFromOpenSides(grid, paths, start, endTarget, spineCostFn, gridCols, gridRows, rand);
 
             PlaceInlineTreasureDoors(grid, spawnAnchor, rand);
             _stats.TreasureDoors = grid.CountPlacements(RoomType.TreasureDoor);
@@ -2159,45 +2159,79 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
         private static int ChebyshevDistance(Point a, Point b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
 
+        /// <summary>
+        /// Most branches <see cref="GrowFromOpenSides"/> adds to one dungeon.
+        /// </summary>
+        private const int GrowthBudget = 8;
+
+        /// <summary>
+        /// Rooms <see cref="GridAStar.Grow"/> may try per grown dead end.
+        /// </summary>
+        private const int GrowExpansions = 300;
+
+        /// <summary>
+        /// Grows a branch out of each free opening of the junction rooms (<see cref="GridRoom.IsJunction"/>), openings a room
+        /// needs joined (<see cref="GridRoom.HasRequiredConnections"/>) first: a reward dead end grown room by room from the room
+        /// kit (<see cref="TryGrowReward"/>), or else a loop back to a nearby path. Stops after <see cref="GrowthBudget"/> branches.
+        /// </summary>
+        private void GrowFromOpenSides(DungeonGrid grid, List<DungeonPath> paths, Point start, Point end, EdgeCost costFn, int gridCols, int gridRows, Random rand)
+        {
+            var rooms = new List<PathStep>();
+            for (int c = 0; c < grid.Cols; c++)
+                for (int r = 0; r < grid.Rows; r++)
+                {
+                    var slot = grid.GetSlot(c, r);
+                    if (!slot.IsEmpty && slot.SubCol == 0 && slot.SubRow == 0 && slot.Room.IsJunction) rooms.Add(new PathStep(slot.Room, new Point(c, r)));
+                }
+            ShuffleInPlace(rooms, rand);
+
+            var frontier = rooms.SelectMany(room => room.Cell.Openings.Select(opening => (Room: room, Opening: opening, Required: !room.Cell.HasRequiredConnections(o => !o.Equals(opening))))).OrderByDescending(f => f.Required).ToList();
+            bool bypassBefore = HasCombatBypass(grid, start, end);
+            foreach (var (room, opening, _) in frontier)
+            {
+                if (_stats.GrownRewards + _stats.GrownLoops >= GrowthBudget) break;
+                if (grid.GetSlot(room.Anchor.X, room.Anchor.Y).Room != room.Cell) continue;
+                var outside = new Point(room.Anchor.X + opening.OutsideCell.X, room.Anchor.Y + opening.OutsideCell.Y);
+                if (!IsEmptyCell(grid, outside.X, outside.Y)) continue;
+
+                var branch = UnlessTrapping(grid, () => TryGrowReward(grid, paths[0], room, opening, paths.Count + 1, rand));
+                if (branch != null) _stats.GrownRewards++;
+                else
+                {
+                    branch = UnlessTrapping(grid, () => TryJunctionLoop(grid, paths, paths[0], room, paths.Count + 1, start, end, bypassBefore, costFn, rand));
+                    if (branch != null) _stats.GrownLoops++;
+                }
+                if (branch != null) paths.Add(branch);
+            }
+        }
+
+        /// <summary>
+        /// Grows a dead end out of <paramref name="opening"/> (<see cref="GridAStar.Grow"/>), drawing rooms in inverse proportion
+        /// to their type weights and ending in a chest room no farther toward a door than <paramref name="room"/>, then rolls
+        /// whether the chest room becomes a treasure door. Leaves the grid unchanged and returns null on failure.
+        /// </summary>
+        private DungeonPath TryGrowReward(DungeonGrid grid, DungeonPath parent, PathStep room, RoomOpening opening, int newId, Random rand)
+        {
+            var steps = _search.Grow(room.Anchor, room.Cell, opening, _content.CreateChest(true), MinDeadEndDepth, MaxDeadEndDepth, GrowWeight, _content.MaxPlainRun, anchor => !_doorMoves.Includes(new Point(anchor.X - room.Anchor.X, anchor.Y - room.Anchor.Y)), rand, GrowExpansions);
+            if (steps == null) return null;
+            foreach (var s in steps)
+                grid.Place(s.Cell, s.Anchor.X, s.Anchor.Y, grid.NextGroupId());
+
+            var target = steps[^1].Anchor;
+            double lengthBonus = TreasureDoorChancePerCell * Math.Max(0, steps.Count - 1 - MinDeadEndDepth);
+            if (!NearTreasureDoor(grid, target) && rand.NextDouble() < TreasureDoorChance(Math.Min(TreasureDoorMaxChance, TreasureDoorBaseChance + lengthBonus)))
+            {
+                grid.Place(_content.CreateTreasureDoor(true), target.X, target.Y, grid.NextGroupId());
+                _treasureDoors++;
+            }
+            return new DungeonPath(id: newId, role: PathRole.DeadEndBranch, parent: parent, steps: steps.Take(steps.Count - 1).ToList(), combatAnchor: null, placeholderAnchor: target);
+        }
+
+        private double GrowWeight(GridRoom room) => _typeWeights.TryGetValue(room.GetType(), out double weight) ? 1 / weight : 1;
+
         private const int JunctionRewardTargetsPerOpening = 8;
         private const int JunctionRewardReach = 5;
         private const int JunctionLoopTargets = 6;
-
-        /// <summary>
-        /// Sends a reward dead end and a loop out of each junction room's unused openings, in random order per room.
-        /// </summary>
-        private void TryAddJunctionBranches(DungeonGrid grid, List<DungeonPath> paths, Point start, Point end, EdgeCost costFn, int gridCols, int gridRows, Random rand)
-        {
-            var junctions = new List<(PathStep room, DungeonPath path)>();
-            foreach (var path in paths)
-            {
-                foreach (var step in path.Steps)
-                    if (step.Cell.IsJunction) junctions.Add((step, path));
-                foreach (var room in path.Rooms)
-                    if (room.Cell.IsJunction) junctions.Add((room, path));
-            }
-            ShuffleInPlace(junctions, rand);
-
-            bool bypassBefore = HasCombatBypass(grid, start, end);
-            int placed = 0;
-            foreach (var (room, parent) in junctions)
-            {
-                bool rewardFirst = rand.Next(2) == 0;
-                for (int i = 0; i < 2; i++)
-                {
-                    if (!HasFreeOpening(grid, room)) break;
-                    bool reward = (i == 0) == rewardFirst;
-                    var branch = UnlessTrapping(grid, () => reward
-                        ? TryJunctionReward(grid, parent, room, paths.Count + 1, costFn, gridCols, gridRows, rand)
-                        : TryJunctionLoop(grid, paths, parent, room, paths.Count + 1, start, end, bypassBefore, costFn, rand));
-                    if (branch == null) continue;
-                    paths.Add(branch);
-                    placed++;
-                }
-            }
-
-            Log($"OvermorrowDungeon junction branches placed: {placed} from {junctions.Count} rooms");
-        }
 
         private DungeonPath TryJunctionReward(DungeonGrid grid, DungeonPath parent, PathStep room, int newId, EdgeCost costFn, int gridCols, int gridRows, Random rand)
         {

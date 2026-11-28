@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 
 namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
 {
@@ -274,6 +275,110 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
 
             budgetSpent = budget > maxExpansions;
             return null;
+        }
+
+        private readonly List<PathStep> _chain = new();
+        private int _growBudget;
+
+        /// <summary>
+        /// Grows a dead end out of <paramref name="opening"/> of the room at <paramref name="startAnchor"/>: each next room is
+        /// drawn at random among the rooms that fit, in proportion to <paramref name="weightOf"/>, and the end is
+        /// <paramref name="endRoom"/>, placed once at least <paramref name="minRooms"/> rooms are down. Dead ends backtrack until
+        /// <paramref name="maxExpansions"/> rooms have been tried. Nothing is committed to the grid.
+        /// </summary>
+        /// <param name="maxPlainRun">Most path pieces in a row before only landmarks may follow. 0 is no limit.</param>
+        /// <param name="endAllowed">Whether <paramref name="endRoom"/> may sit at an anchor.</param>
+        /// <returns>The placed rooms in order with <paramref name="endRoom"/> last, or null.</returns>
+        public List<PathStep> Grow(Point startAnchor, GridRoom startCell, RoomOpening opening, GridRoom endRoom, int minRooms, int maxRooms, Func<GridRoom, double> weightOf, int maxPlainRun, Func<Point, bool> endAllowed, Random rand, int maxExpansions)
+        {
+            _startCell = startCell;
+            _startAnchor = startAnchor;
+            _start = new Point(startAnchor.X - startCell.AnchorOffsetFromCursor.X, startAnchor.Y - startCell.AnchorOffsetFromCursor.Y);
+            _goalRoom = startCell;
+            _goalAnchor = startAnchor;
+            _chain.Clear();
+            _growBudget = maxExpansions;
+            var outside = new Point(startAnchor.X + opening.OutsideCell.X, startAnchor.Y + opening.OutsideCell.Y);
+            bool grown = GrowFrom(_start, startCell, startCell.GetType(), 1, 0, startCell.IsPathPiece ? 1 : 0, outside, endRoom, minRooms, maxRooms, weightOf, maxPlainRun, endAllowed, rand);
+            return grown ? new List<PathStep>(_chain) : null;
+        }
+
+        private bool GrowFrom(Point cursor, GridRoom prevCell, Type prevType, int streak, int verticalRun, int plainRun, Point? firstCell, GridRoom endRoom, int minRooms, int maxRooms, Func<GridRoom, double> weightOf, int maxPlainRun, Func<Point, bool> endAllowed, Random rand)
+        {
+            StampChain();
+            bool streakMet = !_minStreakLimits.TryGetValue(prevType, out int minStreak) || streak >= minStreak;
+            if (_chain.Count >= minRooms && streakMet)
+            {
+                foreach (var exit in prevCell.Exits)
+                {
+                    var next = new Point(cursor.X + exit.CursorDelta.X, cursor.Y + exit.CursorDelta.Y);
+                    if (firstCell.HasValue && next != firstCell.Value) continue;
+                    var anchor = new Point(next.X + endRoom.AnchorOffsetFromCursor.X, next.Y + endRoom.AnchorOffsetFromCursor.Y);
+                    if (!Fits(endRoom, anchor, exit.CursorDelta) || !endAllowed(anchor)) continue;
+                    _chain.Add(new PathStep(endRoom, anchor));
+                    return true;
+                }
+            }
+            if (_chain.Count >= maxRooms) return false;
+
+            var options = new List<(CellExit Exit, GridRoom Room, Point Anchor, double Key)>();
+            foreach (var exit in prevCell.Exits)
+            {
+                var next = new Point(cursor.X + exit.CursorDelta.X, cursor.Y + exit.CursorDelta.Y);
+                if (firstCell.HasValue && next != firstCell.Value) continue;
+                int run = exit.CursorDelta.Y != 0 && exit.CursorDelta.X == 0 ? verticalRun + 1 : 0;
+                if (run > _maxVerticalRun) continue;
+                foreach (var candidate in exit.AllowedNext)
+                {
+                    var type = candidate.GetType();
+                    bool sameType = type == prevType;
+                    if (_streakLimits.TryGetValue(type, out int maxStreak) && (sameType ? streak + 1 : 1) > maxStreak) continue;
+                    if (!sameType && !streakMet) continue;
+                    if (maxPlainRun > 0 && candidate.IsPathPiece && plainRun >= maxPlainRun) continue;
+                    var anchor = new Point(next.X + candidate.AnchorOffsetFromCursor.X, next.Y + candidate.AnchorOffsetFromCursor.Y);
+                    if (candidate.Type == RoomType.VerticalConnector && (PathShaftInAdjacentColumn(anchor) || _grid.ColumnHasShaft(anchor.X - 1) || _grid.ColumnHasShaft(anchor.X) || _grid.ColumnHasShaft(anchor.X + 1))) continue;
+                    if (_streakLimits.TryGetValue(type, out int limit) && HorizontalChainLength(type, anchor, candidate.CellWidth, limit) > limit) continue;
+                    if (!Fits(candidate, anchor, exit.CursorDelta)) continue;
+                    double weight = weightOf(candidate);
+                    if (weight > 0) options.Add((exit, candidate, anchor, Math.Pow(rand.NextDouble(), 1 / weight)));
+                }
+            }
+
+            foreach (var option in options.OrderByDescending(o => o.Key))
+            {
+                if (--_growBudget < 0) return false;
+                var type = option.Room.GetType();
+                int run = option.Exit.CursorDelta.Y != 0 && option.Exit.CursorDelta.X == 0 ? verticalRun + 1 : 0;
+                _chain.Add(new PathStep(option.Room, option.Anchor));
+                var next = new Point(cursor.X + option.Exit.CursorDelta.X, cursor.Y + option.Exit.CursorDelta.Y);
+                if (GrowFrom(next, option.Room, type, type == prevType ? streak + 1 : 1, run, option.Room.IsPathPiece ? plainRun + 1 : 0, null, endRoom, minRooms, maxRooms, weightOf, maxPlainRun, endAllowed, rand)) return true;
+                _chain.RemoveAt(_chain.Count - 1);
+                StampChain();
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// The placement checks A* applies to a room entered by a move of <paramref name="delta"/>, against the grid and the
+        /// stamped chain.
+        /// </summary>
+        private bool Fits(GridRoom room, Point anchor, Point delta)
+        {
+            if (!FootprintIsAvailable(room, anchor) || !FitsVoidColumns(room, anchor)) return false;
+            if ((delta.X == 0) ^ (delta.Y == 0) && !HasMatchingCardinalExit(room, delta)) return false;
+            if (!AntiFusionOk(room, anchor) || !OpenSidesMatch(room, anchor)) return false;
+            return room.IsValidPlacement(_grid, anchor, _pending);
+        }
+
+        private void StampChain()
+        {
+            _pending.StartPath();
+            _pathShafts.Clear();
+            foreach (var step in _chain)
+            {
+                _pending.Add(step.Cell, step.Anchor);
+                if (step.Cell.Type == RoomType.VerticalConnector) _pathShafts.Add(step.Anchor);
+            }
         }
 
         private int AddNode(Node node)
