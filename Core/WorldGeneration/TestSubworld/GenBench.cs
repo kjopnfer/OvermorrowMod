@@ -266,12 +266,10 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
                 {
                     var slot = plan.Grid.GetSlot(c, r);
                     if (slot.IsEmpty || slot.SubCol != 0 || slot.SubRow != 0) continue;
-                    if (!IsPathPiece(slot.Room)) count++;
+                    if (!slot.Room.IsPathPiece) count++;
                 }
             return count;
         }
-
-        private static bool IsPathPiece(GridRoom room) => room.Type is RoomType.Filler or RoomType.VerticalConnector or RoomType.HorizontalConnector or RoomType.DiagonalConnector or RoomType.Bridge;
 
         /// <summary>
         /// Per dungeon index, in rooms: how far each path piece is from the nearest feature room, and the longest run of path
@@ -279,16 +277,17 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
         /// </summary>
         private static void AppendLandmarkGaps(StringBuilder sb, List<DungeonPlan[]> layouts)
         {
-            sb.AppendLine("landmark gaps (rooms)   to nearest: average    p90    max | plain run to a door: average    p90    max");
+            sb.AppendLine("landmark gaps (rooms)   to nearest: average    p90    max | plain run to a door: average    p90    max | on the spine: average    p90    max");
             for (int d = 0; d < layouts[0].Length; d++)
             {
                 var nearest = new List<double>();
                 var runs = new List<double>();
+                var spineRuns = layouts.Select(l => (double)l[d].Stats.SpinePlainRun).OrderBy(v => v).ToList();
                 foreach (var plan in layouts.Select(l => l[d]))
                 {
                     var (rooms, links) = RoomGraph(plan.Grid);
-                    var landmarks = rooms.Keys.Where(g => !IsPathPiece(rooms[g])).ToList();
-                    nearest.AddRange(Distances(links, landmarks).Steps.Where(kv => IsPathPiece(rooms[kv.Key])).Select(kv => (double)kv.Value));
+                    var landmarks = rooms.Keys.Where(g => !rooms[g].IsPathPiece).ToList();
+                    nearest.AddRange(Distances(links, landmarks).Steps.Where(kv => rooms[kv.Key].IsPathPiece).Select(kv => (double)kv.Value));
                     var spawn = plan.Grid.GetSlot(plan.SpawnAnchor.X, plan.SpawnAnchor.Y);
                     if (spawn == null || spawn.IsEmpty) continue;
                     var parents = Distances(links, new List<int> { spawn.GroupId }).Parents;
@@ -298,7 +297,7 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
                         int longest = 0;
                         for (int g = door; g != spawn.GroupId; g = parents[g])
                         {
-                            run = IsPathPiece(rooms[g]) ? run + 1 : 0;
+                            run = rooms[g].IsPathPiece ? run + 1 : 0;
                             longest = Math.Max(longest, run);
                         }
                         runs.Add(longest);
@@ -307,7 +306,7 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
                 nearest.Sort();
                 runs.Sort();
                 string Stats(List<double> values) => values.Count == 0 ? $"{"-",7} {"-",6} {"-",6}" : $"{values.Average(),7:0.0} {Percentile(values, 0.9),6:0} {values.Max(),6:0}";
-                sb.AppendLine($"  dungeon {d}  {Stats(nearest),37} | {Stats(runs),40}");
+                sb.AppendLine($"  dungeon {d}  {Stats(nearest),37} | {Stats(runs),40} | {Stats(spineRuns),34}");
             }
         }
 

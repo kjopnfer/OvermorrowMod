@@ -66,6 +66,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public virtual RoomType Type => RoomType.None;
 
         /// <summary>
+        /// Plain path between landmarks: filler, connectors and bridges. Every other room is a landmark.
+        /// </summary>
+        public bool IsPathPiece => Type is RoomType.Filler or RoomType.VerticalConnector or RoomType.HorizontalConnector or RoomType.DiagonalConnector or RoomType.Bridge;
+
+        /// <summary>
         /// Whether the planner placed this room directly rather than A* placing it.
         /// </summary>
         public bool IsFeature { get; set; } = false;

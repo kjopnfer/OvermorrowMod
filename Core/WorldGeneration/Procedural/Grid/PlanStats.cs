@@ -129,6 +129,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public int SpineVerticalMoves;
 
         /// <summary>
+        /// Most path pieces in a row along the spine's steps. Steps that don't touch the one before have a required room between them.
+        /// </summary>
+        public int SpinePlainRun;
+
+        /// <summary>
         /// Every required room the dungeon asked for, with where an instance of its type was found: on the spine, off it, or nowhere.
         /// </summary>
         public readonly List<(string Room, RoomPlacement Where)> RequiredRooms = new();

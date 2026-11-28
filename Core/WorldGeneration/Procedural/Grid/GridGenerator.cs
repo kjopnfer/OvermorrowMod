@@ -1830,7 +1830,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 for (int r = 0; r < grid.Rows; r++)
                 {
                     var slot = grid.GetSlot(c, r);
-                    if (!slot.IsEmpty && slot.SubCol == 0 && slot.SubRow == 0 && !IsPathPiece(slot.Room)) features.Add(new Point(c, r));
+                    if (!slot.IsEmpty && slot.SubCol == 0 && slot.SubRow == 0 && !slot.Room.IsPathPiece) features.Add(new Point(c, r));
                 }
 
             var spots = new List<(Point Anchor, double Score)>();
@@ -1849,8 +1849,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// Distance from other feature rooms past which a swap spot ranks no higher.
         /// </summary>
         private const int MaxSwapSpread = 8;
-
-        private static bool IsPathPiece(GridRoom room) => room.Type is RoomType.Filler or RoomType.VerticalConnector or RoomType.HorizontalConnector or RoomType.DiagonalConnector or RoomType.Bridge;
 
         private static bool IsSwappable(GridRoom room) => !room.IsFeature && room.CellWidth == 1 && room.CellHeight == 1 && room.Type is RoomType.Filler or RoomType.HorizontalConnector;
 
@@ -2477,6 +2475,14 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 if (spineSteps[i].Anchor.Y != spineSteps[i - 1].Anchor.Y) _stats.SpineVerticalMoves++;
             }
 
+            int run = 0;
+            for (int i = 0; i < spineSteps.Count; i++)
+            {
+                bool afterRoom = i > 0 && !Touches(spineSteps[i - 1], spineSteps[i]);
+                run = !spineSteps[i].Cell.IsPathPiece ? 0 : afterRoom ? 1 : run + 1;
+                _stats.SpinePlainRun = Math.Max(_stats.SpinePlainRun, run);
+            }
+
             var spineGroups = spineRooms.Select(step => grid.GetSlot(step.Anchor.X, step.Anchor.Y).GroupId).ToHashSet();
             var claimed = new HashSet<Point>();
             foreach (var types in requestedRooms)
@@ -2492,6 +2498,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 _stats.RequiredRooms.Add((slot.Room.GetType().Name, spineGroups.Contains(slot.GroupId) ? RoomPlacement.Spine : RoomPlacement.Branch));
             }
         }
+
+        private static bool Touches(PathStep a, PathStep b) => b.Anchor.X <= a.Anchor.X + a.Cell.CellWidth && a.Anchor.X <= b.Anchor.X + b.Cell.CellWidth && b.Anchor.Y <= a.Anchor.Y + a.Cell.CellHeight && a.Anchor.Y <= b.Anchor.Y + b.Cell.CellHeight;
 
         private static List<PathStep> RoomSteps(DungeonGrid grid, List<Point> anchors)
         {
