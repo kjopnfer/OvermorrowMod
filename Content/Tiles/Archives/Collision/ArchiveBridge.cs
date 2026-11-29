@@ -19,8 +19,8 @@ namespace OvermorrowMod.Content.Tiles.Archives
             Main.tileFrameImportant[Type] = true;
             Main.tileNoAttach[Type] = true;
 
-            TileObjectData.newTile.Width = 17;
-            TileObjectData.newTile.Height = 10;
+            TileObjectData.newTile.Width = 18;
+            TileObjectData.newTile.Height = 9;
             TileObjectData.newTile.CoordinateHeights = Enumerable.Repeat(16, TileObjectData.newTile.Height).ToArray();
 
             TileObjectData.newTile.UsesCustomCanPlace = true;
@@ -42,7 +42,7 @@ namespace OvermorrowMod.Content.Tiles.Archives
             Tile tile = Framing.GetTileSafely(i, j);
             if (tile.TileFrameX == 0 && tile.TileFrameY == 0)
             {
-                SpawnCollisionHandler<BridgeCollision>(i, j, 17, 10, ModContent.NPCType<BridgeCollision>());
+                SpawnCollisionHandler<BridgeCollision>(i, j, 18, 9,ModContent.NPCType<BridgeCollision>());
             }
         }
     }

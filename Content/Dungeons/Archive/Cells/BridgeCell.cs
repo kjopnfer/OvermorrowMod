@@ -40,11 +40,11 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         private static readonly (byte R, byte G, byte B) BridgeMarker = (246, 178, 185);
 
         /// <summary>
-        /// <see cref="ArchiveBridge"/> footprint: 17 wide, 10 tall, origin on the deck row 4 rows below its top.
+        /// <see cref="ArchiveBridge"/> footprint: 18 wide, 9 tall, origin on the deck row 4 rows below its top.
         /// </summary>
-        private const int BridgeWidth = 17;
+        private const int BridgeWidth = 18;
         private const int BridgeRowsAboveDeck = 4;
-        private const int BridgeRowsBelowDeck = 5;
+        private const int BridgeRowsBelowDeck = 4;
 
         private static bool IsPairAnchor(DungeonGrid grid, int col) => grid.VoidStripOffset(col) % 2 == 0;
 
