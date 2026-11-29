@@ -63,7 +63,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [(153, 229, 80)] = TexPlaceAction.PlaceObject(ModContent.TileType<WaxChandelier>()),
             [(237, 157, 102)] = TexPlaceAction.PlaceObject(ModContent.TileType<WaxSconceEven>()),
             [(237, 152, 93)] = TexPlaceAction.PlaceObject(ModContent.TileType<WaxSconce>()),
-            [(0, 255, 255)] = TexPlaceAction.PlaceObject(ModContent.TileType<TallWindow>()),
+            [(0, 255, 255)] = TexPlaceAction.PlaceObject(ModContent.TileType<ArchiveWindow>()),
             [(251, 242, 54)] = TexPlaceAction.PlaceObject(ModContent.TileType<ArchivePotSmall>()),
             [(215, 186, 87)] = TexPlaceAction.PlaceObject(ModContent.TileType<FatVase>()),
             [(171, 107, 152)] = TexPlaceAction.PlaceObject(ModContent.TileType<HallwayPillar>()),

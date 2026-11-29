@@ -8,7 +8,7 @@ using Terraria.ObjectData;
 
 namespace OvermorrowMod.Content.Tiles.Archives
 {
-    public class TallWindow : ModTile
+    public class ArchiveWindow : ModTile
     {
         public override string Texture => AssetDirectory.ArchiveTiles + Name;
         public override bool CanExplode(int i, int j) => false;
