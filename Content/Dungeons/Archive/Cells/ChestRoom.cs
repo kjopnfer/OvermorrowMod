@@ -32,12 +32,10 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         public override bool IsOpenSide(int subCol, int subRow, Direction side) =>
             side == Direction.Left || side == Direction.Right;
 
-        public override GapRank GapRank => GapRank.Doorway;
-
         // OwnsPadding intentionally not overridden (defaults to false) so
         // ApplySideCaps stone-caps any open side without a neighbor.
 
-        protected override string AsepritePath => AssetDirectory.GrandArchives + "ChestRoom.aseprite";
+        private const string AsepritePath = AssetDirectory.GrandArchives + "ChestRoom.aseprite";
 
         private static Dictionary<(byte, byte, byte), TexPlaceFunction> BuildObjectMap() => new()
         {
@@ -82,6 +80,22 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             int srcH;
             switch (ctx.Side)
             {
+                case Direction.Left:
+                    worldX = ctx.X;
+                    worldY = ctx.Y;
+                    srcX = 0;
+                    srcY = vp;
+                    srcW = hp;
+                    srcH = ch;
+                    break;
+                case Direction.Right:
+                    worldX = ctx.X;
+                    worldY = ctx.Y;
+                    srcX = hp + cw;
+                    srcY = vp;
+                    srcW = hp;
+                    srcH = ch;
+                    break;
                 case Direction.Top:
                     worldX = ctx.X - hp;
                     worldY = ctx.Y;
@@ -109,8 +123,10 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override void PlaceFurniture(FurnitureContext ctx)
         {
-            PaintObjects(ctx, ctx.Palette.Objects);
-            PaintObjects(ctx, BuildObjectMap());
+            int paintX = ctx.Origin.X - DungeonGrid.HorizontalPadding;
+            int paintY = ctx.Origin.Y - DungeonGrid.VerticalPadding;
+            TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, paintX, paintY, ctx.Palette.Objects);
+            TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, paintX, paintY, BuildObjectMap());
         }
     }
 }

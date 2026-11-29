@@ -7,11 +7,15 @@ using Terraria.ModLoader;
 namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 {
     /// <summary>
-    /// Lets every placed room paint its top and bottom padding strips via <see cref="GridRoom.BuildPadding"/>, then fills
-    /// the gaps between rooms joined side by side (<see cref="SideGaps.Paint"/>).
+    /// Iterates every placed room once and lets each render its outward
+    /// padding via <see cref="GridRoom.BuildPadding"/>. The builder itself
+    /// owns no rendering decisions: it just computes the four strip
+    /// rectangles around each room and dispatches.
     /// <para/>
-    /// Top and bottom strips paint in <see cref="GridRoom.PaddingPriority"/> order, then column-major then row-major, so
-    /// for a shared corner square the later room wins. The side gaps paint last, floor corners under them included.
+    /// Rooms are blind to their neighbors. When two rooms share a strip,
+    /// both write into it and later writes overwrite earlier ones. Iteration
+    /// is column-major then row-major, so for any shared strip the room
+    /// further down or further right paints last and wins.
     /// </summary>
     public static class PaddingBuilder
     {
@@ -20,6 +24,12 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// </param>
         public static void BuildAll(DungeonGrid grid, int fillTileType, System.Func<GridSlot, DungeonPalette> paletteOf)
         {
+            // Collect every room anchor first so we can sort by
+            // PaddingPriority before painting. Rooms with higher priority
+            // paint last and win shared strips against lower-priority
+            // neighbors. Within the same priority, original column-major
+            // order is preserved (List.Sort is stable on equal keys when
+            // we use a tuple sort key).
             var anchors = new List<(int priority, int col, int row, GridSlot slot)>();
             var processed = new HashSet<int>();
 
@@ -51,14 +61,20 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 Point anchor = grid.GridToWorld(anchorCol, anchorRow);
 
                 int w = room.FootprintWidth;
+                int h = room.FootprintHeight;
+                int hp = DungeonGrid.HorizontalPadding;
                 int vp = DungeonGrid.VerticalPadding;
                 var palette = paletteOf(slot);
 
-                room.BuildPadding(new PaddingContext(Direction.Top, anchor.X, anchor.Y - vp, w, vp, fillTileType, grid, anchorCol, anchorRow, palette));
-                room.BuildPadding(new PaddingContext(Direction.Bottom, anchor.X, anchor.Y + room.FootprintHeight, w, vp, fillTileType, grid, anchorCol, anchorRow, palette));
+                room.BuildPadding(new PaddingContext(
+                    Direction.Top,    anchor.X,      anchor.Y - vp, w,  vp, fillTileType, grid, anchorCol, anchorRow, palette));
+                room.BuildPadding(new PaddingContext(
+                    Direction.Bottom, anchor.X,      anchor.Y + h,  w,  vp, fillTileType, grid, anchorCol, anchorRow, palette));
+                room.BuildPadding(new PaddingContext(
+                    Direction.Left,   anchor.X - hp, anchor.Y,      hp, h,  fillTileType, grid, anchorCol, anchorRow, palette));
+                room.BuildPadding(new PaddingContext(
+                    Direction.Right,  anchor.X + w,  anchor.Y,      hp, h,  fillTileType, grid, anchorCol, anchorRow, palette));
             }
-
-            SideGaps.Paint(grid, paletteOf);
         }
 
         public static void PlaceCorridorPadding(int x, int y, int w, int h, ushort woodWall, ushort blueWall, bool skipAbove = false)
@@ -259,6 +275,14 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             for (int lx = 0; lx < w; lx++)
                 for (int ly = 0; ly < h; ly++)
                     WorldGenUtils.ClearTile(x + lx, y + ly);
+        }
+
+        public static void FillSolid(int x, int y, int w, int h, int tileType)
+        {
+            ushort tile = (ushort)tileType;
+            for (int lx = 0; lx < w; lx++)
+                for (int ly = 0; ly < h; ly++)
+                    WorldGenUtils.PlaceTile(x + lx, y + ly, tile);
         }
 
         public static void FillFloor(int x, int y, int w, int h, int tileType)

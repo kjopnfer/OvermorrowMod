@@ -31,7 +31,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override bool OwnsPadding => true;
 
-        protected override string AsepritePath => AssetDirectory.GrandArchives + "DoorRoom.aseprite";
+        protected virtual string AsepritePath => AssetDirectory.GrandArchives + "DoorRoom.aseprite";
         protected virtual void PlaceDoorTile(int x, int y) => TileUtils.PlaceTileWithEntity<ArchiveDoor, ArchiveDoor_TE>(x, y);
 
         private Dictionary<(byte, byte, byte), TexPlaceFunction> BuildObjectMap() => new()
@@ -68,6 +68,22 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             int srcH;
             switch (ctx.Side)
             {
+                case Direction.Left:
+                    worldX = ctx.X;
+                    worldY = ctx.Y;
+                    srcX = 0;
+                    srcY = vp;
+                    srcW = hp;
+                    srcH = ch;
+                    break;
+                case Direction.Right:
+                    worldX = ctx.X;
+                    worldY = ctx.Y;
+                    srcX = hp + cw;
+                    srcY = vp;
+                    srcW = hp;
+                    srcH = ch;
+                    break;
                 case Direction.Top:
                     worldX = ctx.X - hp;
                     worldY = ctx.Y;
@@ -95,8 +111,10 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override void PlaceFurniture(FurnitureContext ctx)
         {
-            PaintObjects(ctx, ctx.Palette.Objects);
-            PaintObjects(ctx, BuildObjectMap());
+            int paintX = ctx.Origin.X - DungeonGrid.HorizontalPadding;
+            int paintY = ctx.Origin.Y - DungeonGrid.VerticalPadding;
+            TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, paintX, paintY, ctx.Palette.Objects);
+            TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, paintX, paintY, BuildObjectMap());
         }
     }
 }

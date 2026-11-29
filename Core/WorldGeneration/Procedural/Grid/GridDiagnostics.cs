@@ -70,14 +70,10 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         private const int WalkwayTopRow = 18;
 
         /// <summary>
-        /// Writes every joined side gap (<see cref="SideGaps.Joined"/>) with a blocked walkway, a blocked upper part under an
-        /// <see cref="GapRank.Open"/> winner, or an open floor tile to <paramref name="filePath"/>. The walkway is the cell's
-        /// bottom 8 rows and the floor is the 4 rows under the cell.
+        /// Writes every joined side gap (<see cref="SideGaps.Joined"/>) with a blocked walkway or an open floor tile to
+        /// <paramref name="filePath"/>. The walkway is the cell's bottom 8 rows and the floor is the 4 rows under the cell.
         /// </summary>
-        /// <param name="sideCapTiles">
-        /// How many tiles the side-cap pass changed on left and right sides.
-        /// </param>
-        public static void WriteGapCheck(DungeonGrid grid, string filePath, int sideCapTiles)
+        public static void WriteGapCheck(DungeonGrid grid, string filePath)
         {
             var sb = new StringBuilder();
             int joined = 0;
@@ -87,21 +83,17 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 joined++;
                 Point origin = gap.WorldOrigin(grid);
                 int walkwayBlocked = CountGapTiles(origin.X, origin.Y + WalkwayTopRow, DungeonGrid.CellTileHeight - WalkwayTopRow, IsBlocking);
-                var rank = gap.Winner.Room.GapRank;
-                int upperBlocked = rank == GapRank.Open ? CountGapTiles(origin.X, origin.Y, WalkwayTopRow, IsBlocking) : 0;
                 int floorOpen = CountGapTiles(origin.X, origin.Y + DungeonGrid.CellTileHeight, DungeonGrid.VerticalPadding, (x, y) => !IsFloor(x, y));
-                if (walkwayBlocked == 0 && upperBlocked == 0 && floorOpen == 0) continue;
+                if (walkwayBlocked == 0 && floorOpen == 0) continue;
 
                 mismatched++;
-                string winner = gap.LeftWins ? "left" : "right";
-                sb.AppendLine($"  cell ({gap.Cell.X},{gap.Cell.Y}): {gap.Left.Room.GetType().Name} at ({gap.LeftAnchor.X},{gap.LeftAnchor.Y}) | {gap.Right.Room.GetType().Name} at ({gap.RightAnchor.X},{gap.RightAnchor.Y}), {winner} wins ({rank}): walkway blocked {walkwayBlocked}, upper blocked {upperBlocked}, floor open {floorOpen}");
+                sb.AppendLine($"  cell ({gap.Cell.X},{gap.Cell.Y}): {gap.Left.Room.GetType().Name} at ({gap.LeftAnchor.X},{gap.LeftAnchor.Y}) | {gap.Right.Room.GetType().Name} at ({gap.RightAnchor.X},{gap.RightAnchor.Y}): walkway blocked {walkwayBlocked}, floor open {floorOpen}");
             }
 
             var header = new StringBuilder();
             header.AppendLine("=== Joined side gaps ===");
             header.AppendLine($"Generated: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
             header.AppendLine($"Joined gaps: {joined}    mismatched: {mismatched}");
-            header.AppendLine($"Left and right side caps changed {sideCapTiles} tiles");
             header.AppendLine();
             File.WriteAllText(filePath, header.ToString() + sb);
         }

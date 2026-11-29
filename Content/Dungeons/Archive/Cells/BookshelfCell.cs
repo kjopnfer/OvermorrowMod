@@ -43,7 +43,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override bool OwnsPadding => true;
 
-        protected override string AsepritePath => AssetDirectory.GrandArchives + "BookshelfCell.aseprite";
+        internal const string AsepritePath = AssetDirectory.GrandArchives + "BookshelfCell.aseprite";
 
         // Build / BuildPadding / PlaceFurniture
 
@@ -61,12 +61,15 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override void BuildPadding(PaddingContext ctx)
         {
-            // Skip the strip when a shaft is on that side; the shaft
+            // Skip the vertical strip when a shaft is on that side; the shaft
             // carves the passage and we'd otherwise paint over it.
-            int neighborRow = ctx.Side == Direction.Top ? ctx.Row - 1 : ctx.Row + 1;
-            var neighbor = ctx.Grid.GetSlot(ctx.Col, neighborRow);
-            if (neighbor != null && !neighbor.IsEmpty && neighbor.Room is ShaftCell)
-                return;
+            if (ctx.Side == Direction.Top || ctx.Side == Direction.Bottom)
+            {
+                int neighborRow = ctx.Side == Direction.Top ? ctx.Row - 1 : ctx.Row + 1;
+                var neighbor = ctx.Grid.GetSlot(ctx.Col, neighborRow);
+                if (neighbor != null && !neighbor.IsEmpty && neighbor.Room is ShaftCell)
+                    return;
+            }
 
             int hp = DungeonGrid.HorizontalPadding;
             int vp = DungeonGrid.VerticalPadding;
@@ -81,6 +84,22 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             int srcH;
             switch (ctx.Side)
             {
+                case Direction.Left:
+                    worldX = ctx.X;
+                    worldY = ctx.Y;
+                    srcX = 0;
+                    srcY = vp;
+                    srcW = hp;
+                    srcH = ch;
+                    break;
+                case Direction.Right:
+                    worldX = ctx.X;
+                    worldY = ctx.Y;
+                    srcX = hp + cw;
+                    srcY = vp;
+                    srcW = hp;
+                    srcH = ch;
+                    break;
                 case Direction.Top:
                     // Extend horizontally to claim the two corner squares.
                     worldX = ctx.X - hp;
@@ -106,12 +125,15 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             TexGen.PaintAsepriteLayer(SheetLayer.Walls, AsepritePath, worldX, worldY, ctx.Palette.Walls, srcX, srcY, srcW, srcH);
             TexGen.PaintAsepriteLayer(SheetLayer.Tiles, AsepritePath, worldX, worldY, ctx.Palette.Tiles, srcX, srcY, srcW, srcH);
 
-            PaddingBuilder.FillWoodFloor(ctx.X, ctx.Y, ctx.Width, ctx.Height);
+            if (ctx.Side == Direction.Top || ctx.Side == Direction.Bottom)
+                PaddingBuilder.FillWoodFloor(ctx.X, ctx.Y, ctx.Width, ctx.Height);
         }
 
         public override void PlaceFurniture(FurnitureContext ctx)
         {
-            PaintObjects(ctx, ctx.Palette.Objects);
+            int paintX = ctx.Origin.X - DungeonGrid.HorizontalPadding;
+            int paintY = ctx.Origin.Y - DungeonGrid.VerticalPadding;
+            TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, paintX, paintY, ctx.Palette.Objects);
 
             var above = ctx.Grid.GetSlot(ctx.Col, ctx.Row - 1);
             var below = ctx.Grid.GetSlot(ctx.Col, ctx.Row + 1);
@@ -166,7 +188,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             PlaceMultiBookPiles(pileStartX, pileBottomY, pileSpaceWidth, blockedColumns);
         }
 
-        public override void PlaceSpawns(FurnitureContext ctx, List<SpawnSlot> slots) => HarvestSpawns(ctx, slots);
+        public override void PlaceSpawns(FurnitureContext ctx, List<SpawnSlot> slots) => HarvestSpawns(ctx, slots, AsepritePath);
 
         private static void PlaceBookshelfArch(int x, int y)
         {

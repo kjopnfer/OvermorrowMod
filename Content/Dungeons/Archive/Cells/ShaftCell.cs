@@ -40,14 +40,33 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override bool HasRequiredConnections(Func<RoomOpening, bool> joined) => AllOpeningsJoined(joined);
 
-        public override bool DrawsClosedSideGaps => true;
-
-        protected override string AsepritePath => AssetDirectory.GrandArchives + "ShaftCell.aseprite";
+        private const string AsepritePath = AssetDirectory.GrandArchives + "ShaftCell.aseprite";
 
         public override void BuildPadding(PaddingContext ctx)
         {
-            // PlaceShaftFloorPadding leaves the diagonal-stair gap; FillWoodFloor would seal it.
-            PaddingBuilder.PlaceShaftFloorPadding(ctx.X, ctx.Y, ctx.Width, ctx.Height, ctx.FillTileType);
+            switch (ctx.Side)
+            {
+                case Direction.Left:
+                case Direction.Right:
+                    {
+                        int worldX = ctx.X;
+                        int worldY = ctx.Y - DungeonGrid.VerticalPadding;
+                        int srcX = ctx.Side == Direction.Left ? 0 : DungeonGrid.HorizontalPadding + DungeonGrid.CellTileWidth;
+                        int srcY = 0;
+                        int srcW = DungeonGrid.HorizontalPadding;
+                        int srcH = 2 * DungeonGrid.VerticalPadding + DungeonGrid.CellTileHeight;
+
+                        TexGen.PaintClearLayer(AsepritePath, worldX, worldY, srcX, srcY, srcW, srcH);
+                        TexGen.PaintAsepriteLayer(SheetLayer.Walls, AsepritePath, worldX, worldY, ctx.Palette.Walls, srcX, srcY, srcW, srcH);
+                        TexGen.PaintAsepriteLayer(SheetLayer.Tiles, AsepritePath, worldX, worldY, ctx.Palette.Tiles, srcX, srcY, srcW, srcH);
+                        break;
+                    }
+                case Direction.Top:
+                case Direction.Bottom:
+                    // PlaceShaftFloorPadding leaves the diagonal-stair gap; FillWoodFloor would seal it.
+                    PaddingBuilder.PlaceShaftFloorPadding(ctx.X, ctx.Y, ctx.Width, ctx.Height, ctx.FillTileType);
+                    break;
+            }
         }
 
         public override bool IsValidPlacement(DungeonGrid grid, Point anchor, PendingPlacements pending = null)
@@ -63,10 +82,12 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override void PlaceFurniture(FurnitureContext ctx)
         {
-            PaintObjects(ctx, ctx.Palette.Objects);
+            int paintX = ctx.Origin.X - DungeonGrid.HorizontalPadding;
+            int paintY = ctx.Origin.Y - DungeonGrid.VerticalPadding;
+            TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, paintX, paintY, ctx.Palette.Objects);
         }
 
-        public override void PlaceSpawns(FurnitureContext ctx, List<SpawnSlot> slots) => HarvestSpawns(ctx, slots);
+        public override void PlaceSpawns(FurnitureContext ctx, List<SpawnSlot> slots) => HarvestSpawns(ctx, slots, AsepritePath);
 
         public override void Build(BuildContext ctx)
         {

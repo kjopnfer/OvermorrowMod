@@ -29,8 +29,6 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override int PaddingPriority => 10;
 
-        public override GapRank GapRank => GapRank.Doorway;
-
         public override string NeighborTag => ArchiveTags.Combat;
 
         protected override IReadOnlySet<string> AcceptedTags(Direction side) => side is Direction.Left or Direction.Right ? ArchiveTags.FloorPath : null;
@@ -91,7 +89,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             return grid.CountPlacements(typeof(CombatRoom)) + (pending?.Count(typeof(CombatRoom)) ?? 0) < MaxInstancesPerDungeon;
         }
 
-        protected override string AsepritePath => AssetDirectory.GrandArchives + "CombatRoom.aseprite";
+        private const string AsepritePath = AssetDirectory.GrandArchives + "CombatRoom.aseprite";
 
         private static Dictionary<(byte, byte, byte), TexPlaceFunction> BuildObjectMap(DungeonPalette palette) => new()
         {
@@ -129,6 +127,22 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             int srcH;
             switch (ctx.Side)
             {
+                case Direction.Left:
+                    worldX = ctx.X;
+                    worldY = ctx.Y;
+                    srcX = 0;
+                    srcY = vp;
+                    srcW = hp;
+                    srcH = interiorH;
+                    break;
+                case Direction.Right:
+                    worldX = ctx.X;
+                    worldY = ctx.Y;
+                    srcX = hp + interiorW;
+                    srcY = vp;
+                    srcW = hp;
+                    srcH = interiorH;
+                    break;
                 case Direction.Top:
                     worldX = ctx.X - hp;
                     worldY = ctx.Y;
@@ -156,8 +170,10 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override void PlaceFurniture(FurnitureContext ctx)
         {
-            PaintObjects(ctx, ctx.Palette.Objects);
-            PaintObjects(ctx, BuildObjectMap(ctx.Palette));
+            int paintX = ctx.Origin.X - DungeonGrid.HorizontalPadding;
+            int paintY = ctx.Origin.Y - DungeonGrid.VerticalPadding;
+            TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, paintX, paintY, ctx.Palette.Objects);
+            TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, paintX, paintY, BuildObjectMap(ctx.Palette));
 
             int floorRow = ctx.Origin.Y + FootprintHeight - 1;
             int leftTile = ctx.Origin.X - 2;

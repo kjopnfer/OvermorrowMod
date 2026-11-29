@@ -849,7 +849,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             PaddingBuilder.BuildAll(grid, fillTileType, PaletteOf);
             CarveVoidStrips(plan);
             content.Decorate(grid);
-            int sideCapTiles = ApplySideCaps(grid, CollectDeadEndSides(grid), fillTileType);
+            ApplySideCaps(grid, CollectDeadEndSides(grid), fillTileType);
 
             // Place furniture.
             for (int col = 0; col < grid.Cols; col++)
@@ -864,9 +864,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     slot.Room.PlaceFurniture(new FurnitureContext(cellOrigin, grid, col, row, fillTileType, liningTileType, PaletteOf(slot)));
                 }
             }
-            SideGaps.PlaceObjects(grid, PaletteOf);
 
-            WriteGapCheck(grid, dungeonIndex, sideCapTiles);
+            WriteGapCheck(grid, dungeonIndex);
 
             var allSlots = new List<SpawnSlot>();
             var cellLocalBindings = new Dictionary<Point, IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool>>();
@@ -881,7 +880,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     var local = slot.Room.GetSpawnBindings();
                     if (local != null) cellLocalBindings[new Point(col, row)] = local;
                 }
-            SideGaps.HarvestSpawns(grid, allSlots);
 
             // Keep the starting cell and its immediate neighbors clear
             Point spawnGrid = plan.SpawnAnchor;
@@ -900,7 +898,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         }
 
         /// <summary>
-        /// Stone left standing on each outer edge of a carved void strip run.
+        /// Stone left standing on each outer edge of a carved void strip run. Rooms beside a strip clear their own side gutter.
         /// </summary>
         private const int VoidStripWallThickness = 6;
 
@@ -995,14 +993,14 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         }
 
         /// <summary>Writes the joined side gap check; failures are logged, not thrown.</summary>
-        private static void WriteGapCheck(DungeonGrid grid, int dungeonIndex, int sideCapTiles)
+        private static void WriteGapCheck(DungeonGrid grid, int dungeonIndex)
         {
             try
             {
                 string dumpFolder = System.IO.Path.Combine(Terraria.Main.SavePath, "OvermorrowDungeonDumps");
                 System.IO.Directory.CreateDirectory(dumpFolder);
                 string fileName = $"gaps_{System.DateTime.Now:yyyyMMdd_HHmmss_fff}_d{dungeonIndex}.txt";
-                GridDiagnostics.WriteGapCheck(grid, System.IO.Path.Combine(dumpFolder, fileName), sideCapTiles);
+                GridDiagnostics.WriteGapCheck(grid, System.IO.Path.Combine(dumpFolder, fileName));
             }
             catch (System.Exception ex)
             {
@@ -3101,13 +3099,9 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// Paints stone over capped sides. Runs after PaddingBuilder.
         /// A side cap also covers the padding row below the cell, where the connector's floor sits.
         /// </summary>
-        /// <returns>
-        /// How many tiles the left and right caps turned to stone that were not stone already.
-        /// </returns>
-        private static int ApplySideCaps(DungeonGrid grid, HashSet<(Point cell, Direction side)> sidesToCap, int fillTileType)
+        private static void ApplySideCaps(DungeonGrid grid, HashSet<(Point cell, Direction side)> sidesToCap, int fillTileType)
         {
             ushort fill = (ushort)fillTileType;
-            int sideTilesChanged = 0;
 
             foreach (var (cellPos, side) in sidesToCap)
             {
@@ -3151,13 +3145,10 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 {
                     for (int ly = 0; ly < h; ly++)
                     {
-                        var tile = Terraria.Main.tile[x + lx, y + ly];
-                        if (side is Direction.Left or Direction.Right && !(tile.HasTile && tile.TileType == fill)) sideTilesChanged++;
                         WorldGenUtils.PlaceTile(x + lx, y + ly, fill);
                     }
                 }
             }
-            return sideTilesChanged;
         }
 
     }

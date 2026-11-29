@@ -33,7 +33,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override bool OwnsPadding => true;
 
-        protected override string AsepritePath => AssetDirectory.GrandArchives + "BridgeCell.aseprite";
+        private const string AsepritePath = AssetDirectory.GrandArchives + "BridgeCell.aseprite";
 
         private const int SheetWidth = 2 * DungeonGrid.CellTileWidth + 3 * DungeonGrid.HorizontalPadding;
 
@@ -47,15 +47,6 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         private const int BridgeRowsBelowDeck = 5;
 
         private static bool IsPairAnchor(DungeonGrid grid, int col) => grid.VoidStripOffset(col) % 2 == 0;
-
-        /// <summary>
-        /// Cut from the pair's sheet: the outer gaps from its edges, the gap between the pair's cells from its middle.
-        /// </summary>
-        public override (string Sheet, Point Source) GapSource(DungeonGrid grid, Point anchor, int subRow, Direction side)
-        {
-            int column = (IsPairAnchor(grid, anchor.X) ? 0 : 1) + (side == Direction.Right ? 1 : 0);
-            return (AsepritePath, new Point(column * DungeonGrid.HorizontalSpacing, DungeonGrid.VerticalPadding));
-        }
 
         public override void Build(BuildContext ctx)
         {
@@ -90,10 +81,16 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
                 case Direction.Bottom:
                     PaintRegion(ctx.Palette, origin.X - hp, origin.Y + ch, 0, vp + ch, SheetWidth, vp);
                     break;
+                case Direction.Left:
+                    PaintRegion(ctx.Palette, origin.X - hp, origin.Y, 0, vp, hp, ch);
+                    break;
+                case Direction.Right:
+                    PaintRegion(ctx.Palette, origin.X + SheetWidth - 2 * hp, origin.Y, SheetWidth - hp, vp, hp, ch);
+                    break;
             }
         }
 
-        private void PaintRegion(DungeonPalette palette, int worldX, int worldY, int srcX, int srcY, int srcW, int srcH)
+        private static void PaintRegion(DungeonPalette palette, int worldX, int worldY, int srcX, int srcY, int srcW, int srcH)
         {
             TexGen.PaintClearLayer(AsepritePath, worldX, worldY, srcX, srcY, srcW, srcH);
             TexGen.PaintAsepriteLayer(SheetLayer.Walls, AsepritePath, worldX, worldY, palette.Walls, srcX, srcY, srcW, srcH);
@@ -108,11 +105,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             {
                 [BridgeMarker] = PlaceBridge,
             };
-            for (int i = 0; i < 2; i++)
-            {
-                int offset = i * DungeonGrid.HorizontalSpacing;
-                TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, ctx.Origin.X + offset, ctx.Origin.Y - DungeonGrid.VerticalPadding, objects, DungeonGrid.HorizontalPadding + offset, 0, DungeonGrid.CellTileWidth, DungeonGrid.CellTileHeight + 2 * DungeonGrid.VerticalPadding);
-            }
+            TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, ctx.Origin.X - DungeonGrid.HorizontalPadding, ctx.Origin.Y - DungeonGrid.VerticalPadding, objects);
         }
 
         /// <summary>

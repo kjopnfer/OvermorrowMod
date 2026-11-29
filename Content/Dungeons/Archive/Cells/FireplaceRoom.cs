@@ -38,7 +38,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             return false;
         }
 
-        protected override string AsepritePath => AssetDirectory.GrandArchives + "FireplaceRoom.aseprite";
+        private const string AsepritePath = AssetDirectory.GrandArchives + "FireplaceRoom.aseprite";
 
         private static Dictionary<(byte, byte, byte), TexPlaceFunction> BuildObjectMap(DungeonPalette palette) => new()
         {
@@ -75,6 +75,22 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             int srcH;
             switch (ctx.Side)
             {
+                case Direction.Left:
+                    worldX = ctx.X;
+                    worldY = ctx.Y;
+                    srcX = 0;
+                    srcY = vp;
+                    srcW = hp;
+                    srcH = interiorH;
+                    break;
+                case Direction.Right:
+                    worldX = ctx.X;
+                    worldY = ctx.Y;
+                    srcX = hp + interiorW;
+                    srcY = vp;
+                    srcW = hp;
+                    srcH = interiorH;
+                    break;
                 case Direction.Top:
                     // Extend horizontally to claim the two corner squares.
                     worldX = ctx.X - hp;
@@ -103,8 +119,10 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override void PlaceFurniture(FurnitureContext ctx)
         {
-            PaintObjects(ctx, ctx.Palette.Objects);
-            PaintObjects(ctx, BuildObjectMap(ctx.Palette));
+            int paintX = ctx.Origin.X - DungeonGrid.HorizontalPadding;
+            int paintY = ctx.Origin.Y - DungeonGrid.VerticalPadding;
+            TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, paintX, paintY, ctx.Palette.Objects);
+            TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, paintX, paintY, BuildObjectMap(ctx.Palette));
         }
     }
 }
