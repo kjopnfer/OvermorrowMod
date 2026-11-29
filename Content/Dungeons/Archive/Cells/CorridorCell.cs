@@ -19,9 +19,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         public override RoomType Type => RoomType.HorizontalConnector;
 
         /// <summary>
-        /// Corridor padding paints before any neighbor's (bookshelf, stair,
-        /// combat) so the neighbor's strip content overwrites the corridor's
-        /// on any shared edge.
+        /// Corridor top and bottom strips paint before any neighbor's, so the neighbor wins the shared corner squares.
         /// </summary>
         public override int PaddingPriority => -1;
 
@@ -55,7 +53,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             return true;
         }
 
-        private const string AsepritePath = AssetDirectory.GrandArchives + "CorridorCell.aseprite";
+        protected override string AsepritePath => AssetDirectory.GrandArchives + "CorridorCell.aseprite";
 
         private static Dictionary<(byte, byte, byte), TexPlaceFunction> BuildInteriorObjectMap() => new()
         {
@@ -83,15 +81,6 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             int cw = DungeonGrid.CellTileWidth;
             int ch = DungeonGrid.CellTileHeight;
 
-            // Skip the padding generation for non-Corridor connetions
-            if (ctx.Side == Direction.Left || ctx.Side == Direction.Right)
-            {
-                int neighborCol = ctx.Side == Direction.Left ? ctx.Col - 1 : ctx.Col + 1;
-                var neighbor = ctx.Grid?.GetSlot(neighborCol, ctx.Row);
-                if (neighbor == null || neighbor.IsEmpty || neighbor.Room is not CorridorCell)
-                    return;
-            }
-
             int worldX;
             int worldY;
             int srcX;
@@ -100,22 +89,6 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             int srcH;
             switch (ctx.Side)
             {
-                case Direction.Left:
-                    worldX = ctx.X;
-                    worldY = ctx.Y;
-                    srcX = 0;
-                    srcY = vp;
-                    srcW = hp;
-                    srcH = ch;
-                    break;
-                case Direction.Right:
-                    worldX = ctx.X;
-                    worldY = ctx.Y;
-                    srcX = hp + cw;
-                    srcY = vp;
-                    srcW = hp;
-                    srcH = ch;
-                    break;
                 case Direction.Top:
                     // Extend horizontally to claim the two corner squares.
                     worldX = ctx.X - hp;

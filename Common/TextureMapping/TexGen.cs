@@ -422,6 +422,20 @@ namespace OvermorrowMod.Common.TextureMapping
             }
         }
 
+        /// <summary>
+        /// Whether the spritesheet's Clear layer marks any pixel inside the source rectangle.
+        /// </summary>
+        public static bool HasClearPixels(string modPath, int srcX, int srcY, int srcW, int srcH)
+        {
+            Rgba32[] canvas = LoadLayerPixels(modPath, "Clear", out int cw, out _, optional: true);
+            if (canvas == null) return false;
+
+            for (int y = srcY; y < srcY + srcH; y++)
+                for (int x = srcX; x < srcX + srcW; x++)
+                    if (canvas[y * cw + x].A != 0) return true;
+            return false;
+        }
+
         // Per-generation cache of parsed aseprite layers, keyed on (path, layerName).
         // Callers invoke ClearCache when the worldgen pass ends to free the memory.
         private readonly record struct LayerData(Rgba32[] Pixels, int Width, int Height);

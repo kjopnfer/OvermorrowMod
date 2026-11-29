@@ -21,7 +21,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         protected abstract bool DescendsLeftToRight { get; }
 
         /// <summary>Path to the aseprite covering this 2x2 stair block.</summary>
-        protected abstract string AsepritePath { get; }
+        protected abstract override string AsepritePath { get; }
 
         private bool _descendLeftToRight => DescendsLeftToRight;
 
@@ -155,22 +155,6 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             int srcH;
             switch (ctx.Side)
             {
-                case Direction.Left:
-                    worldX = ctx.X;
-                    worldY = ctx.Y;
-                    srcX = 0;
-                    srcY = vp;
-                    srcW = hp;
-                    srcH = interiorH;
-                    break;
-                case Direction.Right:
-                    worldX = ctx.X;
-                    worldY = ctx.Y;
-                    srcX = hp + interiorW;
-                    srcY = vp;
-                    srcW = hp;
-                    srcH = interiorH;
-                    break;
                 case Direction.Top:
                     // Extend horizontally to claim the two corner squares.
                     worldX = ctx.X - hp;
@@ -199,9 +183,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override void PlaceFurniture(FurnitureContext ctx)
         {
-            int paintX = ctx.Origin.X - DungeonGrid.HorizontalPadding;
-            int paintY = ctx.Origin.Y - DungeonGrid.VerticalPadding;
-            TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, paintX, paintY, ctx.Palette.Objects);
+            PaintObjects(ctx, ctx.Palette.Objects);
         }
     }
 

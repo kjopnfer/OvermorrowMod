@@ -37,7 +37,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override GapRank GapRank => GapRank.Doorway;
 
-        private const string AsepritePath = AssetDirectory.GrandArchives + "ShopRoom.aseprite";
+        protected override string AsepritePath => AssetDirectory.GrandArchives + "ShopRoom.aseprite";
 
         public override void Build(BuildContext ctx)
         {
@@ -53,25 +53,10 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override void BuildPadding(PaddingContext ctx)
         {
-            if (ctx.Side == Direction.Top || ctx.Side == Direction.Bottom)
-            {
-                int neighborRow = ctx.Side == Direction.Top ? ctx.Row - 1 : ctx.Row + 1;
-                var neighbor = ctx.Grid.GetSlot(ctx.Col, neighborRow);
-                if (neighbor != null && !neighbor.IsEmpty && neighbor.Room is ShaftCell)
-                    return;
-            }
-
-            // Seal a horizontal side with stone when nothing connects there, instead of painting the open doorway.
-            if (ctx.Side == Direction.Left || ctx.Side == Direction.Right)
-            {
-                int neighborCol = ctx.Side == Direction.Left ? ctx.Col - 1 : ctx.Col + 1;
-                var sideNeighbor = ctx.Grid.GetSlot(neighborCol, ctx.Row);
-                if (sideNeighbor == null || sideNeighbor.IsEmpty)
-                {
-                    PaddingBuilder.FillSolid(ctx.X, ctx.Y, ctx.Width, ctx.Height, ctx.FillTileType);
-                    return;
-                }
-            }
+            int neighborRow = ctx.Side == Direction.Top ? ctx.Row - 1 : ctx.Row + 1;
+            var neighbor = ctx.Grid.GetSlot(ctx.Col, neighborRow);
+            if (neighbor != null && !neighbor.IsEmpty && neighbor.Room is ShaftCell)
+                return;
 
             int hp = DungeonGrid.HorizontalPadding;
             int vp = DungeonGrid.VerticalPadding;
@@ -81,10 +66,6 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             int worldX, worldY, srcX, srcY, srcW, srcH;
             switch (ctx.Side)
             {
-                case Direction.Left:
-                    worldX = ctx.X; worldY = ctx.Y; srcX = 0; srcY = vp; srcW = hp; srcH = ch; break;
-                case Direction.Right:
-                    worldX = ctx.X; worldY = ctx.Y; srcX = hp + cw; srcY = vp; srcW = hp; srcH = ch; break;
                 case Direction.Top:
                     worldX = ctx.X - hp; worldY = ctx.Y; srcX = 0; srcY = 0; srcW = 2 * hp + cw; srcH = vp; break;
                 case Direction.Bottom:
@@ -97,21 +78,18 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             TexGen.PaintAsepriteLayer(SheetLayer.Walls, AsepritePath, worldX, worldY, ctx.Palette.Walls, srcX, srcY, srcW, srcH);
             TexGen.PaintAsepriteLayer(SheetLayer.Tiles, AsepritePath, worldX, worldY, ctx.Palette.Tiles, srcX, srcY, srcW, srcH);
 
-            if (ctx.Side == Direction.Top || ctx.Side == Direction.Bottom)
-                PaddingBuilder.FillWoodFloor(ctx.X, ctx.Y, ctx.Width, ctx.Height);
+            PaddingBuilder.FillWoodFloor(ctx.X, ctx.Y, ctx.Width, ctx.Height);
         }
 
         public override void PlaceFurniture(FurnitureContext ctx)
         {
-            int paintX = ctx.Origin.X - DungeonGrid.HorizontalPadding;
-            int paintY = ctx.Origin.Y - DungeonGrid.VerticalPadding;
-            TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, paintX, paintY, ctx.Palette.Objects);
+            PaintObjects(ctx, ctx.Palette.Objects);
         }
 
         public override void PlaceSpawns(FurnitureContext ctx, List<SpawnSlot> slots)
         {
             var harvested = new List<SpawnSlot>();
-            HarvestSpawns(ctx, harvested, AsepritePath);
+            HarvestSpawns(ctx, harvested);
 
             foreach (var slot in harvested)
             {

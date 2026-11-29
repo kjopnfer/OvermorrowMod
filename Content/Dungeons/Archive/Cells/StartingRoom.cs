@@ -17,9 +17,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override void PlaceFurniture(FurnitureContext ctx)
         {
-            int paintX = ctx.Origin.X - DungeonGrid.HorizontalPadding;
-            int paintY = ctx.Origin.Y - DungeonGrid.VerticalPadding;
-            TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, paintX, paintY, ctx.Palette.Objects);
+            PaintObjects(ctx, ctx.Palette.Objects);
         }
     }
 }

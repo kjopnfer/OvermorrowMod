@@ -850,6 +850,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     slot.Room.PlaceFurniture(new FurnitureContext(cellOrigin, grid, col, row, fillTileType, liningTileType, PaletteOf(slot)));
                 }
             }
+            SideGaps.PlaceObjects(grid, PaletteOf);
 
             WriteGapCheck(grid, dungeonIndex);
 
@@ -866,6 +867,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     var local = slot.Room.GetSpawnBindings();
                     if (local != null) cellLocalBindings[new Point(col, row)] = local;
                 }
+            SideGaps.HarvestSpawns(grid, allSlots);
 
             // Keep the starting cell and its immediate neighbors clear
             Point spawnGrid = plan.SpawnAnchor;
@@ -884,7 +886,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         }
 
         /// <summary>
-        /// Stone left standing on each outer edge of a carved void strip run. Rooms beside a strip clear their own side gutter.
+        /// Stone left standing on each outer edge of a carved void strip run.
         /// </summary>
         private const int VoidStripWallThickness = 6;
 

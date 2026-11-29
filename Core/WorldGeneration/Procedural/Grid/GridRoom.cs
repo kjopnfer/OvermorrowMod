@@ -117,11 +117,28 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             + DungeonGrid.VerticalPadding * (CellHeight - 1);
 
         /// <summary>
-        /// Higher values paint their padding later, winning shared strips against lower-priority neighbors.
+        /// Higher values paint their top and bottom strips later, winning the shared corner squares against lower-priority
+        /// neighbors.
         /// </summary>
         public virtual int PaddingPriority => 0;
 
         public virtual GapRank GapRank => GapRank.Open;
+
+        /// <summary>
+        /// The sheet the room is painted from, its padding and side gap columns included.
+        /// </summary>
+        protected virtual string AsepritePath => null;
+
+        /// <summary>
+        /// The sheet and source pixel of the top of the side gap column beside one cell row. The column is
+        /// <see cref="DungeonGrid.HorizontalPadding"/> wide and <see cref="DungeonGrid.VerticalSpacing"/> tall: the cell
+        /// row and the 4 floor rows under it.
+        /// </summary>
+        public virtual (string Sheet, Point Source) GapSource(DungeonGrid grid, Point anchor, int subRow, Direction side)
+        {
+            int x = side == Direction.Left ? 0 : DungeonGrid.HorizontalPadding + FootprintWidth;
+            return (AsepritePath, new Point(x, DungeonGrid.VerticalPadding + subRow * DungeonGrid.VerticalSpacing));
+        }
 
         public virtual bool IsSpawnRoom => false;
 
@@ -132,7 +149,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public virtual bool IsHubJunction => false;
 
         /// <summary>
-        /// Paints the padding strip on one outward side; called once per side per room.
+        /// Paints the top or bottom padding strip; called once per side per room. <see cref="SideGaps"/> paints the left
+        /// and right gaps.
         /// </summary>
         public virtual void BuildPadding(PaddingContext ctx) { }
 
@@ -198,17 +216,26 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public virtual void PlaceSpawns(FurnitureContext ctx, List<SpawnSlot> slots) { }
 
         /// <summary>
-        /// Helper for PlaceSpawns overrides: appends a SpawnSlot for each painted pixel in the Spawns layer.
+        /// Helper for PlaceSpawns overrides: appends a SpawnSlot for each painted pixel in the Spawns layer, leaving out the
+        /// side gap columns.
         /// </summary>
-        protected void HarvestSpawns(FurnitureContext ctx, List<SpawnSlot> slots, string asepritePath)
+        protected void HarvestSpawns(FurnitureContext ctx, List<SpawnSlot> slots)
         {
-            int paintX = ctx.Origin.X - DungeonGrid.HorizontalPadding;
-            int paintY = ctx.Origin.Y - DungeonGrid.VerticalPadding;
+            int vp = DungeonGrid.VerticalPadding;
             Point gridCoord = new Point(ctx.Col, ctx.Row);
-            TexGen.HarvestAsepriteLayer(SheetLayer.Spawns, asepritePath, paintX, paintY, (x, y, color) =>
+            TexGen.HarvestAsepriteLayer(SheetLayer.Spawns, AsepritePath, ctx.Origin.X, ctx.Origin.Y - vp, (x, y, color) =>
             {
                 slots.Add(new SpawnSlot { WorldPos = new Point(x, y), Color = color, GridCoord = gridCoord });
-            });
+            }, DungeonGrid.HorizontalPadding, 0, FootprintWidth, FootprintHeight + 2 * vp);
+        }
+
+        /// <summary>
+        /// Paints the sheet's Objects layer through <paramref name="map"/>, leaving out the side gap columns.
+        /// </summary>
+        protected void PaintObjects(FurnitureContext ctx, IReadOnlyDictionary<(byte R, byte G, byte B), TexPlaceFunction> map)
+        {
+            int vp = DungeonGrid.VerticalPadding;
+            TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, ctx.Origin.X, ctx.Origin.Y - vp, map, DungeonGrid.HorizontalPadding, 0, FootprintWidth, FootprintHeight + 2 * vp);
         }
 
         /// <summary>
@@ -367,7 +394,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
     }
 
     /// <summary>
-    /// One outward side of a placed room, passed to <see cref="GridRoom.BuildPadding"/> so it can paint that strip.
+    /// The top or bottom side of a placed room, passed to <see cref="GridRoom.BuildPadding"/> so it can paint that strip.
     /// </summary>
     public readonly struct PaddingContext
     {
