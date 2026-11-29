@@ -19,29 +19,26 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override RoomType Type => RoomType.VerticalConnector;
 
-        private static readonly GridRoom[] VerticalNeighbors =
-        {
-            new ShaftCell(),
-            new BookshelfCell(),
-        };
-
-        protected override GridRoom[] AllowedNeighbors(Direction side) => side switch
-        {
-            Direction.Top or Direction.Bottom => VerticalNeighbors,
-            _ => Array.Empty<GridRoom>(),
-        };
-
-        private static readonly HashSet<Type> AcceptedAbove = new() { typeof(ShaftCell), typeof(BookshelfCell), typeof(ShopRoom) };
-
         /// <summary>
-        /// A shaft may hang below a shop. The shop is left out of <see cref="VerticalNeighbors"/> so no path places one.
+        /// A shaft may hang below a shop.
         /// </summary>
-        public override HashSet<Type> GetAcceptedNeighbors(int subCol, int subRow, Direction side) => side == Direction.Top ? AcceptedAbove : base.GetAcceptedNeighbors(subCol, subRow, side);
+        private static readonly IReadOnlySet<string> AcceptedAbove = new HashSet<string> { ArchiveTags.Shaft, ArchiveTags.Shelf, ArchiveTags.Shop };
+
+        private static readonly IReadOnlySet<string> AcceptedBelow = new HashSet<string> { ArchiveTags.Shaft, ArchiveTags.Shelf };
+
+        public override string NeighborTag => ArchiveTags.Shaft;
+
+        protected override IReadOnlySet<string> AcceptedTags(Direction side) => side switch
+        {
+            Direction.Top => AcceptedAbove,
+            Direction.Bottom => AcceptedBelow,
+            _ => null,
+        };
 
         public override bool IsOpenSide(int subCol, int subRow, Direction side) =>
             side == Direction.Top || side == Direction.Bottom;
 
-        public override bool AllowsEmptyNeighbors => false;
+        public override bool HasRequiredConnections(Func<RoomOpening, bool> joined) => AllOpeningsJoined(joined);
 
         private const string AsepritePath = AssetDirectory.GrandArchives + "ShaftCell.aseprite";
 

@@ -60,20 +60,21 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         };
 
         /// <summary>
-        /// True if a dungeon with doors toward <paramref name="dirs"/> has its spine march top to bottom: it has a North
-        /// and a South door.
+        /// True if a dungeon with doors toward <paramref name="dirs"/> has its spine march top to bottom: it has a North and
+        /// a South door, or it has no spawn room and only a South door and one east or west door, where the spine starts.
         /// </summary>
-        public static bool MarchesDown(IEnumerable<LayoutDirection> dirs) => dirs.Contains(LayoutDirection.North) && dirs.Contains(LayoutDirection.South);
+        public static bool MarchesDown(IReadOnlyCollection<LayoutDirection> dirs, bool hasSpawn) => dirs.Contains(LayoutDirection.South) && (dirs.Contains(LayoutDirection.North) || !hasSpawn && dirs.Count == 2 && dirs.Any(dir => dir.Delta().Y == 0));
 
         /// <summary>
-        /// Which spine end a door in this direction uses: -1 for the start (west, or north when the spine
-        /// <paramref name="marchesDown"/>), 1 for the end (east, or south), 0 for a fork.
+        /// Which spine end a door in this direction uses in a dungeon with doors toward <paramref name="dirs"/>: -1 for the
+        /// start (west, or when the spine marches down, north or the side door), 1 for the end (east, or south), 0 for a fork.
         /// </summary>
-        public static int SpineEnd(this LayoutDirection dir, bool marchesDown)
+        public static int SpineEnd(this LayoutDirection dir, IReadOnlyCollection<LayoutDirection> dirs, bool hasSpawn)
         {
             Point d = dir.Delta();
-            if (marchesDown) return d.X == 0 ? d.Y : 0;
-            return d.Y == 0 ? d.X : 0;
+            if (!MarchesDown(dirs, hasSpawn)) return d.Y == 0 ? d.X : 0;
+            if (d.X == 0) return d.Y;
+            return d.Y == 0 && !dirs.Contains(LayoutDirection.North) ? -1 : 0;
         }
     }
 
@@ -196,7 +197,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             // 3. Render each at its origin and resolve its doors.
             for (int i = 0; i < _nodes.Count; i++)
             {
-                GridGenerator.Render(plans[i], _nodes[i].WorldOrigin, rand, out Point spawnTile, out var placements);
+                GridGenerator.Render(plans[i], i, _nodes[i].WorldOrigin, rand, out Point spawnTile, out var placements);
                 _nodes[i].SpawnTile = spawnTile;
 
                 foreach (var kv in placements)
@@ -498,8 +499,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             for (int i = 0; i < _nodes.Count; i++)
             {
                 var dirs = DoorDirectionsFor(i).Concat(ExitsFor(i).Select(e => e.Dir)).ToList();
-                bool marchesDown = LayoutDirections.MarchesDown(dirs);
-                var ends = dirs.Select(dir => dir.SpineEnd(marchesDown)).ToList();
+                bool hasSpawn = ExtraRoomsFor(i).Any(factory => factory().IsSpawnRoom);
+                var ends = dirs.Select(dir => dir.SpineEnd(dirs, hasSpawn)).ToList();
                 if (ends.Count(e => e < 0) > 1 || ends.Count(e => e > 0) > 1)
                     Terraria.ModLoader.Logging.PublicLogger.Warn($"OvermorrowDungeon: dungeon {i} has more than one door at the same spine end; the extras become forks or spine rooms.");
             }

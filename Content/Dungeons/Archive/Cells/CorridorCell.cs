@@ -25,18 +25,11 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         /// </summary>
         public override int PaddingPriority => -1;
 
-        private static readonly GridRoom[] HorizontalNeighbors =
-        {
-            new BookshelfCell(),
-            new CorridorCell(),
-            new WritingRoom(),
-        };
+        private static readonly IReadOnlySet<string> HorizontalTags = new HashSet<string> { ArchiveTags.Shelf, ArchiveTags.Corridor, ArchiveTags.Junction };
 
-        protected override GridRoom[] AllowedNeighbors(Direction side) => side switch
-        {
-            Direction.Left or Direction.Right => HorizontalNeighbors,
-            _ => Array.Empty<GridRoom>(),
-        };
+        public override string NeighborTag => ArchiveTags.Corridor;
+
+        protected override IReadOnlySet<string> AcceptedTags(Direction side) => side is Direction.Left or Direction.Right ? HorizontalTags : null;
 
         /// <summary>
         /// Corridors are open on the horizontal sides only. Top and bottom
@@ -45,7 +38,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         public override bool IsOpenSide(int subCol, int subRow, Direction side) =>
             side == Direction.Left || side == Direction.Right;
 
-        public override bool AllowsEmptyNeighbors => false;
+        public override bool HasRequiredConnections(Func<RoomOpening, bool> joined) => AllOpeningsJoined(joined);
 
         /// <summary>
         /// A corridor cannot sit directly above or below a shaft, since

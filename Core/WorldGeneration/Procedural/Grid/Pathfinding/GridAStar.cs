@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 
 namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
 {
@@ -62,6 +63,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
         private readonly PlanStats _stats;
         private readonly PendingPlacements _pending;
         private readonly List<Point> _pathShafts = new();
+        private readonly IReadOnlyList<GridRoom> _roomKit;
+        private readonly Dictionary<(GridRoom Room, Direction Side, Point SubCell), GridRoom[]> _candidates = new();
 
         // A node's parent, best cost and placed cell are overwritten whenever a cheaper route to it is found,
         // so walking parents always follows the current best chain.
@@ -92,9 +95,10 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
         /// </summary>
         public SearchPhase Phase { get; set; }
 
-        public GridAStar(DungeonGrid grid, HashSet<Point> blocked, IReadOnlyDictionary<Type, int> streakLimits, IReadOnlyDictionary<Type, int> minStreakLimits, int maxVerticalRun, bool validateReachability, PlanStats stats)
+        public GridAStar(DungeonGrid grid, HashSet<Point> blocked, IReadOnlyList<GridRoom> roomKit, IReadOnlyDictionary<Type, int> streakLimits, IReadOnlyDictionary<Type, int> minStreakLimits, int maxVerticalRun, bool validateReachability, PlanStats stats)
         {
             _grid = grid;
+            _roomKit = roomKit;
             _streakLimits = streakLimits;
             _minStreakLimits = minStreakLimits;
             _maxVerticalRun = maxVerticalRun;
@@ -194,7 +198,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
                 foreach (var exit in prevCell.Exits)
                 {
                     if (filterMoves && forbidden.Includes(exit.CursorDelta)) continue;
-                    if (!GoalAcceptsArrival(current.Position, exit, current.PrevType)) continue;
+                    if (!GoalAcceptsArrival(current.Position, exit, prevCell)) continue;
                     if (_minStreakLimits.TryGetValue(current.PrevType, out int minA) && current.Streak < minA) continue;
                     return ReconstructPath(currentId);
                 }
@@ -215,7 +219,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
                     var candNext = new Point(current.Position.X + exit.CursorDelta.X, current.Position.Y + exit.CursorDelta.Y);
                     bool isCardinalSource = (exit.CursorDelta.X == 0) ^ (exit.CursorDelta.Y == 0);
 
-                    foreach (var candidate in exit.AllowedNext)
+                    foreach (var candidate in Candidates(prevCell, exit))
                     {
                         // Streak: same type increments, different resets, exceed-limit skips.
                         // Leaving a type before its minimum streak is satisfied is rejected.
@@ -274,6 +278,121 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
 
             budgetSpent = budget > maxExpansions;
             return null;
+        }
+
+        private readonly List<PathStep> _chain = new();
+        private int _growBudget;
+
+        /// <summary>
+        /// Grows a dead end out of <paramref name="opening"/> of the room at <paramref name="startAnchor"/>: each next room is
+        /// drawn at random among the rooms that fit, in proportion to <paramref name="weightOf"/>, and the end is
+        /// <paramref name="endRoom"/>, placed once at least <paramref name="minRooms"/> rooms are down. Dead ends backtrack until
+        /// <paramref name="maxExpansions"/> rooms have been tried. Nothing is committed to the grid.
+        /// </summary>
+        /// <param name="maxPlainRun">Most path pieces in a row before only landmarks may follow. 0 is no limit.</param>
+        /// <param name="endAllowed">Whether <paramref name="endRoom"/> may sit at an anchor.</param>
+        /// <returns>The placed rooms in order with <paramref name="endRoom"/> last, or null.</returns>
+        public List<PathStep> Grow(Point startAnchor, GridRoom startCell, RoomOpening opening, GridRoom endRoom, int minRooms, int maxRooms, Func<GridRoom, double> weightOf, int maxPlainRun, Func<Point, bool> endAllowed, Random rand, int maxExpansions)
+        {
+            _startCell = startCell;
+            _startAnchor = startAnchor;
+            _start = new Point(startAnchor.X - startCell.AnchorOffsetFromCursor.X, startAnchor.Y - startCell.AnchorOffsetFromCursor.Y);
+            _goalRoom = startCell;
+            _goalAnchor = startAnchor;
+            _chain.Clear();
+            _growBudget = maxExpansions;
+            var outside = new Point(startAnchor.X + opening.OutsideCell.X, startAnchor.Y + opening.OutsideCell.Y);
+            bool grown = GrowFrom(_start, startCell, startCell.GetType(), 1, 0, startCell.IsPathPiece ? 1 : 0, outside, endRoom, minRooms, maxRooms, weightOf, maxPlainRun, endAllowed, rand);
+            return grown ? new List<PathStep>(_chain) : null;
+        }
+
+        private bool GrowFrom(Point cursor, GridRoom prevCell, Type prevType, int streak, int verticalRun, int plainRun, Point? firstCell, GridRoom endRoom, int minRooms, int maxRooms, Func<GridRoom, double> weightOf, int maxPlainRun, Func<Point, bool> endAllowed, Random rand)
+        {
+            StampChain();
+            bool streakMet = !_minStreakLimits.TryGetValue(prevType, out int minStreak) || streak >= minStreak;
+            if (_chain.Count >= minRooms && streakMet)
+            {
+                foreach (var exit in prevCell.Exits)
+                {
+                    var next = new Point(cursor.X + exit.CursorDelta.X, cursor.Y + exit.CursorDelta.Y);
+                    if (firstCell.HasValue && next != firstCell.Value) continue;
+                    var anchor = new Point(next.X + endRoom.AnchorOffsetFromCursor.X, next.Y + endRoom.AnchorOffsetFromCursor.Y);
+                    if (!Fits(endRoom, anchor, exit.CursorDelta) || !endAllowed(anchor)) continue;
+                    _chain.Add(new PathStep(endRoom, anchor));
+                    return true;
+                }
+            }
+            if (_chain.Count >= maxRooms) return false;
+
+            var options = new List<(CellExit Exit, GridRoom Room, Point Anchor, double Key)>();
+            foreach (var exit in prevCell.Exits)
+            {
+                var next = new Point(cursor.X + exit.CursorDelta.X, cursor.Y + exit.CursorDelta.Y);
+                if (firstCell.HasValue && next != firstCell.Value) continue;
+                int run = exit.CursorDelta.Y != 0 && exit.CursorDelta.X == 0 ? verticalRun + 1 : 0;
+                if (run > _maxVerticalRun) continue;
+                foreach (var candidate in Candidates(prevCell, exit))
+                {
+                    var type = candidate.GetType();
+                    bool sameType = type == prevType;
+                    if (_streakLimits.TryGetValue(type, out int maxStreak) && (sameType ? streak + 1 : 1) > maxStreak) continue;
+                    if (!sameType && !streakMet) continue;
+                    if (maxPlainRun > 0 && candidate.IsPathPiece && plainRun >= maxPlainRun) continue;
+                    var anchor = new Point(next.X + candidate.AnchorOffsetFromCursor.X, next.Y + candidate.AnchorOffsetFromCursor.Y);
+                    if (candidate.Type == RoomType.VerticalConnector && (PathShaftInAdjacentColumn(anchor) || _grid.ColumnHasShaft(anchor.X - 1) || _grid.ColumnHasShaft(anchor.X) || _grid.ColumnHasShaft(anchor.X + 1))) continue;
+                    if (_streakLimits.TryGetValue(type, out int limit) && HorizontalChainLength(type, anchor, candidate.CellWidth, limit) > limit) continue;
+                    if (!Fits(candidate, anchor, exit.CursorDelta)) continue;
+                    double weight = weightOf(candidate);
+                    if (weight > 0) options.Add((exit, candidate, anchor, Math.Pow(rand.NextDouble(), 1 / weight)));
+                }
+            }
+
+            foreach (var option in options.OrderByDescending(o => o.Key))
+            {
+                if (--_growBudget < 0) return false;
+                var type = option.Room.GetType();
+                int run = option.Exit.CursorDelta.Y != 0 && option.Exit.CursorDelta.X == 0 ? verticalRun + 1 : 0;
+                _chain.Add(new PathStep(option.Room, option.Anchor));
+                var next = new Point(cursor.X + option.Exit.CursorDelta.X, cursor.Y + option.Exit.CursorDelta.Y);
+                if (GrowFrom(next, option.Room, type, type == prevType ? streak + 1 : 1, run, option.Room.IsPathPiece ? plainRun + 1 : 0, null, endRoom, minRooms, maxRooms, weightOf, maxPlainRun, endAllowed, rand)) return true;
+                _chain.RemoveAt(_chain.Count - 1);
+                StampChain();
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// The placement checks A* applies to a room entered by a move of <paramref name="delta"/>, against the grid and the
+        /// stamped chain.
+        /// </summary>
+        private bool Fits(GridRoom room, Point anchor, Point delta)
+        {
+            if (!FootprintIsAvailable(room, anchor) || !FitsVoidColumns(room, anchor)) return false;
+            if ((delta.X == 0) ^ (delta.Y == 0) && !HasMatchingCardinalExit(room, delta)) return false;
+            if (!AntiFusionOk(room, anchor) || !OpenSidesMatch(room, anchor)) return false;
+            return room.IsValidPlacement(_grid, anchor, _pending);
+        }
+
+        private void StampChain()
+        {
+            _pending.StartPath();
+            _pathShafts.Clear();
+            foreach (var step in _chain)
+            {
+                _pending.Add(step.Cell, step.Anchor);
+                if (step.Cell.Type == RoomType.VerticalConnector) _pathShafts.Add(step.Anchor);
+            }
+        }
+
+        /// <summary>
+        /// The kit rooms that may follow <paramref name="room"/> out of <paramref name="exit"/>, in kit order.
+        /// </summary>
+        private GridRoom[] Candidates(GridRoom room, CellExit exit)
+        {
+            var key = (room, exit.Side, exit.SubCell);
+            if (!_candidates.TryGetValue(key, out var list))
+                _candidates[key] = list = _roomKit.Where(candidate => room.Accepts(exit.SubCell.X, exit.SubCell.Y, exit.Side, candidate) && room.LeadsTo(candidate)).ToArray();
+            return list;
         }
 
         private int AddNode(Node node)
@@ -444,18 +563,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
                         // Mutual AllowedNeighbors check on top of geometry. When one side is a planner-placed
                         // feature, the other side's whitelist is skipped so standard rooms don't have to list
                         // every feature type, but the feature's own whitelist still gates what can dock against it.
-                        if (!neighbor.IsFeature)
-                        {
-                            var weAccept = candidate.GetAcceptedNeighbors(sc, sr, d.side);
-                            if (weAccept == null || !weAccept.Contains(neighbor.GetType()))
-                                return false;
-                        }
-                        if (!candidate.IsFeature)
-                        {
-                            var theyAccept = neighbor.GetAcceptedNeighbors(neighborSubX, neighborSubY, d.opposite);
-                            if (theyAccept == null || !theyAccept.Contains(candidate.GetType()))
-                                return false;
-                        }
+                        if (!neighbor.IsFeature && !candidate.Accepts(sc, sr, d.side, neighbor)) return false;
+                        if (!candidate.IsFeature && !neighbor.Accepts(neighborSubX, neighborSubY, d.opposite, candidate)) return false;
                     }
                 }
             }
@@ -577,17 +686,15 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
 
         /// <summary>
         /// True if <paramref name="exit"/>, taken from <paramref name="cursor"/>, lands on a goal sub-cell whose side facing
-        /// the walker is open and accepts <paramref name="walkerType"/>.
+        /// the walker is open and accepts <paramref name="walker"/>.
         /// </summary>
-        private bool GoalAcceptsArrival(Point cursor, CellExit exit, Type walkerType)
+        private bool GoalAcceptsArrival(Point cursor, CellExit exit, GridRoom walker)
         {
             int subCol = cursor.X + exit.CursorDelta.X - _goalAnchor.X;
             int subRow = cursor.Y + exit.CursorDelta.Y - _goalAnchor.Y;
             if (subCol < 0 || subCol >= _goalRoom.CellWidth || subRow < 0 || subRow >= _goalRoom.CellHeight) return false;
             var facing = exit.Side.Opposite();
-            if (!_goalRoom.IsOpenSide(subCol, subRow, facing)) return false;
-            var accepted = _goalRoom.GetAcceptedNeighbors(subCol, subRow, facing);
-            return accepted != null && accepted.Contains(walkerType);
+            return _goalRoom.IsOpenSide(subCol, subRow, facing) && _goalRoom.Accepts(subCol, subRow, facing, walker);
         }
 
         /// <summary>

@@ -57,9 +57,15 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public abstract IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool> SpawnBindings { get; }
 
         /// <summary>
-        /// Factories for rooms guaranteed to appear on the spine, in order.
+        /// Factories for rooms the spine passes through, in order.
         /// </summary>
         public abstract List<Func<GridRoom>> RequiredRooms { get; }
+
+        /// <summary>
+        /// Required room slots, placed wherever they fit once the paths are laid. Each slot places one of its options,
+        /// picked once per dungeon from the planner's random.
+        /// </summary>
+        public virtual List<Func<GridRoom>[]> RequiredRoomChoices => new();
 
         public abstract GridRoom CreateCombat(bool isFeature);
         public abstract GridRoom CreateChest(bool isFeature);
@@ -88,6 +94,12 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public abstract GridRoom CreateVerticalConnector(bool isFeature);
 
         /// <summary>
+        /// The rooms A* may place along a path, in the order it tries them. Each step's candidates are the kit rooms the room
+        /// before accepts (<see cref="GridRoom.Accepts"/>, <see cref="GridRoom.LeadsTo"/>).
+        /// </summary>
+        public abstract IReadOnlyList<GridRoom> RoomKit { get; }
+
+        /// <summary>
         /// Per-room-type A* weight. Below 1 is preferred, above 1 is avoided.
         /// </summary>
         public abstract IReadOnlyDictionary<Type, double> TypeWeights { get; }
@@ -106,6 +118,33 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// Maximum consecutive vertical moves a path may make before it must turn.
         /// </summary>
         public virtual int MaxVerticalRun => 2;
+
+        /// <summary>
+        /// Whether the spine's combat room gets a loop around it through a second combat room, so the player picks which fight
+        /// to take.
+        /// </summary>
+        public virtual bool HasCombatLoop => true;
+
+        /// <summary>
+        /// Closed loops and reward dead ends tried off the spine and the combat loop.
+        /// </summary>
+        public virtual int AuxBranchAttempts => 6;
+
+        /// <summary>
+        /// Most branches grown from junction rooms' free openings.
+        /// </summary>
+        public virtual int GrowthBudget => 8;
+
+        /// <summary>
+        /// Most path pieces (<see cref="GridRoom.IsPathPiece"/>) in a row on a route between the doors and the spawn. A longer run
+        /// gets one of <see cref="LandmarkRooms"/> swapped over it where one fits. 0 is no limit.
+        /// </summary>
+        public virtual int MaxPlainRun => 0;
+
+        /// <summary>
+        /// Rooms swapped over path pieces to break up runs longer than <see cref="MaxPlainRun"/>, tried in a random order.
+        /// </summary>
+        public virtual List<Func<GridRoom>> LandmarkRooms => new();
 
         /// <summary>
         /// Fewest void strips reserved across the spine before it is planned. Paths cross a strip only

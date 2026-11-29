@@ -42,32 +42,13 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             return _descendLeftToRight ? subCol == 0 : subCol == 1;
         }
 
-        private static readonly HashSet<Type> FloorAccepted = new()
-        {
-            typeof(BookshelfCell),
-            typeof(CorridorCell),
-            typeof(CombatRoom),
-            typeof(WritingRoom),
-        };
+        private static readonly HashSet<string> FloorAccepted = new() { ArchiveTags.Shelf, ArchiveTags.Corridor, ArchiveTags.Combat, ArchiveTags.Junction };
 
-        public override HashSet<Type> GetAcceptedNeighbors(int subCol, int subRow, Direction side)
-        {
-            if (IsInternalEdge(subCol, subRow, side))
-                return null;
+        public override string NeighborTag => ArchiveTags.Stair;
 
-            if (_descendLeftToRight)
-            {
-                if (subCol == 0 && subRow == 0 && side == Direction.Left) return FloorAccepted;
-                if (subCol == 1 && subRow == 1 && side == Direction.Right) return FloorAccepted;
-            }
-            else
-            {
-                if (subCol == 0 && subRow == 1 && side == Direction.Left) return FloorAccepted;
-                if (subCol == 1 && subRow == 0 && side == Direction.Right) return FloorAccepted;
-            }
+        public override bool Accepts(int subCol, int subRow, Direction side, GridRoom neighbor) => IsOpenSide(subCol, subRow, side) && FloorAccepted.Contains(neighbor.NeighborTag);
 
-            return null;
-        }
+        public override bool LeadsTo(GridRoom candidate) => candidate.IsPathPiece;
 
         /// <summary>
         /// The walker enters at the right landing and leaves through the left one.
@@ -94,8 +75,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             new CellExit(
                 new Point(EntersFromRight ? -2 : 2, _descendLeftToRight == EntersFromRight ? -1 : 1),
                 EntersFromRight ? Direction.Left : Direction.Right,
-                // CombatRoom intentionally excluded: planner-placed only.
-                new GridRoom[] { new BookshelfCell(), new CorridorCell() })
+                EntersFromRight ? new Point(0, _descendLeftToRight ? 0 : 1) : new Point(1, _descendLeftToRight ? 1 : 0))
         };
 
         /// <summary>
@@ -133,7 +113,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             return false;
         }
 
-        public override bool AllowsEmptyNeighbors => false;
+        public override bool HasRequiredConnections(Func<RoomOpening, bool> joined) => AllOpeningsJoined(joined);
 
         public override bool IsInternalEdge(int subCol, int subRow, Direction side)
         {

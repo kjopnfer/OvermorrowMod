@@ -26,9 +26,12 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
             public long WorstMs;
         }
 
-        public static Result Run(int count, int baseSeed, PlanOptions options)
+        /// <param name="contentFactory">
+        /// The content every dungeon of the layout plans with, or null for the TestSubworld's.
+        /// </param>
+        public static Result Run(int count, int baseSeed, PlanOptions options, Func<DungeonContent> contentFactory = null)
         {
-            var pass = TestSubworld.CreateGenPass();
+            var pass = TestSubworld.CreateGenPass(contentFactory);
             var plans = new List<DungeonPlan>();
             var layouts = new List<DungeonPlan[]>();
             var layoutLines = new StringBuilder();
@@ -76,6 +79,12 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
             AppendWalks(sb, layouts);
             sb.AppendLine();
             AppendZones(sb, layouts);
+            sb.AppendLine();
+            AppendShape(sb, layouts);
+            sb.AppendLine();
+            AppendLandmarkGaps(sb, layouts);
+            sb.AppendLine();
+            AppendOpenSides(sb, plans);
             sb.AppendLine();
             AppendRoomCounts(sb, plans);
             sb.AppendLine();
@@ -134,11 +143,13 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
             sb.AppendLine($"accepted: {Share(plans.Count(p => p.Stats.Accepted), n)}, the rest restored from the best attempt");
             sb.AppendLine($"combat branch in final layout: {Share(plans.Count(p => p.Stats.BranchPlaced), n)}");
             sb.AppendLine($"aux branches placed: {Share(plans.Sum(p => p.Stats.AuxPlaced), plans.Sum(p => p.Stats.AuxAttempts))}");
-            sb.AppendLine($"forks: {plans.Sum(p => p.Stats.Forks)}, short stubs: {plans.Sum(p => p.Stats.ForkStubs)}, unplaced: {plans.Sum(p => p.Stats.ForkFailures)}, exit fork fallbacks: {plans.Sum(p => p.Stats.ExitForkFallbacks)}, down arm fallbacks: {plans.Sum(p => p.Stats.DownArmFallbacks)}, trapping branches rolled back: {plans.Sum(p => p.Stats.TrappingBranches)}");
+            sb.AppendLine($"forks: {plans.Sum(p => p.Stats.Forks)}, short stubs: {plans.Sum(p => p.Stats.ForkStubs)}, unplaced: {plans.Sum(p => p.Stats.ForkFailures)}, exit retries: {plans.Sum(p => p.Stats.ExitRetries)}, exit fork fallbacks: {plans.Sum(p => p.Stats.ExitForkFallbacks)}, down arm fallbacks: {plans.Sum(p => p.Stats.DownArmFallbacks)}, trapping branches rolled back: {plans.Sum(p => p.Stats.TrappingBranches)}");
             sb.AppendLine($"tributaries placed: {Share(plans.Sum(p => p.Stats.TributariesPlaced), plans.Sum(p => p.Stats.TributaryTries))}");
             sb.AppendLine($"spawn past the middle toward a door: {plans.Count(p => p.Stats.SpawnTowardDoor)}, fork exit in the back half: {plans.Count(p => p.Stats.ExitInBackHalf)}");
             int treasureDoors = plans.Sum(p => p.Stats.TreasureDoors);
             sb.AppendLine($"treasure doors: {treasureDoors} ({(double)treasureDoors / n:0.00} per dungeon), none in {plans.Count(p => p.Stats.TreasureDoors == 0)} of {n} dungeons");
+            sb.AppendLine($"grown from open sides: {plans.Sum(p => p.Stats.GrownRewards)} reward dead ends ({plans.Average(p => p.Stats.GrownRewards):0.00} per dungeon), {plans.Sum(p => p.Stats.GrownLoops)} loops ({plans.Average(p => p.Stats.GrownLoops):0.00} per dungeon)");
+            sb.AppendLine($"landmark swaps: {plans.Sum(p => p.Stats.LandmarkSwaps)} ({plans.Average(p => p.Stats.LandmarkSwaps):0.00} per dungeon), reroutes: {plans.Sum(p => p.Stats.LandmarkReroutes)} ({plans.Average(p => p.Stats.LandmarkReroutes):0.00} per dungeon)");
             var unreachable = plans.Select(UnreachableRooms).ToList();
             sb.AppendLine($"rooms unreachable from the spawn: {unreachable.Sum()} in {unreachable.Count(u => u > 0)} of {n} dungeons");
         }
@@ -224,6 +235,150 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
                 }
                 sb.AppendLine($"  dungeon {d}: " + string.Join(", ", counts.Select(kv => $"zone {kv.Key} {(double)kv.Value / layouts.Count:0.0}")));
             }
+        }
+
+        /// <summary>
+        /// Per dungeon index: plan success, size in cells, the vertical share of spine moves, feature rooms and exit depth; then
+        /// where each required room type was placed.
+        /// </summary>
+        private static void AppendShape(StringBuilder sb, List<DungeonPlan[]> layouts)
+        {
+            sb.AppendLine("shape          accepted  cols x rows  spine vertical  features | exit         depth: average    min  share of rows");
+            for (int d = 0; d < layouts[0].Length; d++)
+            {
+                var plans = layouts.Select(l => l[d]).ToList();
+                double cols = plans.Average(p => p.BoundsMax.X - p.BoundsMin.X + 1);
+                double rows = plans.Average(p => p.BoundsMax.Y - p.BoundsMin.Y + 1);
+                int moves = plans.Sum(p => p.Stats.SpineMoves);
+                double vertical = moves == 0 ? 0 : (double)plans.Sum(p => p.Stats.SpineVerticalMoves) / moves;
+                string line = $"  dungeon {d}  {plans.Count(p => p.Stats.Accepted),4} of {plans.Count,-3} {cols,5:0} x {rows,-5:0} {vertical,14:P0} {plans.Average(FeatureRooms),9:0.0} |";
+                foreach (var exit in plans.SelectMany(p => p.Stats.ExitDepths).GroupBy(e => e.Exit))
+                    line += $" {exit.Key,-10} {exit.Average(e => e.Depth),16:0.0} {exit.Min(e => e.Depth),6} {exit.Average(e => (double)e.Depth / e.Rows),14:P0}";
+                sb.AppendLine(line);
+            }
+
+            sb.AppendLine("required rooms         spine   branch  missing");
+            foreach (var room in layouts.SelectMany(l => l).SelectMany(p => p.Stats.RequiredRooms).GroupBy(r => r.Room).OrderBy(g => g.Key))
+                sb.AppendLine($"  {room.Key,-18} {room.Count(r => r.Where == RoomPlacement.Spine),7} {room.Count(r => r.Where == RoomPlacement.Branch),8} {room.Count(r => r.Where == RoomPlacement.Missing),8}");
+        }
+
+        /// <summary>
+        /// Rooms that are not plain path pieces (filler, connectors, stairs, bridges).
+        /// </summary>
+        private static int FeatureRooms(DungeonPlan plan)
+        {
+            int count = 0;
+            for (int c = 0; c < plan.Grid.Cols; c++)
+                for (int r = 0; r < plan.Grid.Rows; r++)
+                {
+                    var slot = plan.Grid.GetSlot(c, r);
+                    if (slot.IsEmpty || slot.SubCol != 0 || slot.SubRow != 0) continue;
+                    if (!slot.Room.IsPathPiece) count++;
+                }
+            return count;
+        }
+
+        /// <summary>
+        /// Per dungeon index, in rooms: how far each path piece is from the nearest feature room, and the longest run of path
+        /// pieces on the shortest route from the spawn to each door.
+        /// </summary>
+        private static void AppendLandmarkGaps(StringBuilder sb, List<DungeonPlan[]> layouts)
+        {
+            sb.AppendLine("landmark gaps (rooms)   to nearest: average    p90    max | plain run to a door: average    p90    max | on the spine: average    p90    max");
+            for (int d = 0; d < layouts[0].Length; d++)
+            {
+                var nearest = new List<double>();
+                var runs = new List<double>();
+                var spineRuns = layouts.Select(l => (double)l[d].Stats.SpinePlainRun).OrderBy(v => v).ToList();
+                foreach (var plan in layouts.Select(l => l[d]))
+                {
+                    var (rooms, links) = RoomGraph(plan.Grid);
+                    var landmarks = rooms.Keys.Where(g => !rooms[g].IsPathPiece).ToList();
+                    nearest.AddRange(Distances(links, landmarks).Steps.Where(kv => rooms[kv.Key].IsPathPiece).Select(kv => (double)kv.Value));
+                    var spawn = plan.Grid.GetSlot(plan.SpawnAnchor.X, plan.SpawnAnchor.Y);
+                    if (spawn == null || spawn.IsEmpty) continue;
+                    var parents = Distances(links, new List<int> { spawn.GroupId }).Parents;
+                    foreach (int door in rooms.Keys.Where(g => rooms[g].Type == RoomType.Door && g != spawn.GroupId && parents.ContainsKey(g)))
+                    {
+                        int run = 0;
+                        int longest = 0;
+                        for (int g = door; g != spawn.GroupId; g = parents[g])
+                        {
+                            run = rooms[g].IsPathPiece ? run + 1 : 0;
+                            longest = Math.Max(longest, run);
+                        }
+                        runs.Add(longest);
+                    }
+                }
+                nearest.Sort();
+                runs.Sort();
+                string Stats(List<double> values) => values.Count == 0 ? $"{"-",7} {"-",6} {"-",6}" : $"{values.Average(),7:0.0} {Percentile(values, 0.9),6:0} {values.Max(),6:0}";
+                sb.AppendLine($"  dungeon {d}  {Stats(nearest),37} | {Stats(runs),40} | {Stats(spineRuns),34}");
+            }
+        }
+
+        /// <summary>
+        /// Per room type with more than two openings: how many of its openings are joined to a neighbor, on average and at
+        /// the fewest.
+        /// </summary>
+        private static void AppendOpenSides(StringBuilder sb, List<DungeonPlan> plans)
+        {
+            var used = new Dictionary<string, List<int>>();
+            var declared = new Dictionary<string, int>();
+            foreach (var grid in plans.Select(p => p.Grid))
+                for (int c = 0; c < grid.Cols; c++)
+                    for (int r = 0; r < grid.Rows; r++)
+                    {
+                        var slot = grid.GetSlot(c, r);
+                        if (slot.IsEmpty || slot.SubCol != 0 || slot.SubRow != 0 || slot.Room.Openings.Length <= 2) continue;
+                        string name = slot.Room.GetType().Name;
+                        int joined = slot.Room.Openings.Count(o =>
+                        {
+                            var neighbor = grid.GetSlot(c + o.OutsideCell.X, r + o.OutsideCell.Y);
+                            return neighbor != null && !neighbor.IsEmpty && GridRoom.Connects(grid.GetSlot(c + o.SubCol, r + o.SubRow), o.Side, neighbor);
+                        });
+                        if (!used.ContainsKey(name)) used[name] = new List<int>();
+                        used[name].Add(joined);
+                        declared[name] = slot.Room.Openings.Length;
+                    }
+
+            sb.AppendLine("open sides used        declared  average  fewest");
+            foreach (var name in used.Keys.OrderBy(n => n))
+                sb.AppendLine($"  {name,-20} {declared[name],8} {used[name].Average(),8:0.00} {used[name].Min(),7}");
+        }
+
+        /// <summary>
+        /// Placed rooms by group id, and which groups each group joins through matching open sides.
+        /// </summary>
+        private static (Dictionary<int, GridRoom> Rooms, Dictionary<int, HashSet<int>> Links) RoomGraph(DungeonGrid grid)
+        {
+            var rooms = new Dictionary<int, GridRoom>();
+            for (int c = 0; c < grid.Cols; c++)
+                for (int r = 0; r < grid.Rows; r++)
+                {
+                    var slot = grid.GetSlot(c, r);
+                    if (!slot.IsEmpty) rooms[slot.GroupId] = slot.Room;
+                }
+            return (rooms, grid.GroupLinks());
+        }
+
+        private static (Dictionary<int, int> Steps, Dictionary<int, int> Parents) Distances(Dictionary<int, HashSet<int>> links, List<int> sources)
+        {
+            var steps = sources.ToDictionary(g => g, _ => 0);
+            var parents = new Dictionary<int, int>();
+            var queue = new Queue<int>(sources);
+            while (queue.Count > 0)
+            {
+                int g = queue.Dequeue();
+                foreach (int next in links[g])
+                {
+                    if (steps.ContainsKey(next)) continue;
+                    steps[next] = steps[g] + 1;
+                    parents[next] = g;
+                    queue.Enqueue(next);
+                }
+            }
+            return (steps, parents);
         }
 
         private static readonly Direction[] Sides = { Direction.Left, Direction.Right, Direction.Top, Direction.Bottom };

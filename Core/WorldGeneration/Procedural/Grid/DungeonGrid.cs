@@ -111,6 +111,30 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
         public int CountPlacements(RoomType role) => _placementsByRole[(int)role];
 
+        /// <summary>
+        /// Every placed room's group id, with the groups it joins through matching open sides.
+        /// </summary>
+        public Dictionary<int, HashSet<int>> GroupLinks()
+        {
+            var links = new Dictionary<int, HashSet<int>>();
+            for (int c = 0; c < Cols; c++)
+                for (int r = 0; r < Rows; r++)
+                {
+                    var slot = _slots[c, r];
+                    if (slot.IsEmpty) continue;
+                    if (!links.TryGetValue(slot.GroupId, out var set)) links[slot.GroupId] = set = new HashSet<int>();
+                    foreach (var side in LinkSides)
+                    {
+                        var other = GetSlot(c + side.Step().X, r + side.Step().Y);
+                        if (other == null || other.IsEmpty || other.GroupId == slot.GroupId) continue;
+                        if (GridRoom.Connects(slot, side, other)) set.Add(other.GroupId);
+                    }
+                }
+            return links;
+        }
+
+        private static readonly Direction[] LinkSides = { Direction.Left, Direction.Right, Direction.Top, Direction.Bottom };
+
         public bool ColumnHasShaft(int col) => col >= 0 && col < Cols && _shaftsPerColumn[col] > 0;
 
         public IReadOnlyList<VoidStrip> VoidStrips => _voidStrips;
@@ -343,13 +367,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 return false;
 
             // Mutual compatibility: both sides must accept each other
-            var thisAccepts = room.GetAcceptedNeighbors(subCol, subRow, side);
-            var neighborAccepts = neighborRoom.GetAcceptedNeighbors(neighborSlot.SubCol, neighborSlot.SubRow, opposite);
-
-            bool thisAcceptsNeighbor = thisAccepts != null && thisAccepts.Contains(neighborRoom.GetType());
-            bool neighborAcceptsThis = neighborAccepts != null && neighborAccepts.Contains(room.GetType());
-
-            return thisAcceptsNeighbor && neighborAcceptsThis;
+            return room.Accepts(subCol, subRow, side, neighborRoom) && neighborRoom.Accepts(neighborSlot.SubCol, neighborSlot.SubRow, opposite, room);
         }
 
         private static Direction GetOpposite(Direction dir)

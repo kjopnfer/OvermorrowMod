@@ -15,11 +15,19 @@ namespace OvermorrowMod.Content.Dungeons.Archive
 {
     public class ArchiveContent : DungeonContent
     {
-        public override int Cols => 44;
+        /// <summary>
+        /// A short section: a narrower span with one void strip at most, one combat room with no loop, fewer branches and one
+        /// Writing Room or Middle Stair slot.
+        /// </summary>
+        public bool Small { get; init; }
+
+        public override int Cols => Small ? 32 : 44;
         public override int Rows => 30;
 
         public override int MinVoidStrips => 1;
-        public override int MaxVoidStrips => 2;
+        public override int MaxVoidStrips => Small ? 1 : 2;
+
+        public override int MaxPlainRun => 6;
 
         public override int FillTile => ModContent.TileType<CastleBrick>();
         public override int LiningTile => ModContent.TileType<ArchiveWood>();
@@ -67,9 +75,32 @@ namespace OvermorrowMod.Content.Dungeons.Archive
 
         public override List<Func<GridRoom>> RequiredRooms => new()
         {
-            () => new FireplaceRoom(),
             () => new CombatRoom(),
+        };
+
+        public override List<Func<GridRoom>[]> RequiredRoomChoices
+        {
+            get
+            {
+                var slots = new List<Func<GridRoom>[]>
+                {
+                    new Func<GridRoom>[] { () => new FireplaceRoom() },
+                    new Func<GridRoom>[] { () => new WritingRoom(), () => new MiddleStair() },
+                };
+                if (!Small) slots.Add(new Func<GridRoom>[] { () => new WritingRoom(), () => new MiddleStair() });
+                return slots;
+            }
+        }
+
+        public override bool HasCombatLoop => !Small;
+        public override int AuxBranchAttempts => Small ? 2 : 6;
+        public override int GrowthBudget => Small ? 4 : 8;
+
+        public override List<Func<GridRoom>> LandmarkRooms => new()
+        {
+            () => new LoungeRoom(),
             () => new WritingRoom(),
+            () => new MiddleStair(),
         };
 
         public override GridRoom CreateCombat(bool isFeature) => new CombatRoom { IsFeature = isFeature };
@@ -80,6 +111,21 @@ namespace OvermorrowMod.Content.Dungeons.Archive
         public override GridRoom CreateFiller(bool isFeature) => new BookshelfCell { IsFeature = isFeature };
         public override GridRoom CreateVerticalConnector(bool isFeature) => new ShaftCell { IsFeature = isFeature };
 
+        public override IReadOnlyList<GridRoom> RoomKit { get; } = new GridRoom[]
+        {
+            new ShaftCell(),
+            new BookshelfCell(),
+            new CorridorCell(),
+            new DescendingStair(),
+            new AscendingStair(),
+            new DescendingStair { EntersFromRight = true },
+            new AscendingStair { EntersFromRight = true },
+            new FireplaceRoom(),
+            new LoungeRoom(),
+            new WritingRoom(),
+            new BridgeCell(),
+        };
+
         public override IReadOnlyDictionary<Type, double> TypeWeights => new Dictionary<Type, double>
         {
             [typeof(ShaftCell)] = 1.4,
@@ -87,7 +133,9 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [typeof(AscendingStair)] = 0.7,
             [typeof(FireplaceRoom)] = 1.5,
             [typeof(LoungeRoom)] = 0.3,
-            [typeof(CombatRoom)] = 0.7
+            [typeof(CombatRoom)] = 0.7,
+            [typeof(WritingRoom)] = 0.5,
+            [typeof(MiddleStair)] = 0.5,
         };
 
         public override IReadOnlyDictionary<Type, int> StreakLimits => new Dictionary<Type, int>
@@ -109,6 +157,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
         {
             var loungeAnchors = new List<Point>();
             var fireplaceAnchors = new List<Point>();
+            var middleStairAnchors = new List<Point>();
             var seenGroups = new HashSet<int>();
 
             for (int col = 0; col < grid.Cols; col++)
@@ -122,6 +171,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
                     Point anchor = new Point(col - slot.SubCol, row - slot.SubRow);
                     if (slot.Room is FireplaceRoom) fireplaceAnchors.Add(anchor);
                     else if (slot.Room is LoungeRoom) loungeAnchors.Add(anchor);
+                    else if (slot.Room is MiddleStair) middleStairAnchors.Add(anchor);
                 }
             }
 
@@ -153,7 +203,20 @@ namespace OvermorrowMod.Content.Dungeons.Archive
                 ReplaceGroupRoom(grid, anchor, new FireplaceRoom());
                 fireplaceAnchors.Add(anchor);
             }
+
+            foreach (var anchor in middleStairAnchors)
+            {
+                if (!LowerFloorConnected(grid, anchor)) ReplaceGroupRoom(grid, anchor, new WritingRoom());
+                else if (rand.Next(2) == 0) ReplaceGroupRoom(grid, anchor, new MiddleStair { SecondLayout = true });
+            }
         }
+
+        /// <summary>
+        /// Whether a room joins the lower floor of the 3x2 room anchored at <paramref name="anchor"/> on either side.
+        /// </summary>
+        private static bool LowerFloorConnected(DungeonGrid grid, Point anchor) => OpensToward(grid.GetSlot(anchor.X - 1, anchor.Y + 1), Direction.Right) || OpensToward(grid.GetSlot(anchor.X + 3, anchor.Y + 1), Direction.Left);
+
+        private static bool OpensToward(GridSlot slot, Direction side) => slot != null && !slot.IsEmpty && slot.Room.IsOpenSide(slot.SubCol, slot.SubRow, side);
 
         private static bool NearAnyFireplace(List<Point> fireplaceAnchors, Point anchor) => DistanceToNearestFireplace(fireplaceAnchors, anchor) < MinFireplaceSpacing;
 

@@ -101,6 +101,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public int ExitForkFallbacks;
 
         /// <summary>
+        /// Times the dungeon was planned again because an exit off the spine ends didn't fit.
+        /// </summary>
+        public int ExitRetries;
+
+        /// <summary>
         /// The spawn room sits past the middle of the dungeon's occupied cells toward one of its doors.
         /// </summary>
         public bool SpawnTowardDoor;
@@ -123,6 +128,47 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// </summary>
         public readonly List<(LayoutDirection Door, int Tiles, bool ForwardRoute, double TrapShare, double DeadEndShare)> Approaches = new();
         public int TreasureDoors;
+
+        /// <summary>
+        /// Landmark rooms swapped over long runs of path pieces (<see cref="DungeonContent.MaxPlainRun"/>).
+        /// </summary>
+        public int LandmarkSwaps;
+
+        /// <summary>
+        /// Landmark rooms placed by cutting a long run's middle and routing it again through the room.
+        /// </summary>
+        public int LandmarkReroutes;
+
+        /// <summary>
+        /// Reward dead ends and loops grown from junction rooms' free openings.
+        /// </summary>
+        public int GrownRewards;
+        public int GrownLoops;
         public long ElapsedMs;
+
+        public int SpineMoves;
+        public int SpineVerticalMoves;
+
+        /// <summary>
+        /// Most path pieces in a row along the spine's steps. Steps that don't touch the one before have a required room between them.
+        /// </summary>
+        public int SpinePlainRun;
+
+        /// <summary>
+        /// Every required room the dungeon asked for, with where an instance of its type was found: on the spine, off it, or nowhere.
+        /// </summary>
+        public readonly List<(string Room, RoomPlacement Where)> RequiredRooms = new();
+
+        /// <summary>
+        /// Per exit door: rows below the walk origin (negative when above) and the dungeon's height in rows.
+        /// </summary>
+        public readonly List<(LayoutDirection Exit, int Depth, int Rows)> ExitDepths = new();
+    }
+
+    public enum RoomPlacement
+    {
+        Spine,
+        Branch,
+        Missing
     }
 }

@@ -21,28 +21,13 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override RoomType Type => RoomType.Filler;
 
-        private static readonly GridRoom[] HorizontalNeighbors =
-        {
-            new BookshelfCell(),
-            new CorridorCell(),
-            new DescendingStair(),
-            new AscendingStair(),
-            new DescendingStair { EntersFromRight = true },
-            new AscendingStair { EntersFromRight = true },
-            new FireplaceRoom(),
-            new LoungeRoom(),
-            new WritingRoom(),
-            new BridgeCell(),
-        };
+        private static readonly IReadOnlySet<string> HorizontalTags = new HashSet<string> { ArchiveTags.Shelf, ArchiveTags.Corridor, ArchiveTags.Stair, ArchiveTags.Hall, ArchiveTags.Junction, ArchiveTags.Bridge };
 
-        private static readonly GridRoom[] VerticalNeighbors = { new ShaftCell() };
+        private static readonly IReadOnlySet<string> VerticalTags = new HashSet<string> { ArchiveTags.Shaft };
 
-        protected override GridRoom[] AllowedNeighbors(Direction side) => side switch
-        {
-            Direction.Left or Direction.Right => HorizontalNeighbors,
-            Direction.Top or Direction.Bottom => VerticalNeighbors,
-            _ => Array.Empty<GridRoom>(),
-        };
+        public override string NeighborTag => ArchiveTags.Shelf;
+
+        protected override IReadOnlySet<string> AcceptedTags(Direction side) => side is Direction.Left or Direction.Right ? HorizontalTags : VerticalTags;
 
         /// <summary>
         /// Bookshelves are architectural rooms and accept connections on
@@ -58,7 +43,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override bool OwnsPadding => true;
 
-        private const string AsepritePath = AssetDirectory.GrandArchives + "BookshelfCell.aseprite";
+        internal const string AsepritePath = AssetDirectory.GrandArchives + "BookshelfCell.aseprite";
 
         // Build / BuildPadding / PlaceFurniture
 

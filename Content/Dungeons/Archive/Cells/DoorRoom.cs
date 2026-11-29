@@ -24,21 +24,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override RoomType Type => RoomType.Door;
 
-        private static readonly GridRoom[] HorizontalNeighbors =
-        {
-            new BookshelfCell(),
-            new CorridorCell(),
-            new DescendingStair(),
-            new AscendingStair(),
-            new DescendingStair { EntersFromRight = true },
-            new AscendingStair { EntersFromRight = true },
-        };
-
-        protected override GridRoom[] AllowedNeighbors(Direction side) => side switch
-        {
-            Direction.Left or Direction.Right => HorizontalNeighbors,
-            _ => Array.Empty<GridRoom>(),
-        };
+        protected override IReadOnlySet<string> AcceptedTags(Direction side) => side is Direction.Left or Direction.Right ? ArchiveTags.FloorPath : null;
 
         public override bool IsOpenSide(int subCol, int subRow, Direction side) =>
             side == Direction.Left || side == Direction.Right;

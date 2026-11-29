@@ -129,18 +129,24 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         private Point? _walkOrigin;
         private List<(LayoutDirection Dir, Point Anchor)> _onwardDoors;
 
-        private GridGenerator(DungeonContent content, IEnumerable<Func<GridRoom>> extraRequiredRooms, int dungeonIndex, PlanOptions options)
+        /// <summary>
+        /// Required room slots placed after the paths are laid, wherever they fit: the rolled option first, then the slot's others.
+        /// </summary>
+        private readonly List<Func<GridRoom>[]> _placedRooms;
+
+        private GridGenerator(DungeonContent content, List<Func<GridRoom>> requiredRooms, List<Func<GridRoom>[]> placedRooms, IEnumerable<Func<GridRoom>> extraRequiredRooms, int dungeonIndex, PlanOptions options)
         {
             _content = content;
             _typeWeights = content.TypeWeights;
             _streakLimits = content.StreakLimits;
             _minStreakLimits = content.MinStreakLimits;
             _maxVerticalRun = content.MaxVerticalRun;
-            // _requiredRooms is the dungeon's own feature set (also what forks decorate with).
-            // _spineRequiredRooms adds the per-dungeon extras (e.g. a portal door) the spine must place
-            // exactly once, kept out of the fork's feature picker so they are never duplicated.
-            _requiredRooms = content.RequiredRooms;
-            _spineRequiredRooms = new List<Func<GridRoom>>(content.RequiredRooms);
+            // _requiredRooms is what forks decorate with: the dungeon's own feature set, less rooms a fork's one way in and
+            // one way out can't satisfy (PassThroughSuffices). _spineRequiredRooms adds the per-dungeon extras (e.g. a portal
+            // door) the spine must place exactly once, kept out of the fork's feature picker so they are never duplicated.
+            _requiredRooms = requiredRooms.Concat(placedRooms.Select(slot => slot[0])).Where(factory => PassThroughSuffices(factory())).ToList();
+            _placedRooms = placedRooms;
+            _spineRequiredRooms = new List<Func<GridRoom>>(requiredRooms);
             if (extraRequiredRooms != null) _spineRequiredRooms.AddRange(extraRequiredRooms);
             _dungeonIndex = dungeonIndex;
             _diagnostics = options.Diagnostics;
@@ -169,46 +175,67 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// </param>
         public static DungeonPlan Plan(DungeonContent content, Random rand, IReadOnlyCollection<LayoutDirection> doorDirections, IEnumerable<Func<GridRoom>> extraRequiredRooms, int dungeonIndex, PlanOptions options, IReadOnlyList<(LayoutDirection Dir, Func<GridRoom> Factory)> exits, int zone, IReadOnlyDictionary<LayoutDirection, int> doorZones)
         {
+            var required = content.RequiredRooms;
+            var placed = content.RequiredRoomChoices.Select(choices => choices.Skip(rand.Next(choices.Length)).Concat(choices).Distinct().ToArray()).ToList();
+
             var rooms = new List<Func<GridRoom>>();
             if (extraRequiredRooms != null) rooms.AddRange(extraRequiredRooms);
             var plannedExits = new List<(LayoutDirection Dir, Func<GridRoom> Factory)>();
-            bool marchesDown = LayoutDirections.MarchesDown(doorDirections.Concat(exits.Select(e => e.Dir)));
+            var dirs = doorDirections.Concat(exits.Select(e => e.Dir)).ToList();
+            bool hasSpawn = rooms.Any(factory => factory().IsSpawnRoom);
             foreach (var exit in exits)
             {
-                int end = exit.Dir.SpineEnd(marchesDown);
-                bool endTaken = end != 0 && doorDirections.Concat(plannedExits.Select(e => e.Dir)).Any(dir => dir.SpineEnd(marchesDown) == end);
+                int end = exit.Dir.SpineEnd(dirs, hasSpawn);
+                bool endTaken = end != 0 && doorDirections.Concat(plannedExits.Select(e => e.Dir)).Any(dir => dir.SpineEnd(dirs, hasSpawn) == end);
                 if (endTaken) rooms.Add(exit.Factory);
                 else plannedExits.Add(exit);
             }
 
-            var plan = new GridGenerator(content, rooms, dungeonIndex, options).PlanDungeon(rand, doorDirections, plannedExits, zone, doorZones);
+            DungeonPlan plan = null;
+            for (int attempt = 0; attempt < ExitPlanAttempts && plan == null; attempt++)
+            {
+                plan = new GridGenerator(content, required, placed, rooms, dungeonIndex, options).PlanDungeon(rand, doorDirections, plannedExits, zone, doorZones, dropMayFail: true);
+                if (plan != null) plan.Stats.ExitRetries = attempt;
+            }
             if (plan != null) return plan;
 
-            rooms.AddRange(plannedExits.Where(e => e.Dir.SpineEnd(marchesDown) == 0).Select(e => e.Factory));
-            plan = new GridGenerator(content, rooms, dungeonIndex, options).PlanDungeon(rand, doorDirections, plannedExits.Where(e => e.Dir.SpineEnd(marchesDown) != 0).ToList(), zone, doorZones);
+            rooms.AddRange(plannedExits.Where(e => e.Dir.SpineEnd(dirs, hasSpawn) == 0).Select(e => e.Factory));
+            plan = new GridGenerator(content, required, placed, rooms, dungeonIndex, options).PlanDungeon(rand, doorDirections, plannedExits.Where(e => e.Dir.SpineEnd(dirs, hasSpawn) != 0).ToList(), zone, doorZones, dropMayFail: false);
             plan.Stats.ExitForkFallbacks++;
             return plan;
         }
 
+        /// <summary>
+        /// Times a dungeon is planned with its exits as given before they move onto the spine.
+        /// </summary>
+        private const int ExitPlanAttempts = 3;
+
+        /// <param name="dropMayFail">
+        /// Whether a door below a spawn room whose drop doesn't fit fails the plan; otherwise it becomes a fork door.
+        /// </param>
         /// <returns>
-        /// The plan, or null when a fork exit in <paramref name="exits"/> doesn't fit.
+        /// The plan, or null when an exit in <paramref name="exits"/> that is not at a spine end doesn't fit, or a spawn
+        /// drop to a door doesn't fit and <paramref name="dropMayFail"/> is set.
         /// </returns>
-        private DungeonPlan PlanDungeon(Random rand, IReadOnlyCollection<LayoutDirection> doorDirections, IReadOnlyList<(LayoutDirection Dir, Func<GridRoom> Factory)> exits, int zone, IReadOnlyDictionary<LayoutDirection, int> doorZones)
+        private DungeonPlan PlanDungeon(Random rand, IReadOnlyCollection<LayoutDirection> doorDirections, IReadOnlyList<(LayoutDirection Dir, Func<GridRoom> Factory)> exits, int zone, IReadOnlyDictionary<LayoutDirection, int> doorZones, bool dropMayFail)
         {
-            _marchesDown = LayoutDirections.MarchesDown(doorDirections.Concat(exits.Select(e => e.Dir)));
+            var allDirs = doorDirections.Concat(exits.Select(e => e.Dir)).ToList();
+            bool hasSpawn = _spineRequiredRooms.Any(factory => factory().IsSpawnRoom);
+            int EndOf(LayoutDirection dir) => dir.SpineEnd(allDirs, hasSpawn);
+            _marchesDown = LayoutDirections.MarchesDown(allDirs, hasSpawn);
             LayoutDirection? startDir = null, endDir = null;
             var forkDirs = new List<LayoutDirection>();
             foreach (var dir in doorDirections)
             {
-                int end = dir.SpineEnd(_marchesDown);
+                int end = EndOf(dir);
                 if (end < 0 && startDir == null) startDir = dir;
                 else if (end > 0 && endDir == null) endDir = dir;
                 else if (!forkDirs.Contains(dir)) forkDirs.Add(dir);
             }
             var content = _content;
-            var startExit = exits.FirstOrDefault(e => e.Dir.SpineEnd(_marchesDown) < 0);
-            var endExit = exits.FirstOrDefault(e => e.Dir.SpineEnd(_marchesDown) > 0);
-            var forkExits = exits.Where(e => e.Dir.SpineEnd(_marchesDown) == 0).ToList();
+            var startExit = exits.FirstOrDefault(e => EndOf(e.Dir) < 0);
+            var endExit = exits.FirstOrDefault(e => EndOf(e.Dir) > 0);
+            var forkExits = exits.Where(e => EndOf(e.Dir) == 0).ToList();
             Func<GridRoom> startDoorFactory = startExit.Factory != null ? SpineEndDoor(startExit.Factory) : startDir.HasValue ? () => content.CreateDoor(true) : null;
             Func<GridRoom> endDoorFactory = endExit.Factory != null ? SpineEndDoor(endExit.Factory) : endDir.HasValue ? () => content.CreateDoor(true) : null;
             bool doorAtStart = startDoorFactory != null;
@@ -217,6 +244,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             // A hub has a spawn room, a junction, one spine-end door and a door below. The spawn takes the free spine
             // end, the spine runs from the junction to the spine-end door, and a switchback drops from below the
             // junction to the door below.
+            var requestedRooms = _spineRequiredRooms.Select(factory => new[] { factory }).Concat(_placedRooms).Select(slot => slot.Select(factory => factory().GetType()).ToArray()).ToList();
             Func<GridRoom> spawnFactory = null, junctionFactory = null;
             if (!_marchesDown && doorAtStart != doorAtEnd && forkDirs.Any(d => d.Delta().Y > 0))
             {
@@ -224,6 +252,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 junctionFactory = _spineRequiredRooms.FirstOrDefault(f => f().IsHubJunction);
             }
             bool hub = spawnFactory != null && junctionFactory != null;
+            bool dropsFromSpawn = hasSpawn && (forkExits.Any(e => e.Dir.Delta().Y > 0) || forkDirs.Any(d => d.Delta().Y > 0));
             if (hub)
             {
                 _spineRequiredRooms.Remove(spawnFactory);
@@ -272,7 +301,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             else if (_content.MaxVoidStrips > 0) grid.AddVoidStrip((bandLeft + bandRight + 1 - _content.VoidStripWidth) / 2, _content.VoidStripWidth);
 
             var borderBlocked = BuildBorderBlockedSet(gridCols, gridRows);
-            _search = new GridAStar(grid, borderBlocked, _streakLimits, _minStreakLimits, _maxVerticalRun, _validateReachability, _stats);
+            _search = new GridAStar(grid, borderBlocked, _content.RoomKit, _streakLimits, _minStreakLimits, _maxVerticalRun, _validateReachability, _stats);
 
             int baseRow = 0;
             int startRow = 0, endRow = 0;
@@ -298,7 +327,14 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             (List<PathStep> Leg, PathStep Shaft, PathStep Landing)? hubStart = null, bestHubStart = null;
             Point bestSpawn = default;
 
-            bool SpawnAwayFromDoors(GridRoom room, Point anchor) => !room.IsSpawnRoom || doorDeltas.All(d => (anchor.Y - baseRow) * d.Y <= 0 && (2 * anchor.X - start.X - endTarget.X) * d.X <= 0);
+            bool doorsBothSides = doorDeltas.Any(d => d.Y == 0 && d.X < 0) && doorDeltas.Any(d => d.Y == 0 && d.X > 0);
+            bool SpawnAwayFromDoors(GridRoom room, Point anchor)
+            {
+                if (!room.IsSpawnRoom) return true;
+                int offset = 2 * anchor.X - start.X - endTarget.X;
+                if (doorsBothSides && 3 * Math.Abs(offset) > endTarget.X - start.X) return false;
+                return doorDeltas.All(d => (anchor.Y - baseRow) * d.Y <= 0 && (doorsBothSides || offset * d.X <= 0));
+            }
 
             for (int buildAttempt = 0; buildAttempt < MaxBuildRetries && !buildAccepted; buildAttempt++)
             {
@@ -312,7 +348,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 SwitchbackMarch switchback = null;
                 if (_marchesDown)
                 {
-                    switchback = new SwitchbackMarch(bandLeft, bandRight, ForkHeadroom + EdgeBorder, SwitchbackDepth, SwitchbackRuns, rand.Next(2) == 0);
+                    bool startLeft = startDir.HasValue && startDir.Value.Delta().Y == 0 ? startDir.Value.Delta().X < 0 : rand.Next(2) == 0;
+                    switchback = new SwitchbackMarch(bandLeft, bandRight, ForkHeadroom + EdgeBorder, SwitchbackDepth, SwitchbackRuns, startLeft);
                     start = switchback.Start;
                     endTarget = switchback.End;
                     startRow = start.Y;
@@ -399,7 +436,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                         for (int c = 0; c < gridCols; c++)
                         {
                             float n = fnElev.GetNoise(c, 0f); // -1..1
-                            elevation[c] = hub ? baseRow - Math.Abs(n) * ElevationAmplitude : baseRow + n * ElevationAmplitude;
+                            elevation[c] = hub || dropsFromSpawn ? baseRow - Math.Abs(n) * ElevationAmplitude : baseRow + n * ElevationAmplitude;
                         }
                         elevation[start.X] = startRow;
                         elevation[endTarget.X] = endRow;
@@ -474,13 +511,13 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     bool combatMandatory = !HasCombatBypass(grid, start, endTarget);
 
                     BranchPlacement? branchPlacement = null;
-                    if (spineHasOneCombat && combatMandatory)
+                    if (spineHasOneCombat && combatMandatory && _content.HasCombatLoop)
                     {
                         _search.Phase = SearchPhase.Branch;
                         branchPlacement = TryPlaceBranchThroughSecondCombat(grid, spineSteps, requiredAnchors, spineCostFn, gridCols, gridRows, hub, rand);
                         _search.Phase = SearchPhase.Spine;
                     }
-                    bool branchPlaced = branchPlacement.HasValue;
+                    bool branchPlaced = branchPlacement.HasValue || !_content.HasCombatLoop;
                     if (branchPlaced) _stats.SpineAttemptsWithBranch++;
 
                     int score = 10 * spineSpanRows + totalAnchors;
@@ -627,7 +664,17 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 Point? forkAnchor = null;
                 if (hubStart.HasValue && dir.Delta().Y > 0)
                 {
-                    forkAnchor = TryAddDownArm(grid, paths, hubStart.Value.Shaft, hubStart.Value.Landing, doorAtEnd ? 1 : -1, ShaftSpacedCost(grid, forkCostFn), borderBlocked, rand);
+                    forkAnchor = TryAddDownArm(grid, paths, hubStart.Value.Shaft, hubStart.Value.Landing, doorAtEnd ? 1 : -1, () => _content.CreateDoor(true), ShaftSpacedCost(grid, forkCostFn), borderBlocked, rand);
+                    if (!forkAnchor.HasValue) _stats.DownArmFallbacks++;
+                }
+                else if (spawnRoomAnchor.HasValue && dir.Delta().Y > 0)
+                {
+                    forkAnchor = TryAddSpawnDrop(grid, paths, spawnRoomAnchor.Value, dir.Delta().X, () => _content.CreateDoor(true), ShaftSpacedCost(grid, forkCostFn), borderBlocked, rand);
+                    if (!forkAnchor.HasValue && dropMayFail)
+                    {
+                        LogWarn($"OvermorrowDungeon: could not place the {dir} door drop; planning again.");
+                        return null;
+                    }
                     if (!forkAnchor.HasValue) _stats.DownArmFallbacks++;
                 }
                 forkAnchor ??= TryAddForkDoor(grid, paths, dir, start, () => _content.CreateDoor(true), forkDriftX, forkCostFn, gridCols, gridRows, rand);
@@ -645,10 +692,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
             foreach (var exit in forkExits)
             {
-                Point? exitAnchor = TryAddForkDoor(grid, paths, exit.Dir, start, exit.Factory, forkDriftX, forkCostFn, gridCols, gridRows, rand, attachInForkHalf: true);
+                bool drop = spawnRoomAnchor.HasValue && exit.Dir.Delta().Y > 0;
+                Point? exitAnchor = drop ? TryAddSpawnDrop(grid, paths, spawnRoomAnchor.Value, exit.Dir.Delta().X, exit.Factory, ShaftSpacedCost(grid, forkCostFn), borderBlocked, rand) : TryAddForkDoor(grid, paths, exit.Dir, start, exit.Factory, forkDriftX, forkCostFn, gridCols, gridRows, rand, attachInForkHalf: true);
                 if (!exitAnchor.HasValue)
                 {
-                    LogWarn($"OvermorrowDungeon: could not place the {exit.Dir} exit fork; planning again with the exit on the spine.");
+                    LogWarn($"OvermorrowDungeon: could not place the {exit.Dir} exit {(drop ? "drop" : "fork")}; planning again.");
                     return null;
                 }
                 exitAnchors.Add((exit.Dir, exitAnchor.Value));
@@ -664,9 +712,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             _walkOrigin = spawnRoomAnchor ?? (doorAnchors.Count > 0 ? doorAnchors.First().Value : null);
             _onwardDoors = doorAnchors.Select(kv => (kv.Key, kv.Value)).Concat(exitAnchors).Where(d => d.Item2 != _walkOrigin).ToList();
             _search.Phase = SearchPhase.Aux;
-            TryAddJunctionBranches(grid, paths, start, endTarget, spineCostFn, gridCols, gridRows, rand);
-            _stats.AuxAttempts = MaxAuxBranchAttempts;
+            _stats.AuxAttempts = _content.AuxBranchAttempts;
             _stats.AuxPlaced = TryAddAuxBranches(grid, paths, spineCostFn, gridCols, gridRows, rand);
+            PlaceRequiredRooms(grid, paths, start, endTarget, spineCostFn, gridCols, gridRows, rand);
+            PlaceLandmarks(grid, paths, keyPoints.Append(spawnAnchor).ToList(), start, endTarget, spineCostFn, gridCols, gridRows, rand);
+            GrowFromOpenSides(grid, paths, start, endTarget, spineCostFn, gridCols, gridRows, rand);
 
             PlaceInlineTreasureDoors(grid, spawnAnchor, rand);
             _stats.TreasureDoors = grid.CountPlacements(RoomType.TreasureDoor);
@@ -699,20 +749,27 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
             float middleRow = (minRow + maxRow) / 2f;
             float middleCol = (minCol + maxCol) / 2f;
-            if (spawnRoomAnchor.HasValue && doorDeltas.Any(d => (spawnAnchor.Y - middleRow) * d.Y > 0 || (spawnAnchor.X - middleCol) * d.X > 0))
+            if (spawnRoomAnchor.HasValue && doorDeltas.Any(d => (spawnAnchor.Y - middleRow) * d.Y > 0 || !doorsBothSides && (spawnAnchor.X - middleCol) * d.X > 0))
             {
                 _stats.SpawnTowardDoor = true;
                 LogWarn($"OvermorrowDungeon: spawn room at ({spawnAnchor.X},{spawnAnchor.Y}) is past the middle ({middleCol},{middleRow}) toward a door.");
             }
             foreach (var (dir, anchor) in exitAnchors)
             {
-                if (dir.SpineEnd(_marchesDown) != 0 || (anchor.Y - middleRow) * dir.Delta().Y >= 0) continue;
+                if (EndOf(dir) != 0 || (anchor.Y - middleRow) * dir.Delta().Y >= 0) continue;
                 _stats.ExitInBackHalf = true;
                 LogWarn($"OvermorrowDungeon: {dir} exit door at row {anchor.Y} is in the back half (middle row {middleRow}).");
             }
 
+            var spineRooms = spineAndHubSteps.Concat(spinePath.Rooms).Append(new PathStep(grid.GetSlot(start.X, start.Y).Room, start)).Append(new PathStep(grid.GetSlot(endTarget.X, endTarget.Y).Room, endTarget));
+            if (hubStart.HasValue) spineRooms = spineRooms.Append(new PathStep(grid.GetSlot(spawn.X, spawn.Y).Room, spawn));
+            RecordShape(grid, spineSteps ?? new List<PathStep>(), spineRooms.ToList(), requestedRooms);
+
             var meaningfulDoors = doorAnchors.Select(kv => (kv.Key, kv.Value)).Concat(exitAnchors).ToList();
             Point? walkOrigin = spawnRoomAnchor ?? (doorAnchors.Count > 0 ? doorAnchors.First().Value : null);
+            if (walkOrigin.HasValue)
+                foreach (var (dir, anchor) in exitAnchors)
+                    _stats.ExitDepths.Add((dir, anchor.Y - walkOrigin.Value.Y, maxRow - minRow + 1));
             var walkTiles = walkOrigin.HasValue ? WalkTiles(grid, walkOrigin.Value) : new Dictionary<Point, int>();
             var monotoneByDoor = meaningfulDoors.Select(door => MonotoneCells(grid, door.Item2, door.Item1)).ToList();
             var onwardMonotone = meaningfulDoors.Select((door, i) => (door, i)).Where(d => d.door.Item2 != walkOrigin).Select(d => monotoneByDoor[d.i]).ToList();
@@ -749,7 +806,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// Paints a planned dungeon into the world at <paramref name="worldOrigin"/> (the
         /// top-left of its footprint), then resolves the spawn tile and the door placements.
         /// </summary>
-        public static void Render(DungeonPlan plan, Point worldOrigin, Random rand, out Point spawnTile, out Dictionary<LayoutDirection, DoorPlacement> doors)
+        public static void Render(DungeonPlan plan, int dungeonIndex, Point worldOrigin, Random rand, out Point spawnTile, out Dictionary<LayoutDirection, DoorPlacement> doors)
         {
             var grid = plan.Grid;
             var content = plan.Content;
@@ -807,6 +864,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     slot.Room.PlaceFurniture(new FurnitureContext(cellOrigin, grid, col, row, fillTileType, liningTileType, PaletteOf(slot)));
                 }
             }
+
+            WriteGapCheck(grid, dungeonIndex);
 
             var allSlots = new List<SpawnSlot>();
             var cellLocalBindings = new Dictionary<Point, IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool>>();
@@ -930,6 +989,22 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             catch (System.Exception ex)
             {
                 Terraria.ModLoader.Logging.PublicLogger.Warn($"GridDiagnostics dump failed: {ex.Message}");
+            }
+        }
+
+        /// <summary>Writes the joined side gap check; failures are logged, not thrown.</summary>
+        private static void WriteGapCheck(DungeonGrid grid, int dungeonIndex)
+        {
+            try
+            {
+                string dumpFolder = System.IO.Path.Combine(Terraria.Main.SavePath, "OvermorrowDungeonDumps");
+                System.IO.Directory.CreateDirectory(dumpFolder);
+                string fileName = $"gaps_{System.DateTime.Now:yyyyMMdd_HHmmss_fff}_d{dungeonIndex}.txt";
+                GridDiagnostics.WriteGapCheck(grid, System.IO.Path.Combine(dumpFolder, fileName));
+            }
+            catch (System.Exception ex)
+            {
+                Terraria.ModLoader.Logging.PublicLogger.Warn($"Side gap check failed: {ex.Message}");
             }
         }
 
@@ -1124,22 +1199,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// </summary>
         private static HashSet<int> RouteGroups(DungeonGrid grid, List<Point> keep)
         {
-            var neighbors = new Dictionary<int, HashSet<int>>();
-            for (int c = 0; c < grid.Cols; c++)
-                for (int r = 0; r < grid.Rows; r++)
-                {
-                    var slot = grid.GetSlot(c, r);
-                    if (slot.IsEmpty) continue;
-                    if (!neighbors.TryGetValue(slot.GroupId, out var set)) neighbors[slot.GroupId] = set = new HashSet<int>();
-                    foreach (var side in CardinalSides)
-                    {
-                        Point step = side.Step();
-                        var other = grid.GetSlot(c + step.X, r + step.Y);
-                        if (other == null || other.IsEmpty || other.GroupId == slot.GroupId) continue;
-                        if (GridRoom.Connects(slot, side, other)) set.Add(other.GroupId);
-                    }
-                }
-
+            var neighbors = grid.GroupLinks();
             var kept = keep.Select(p => grid.GetSlot(p.X, p.Y).GroupId).ToHashSet();
             var leaves = new Queue<int>(neighbors.Keys.Where(g => neighbors[g].Count <= 1 && !kept.Contains(g)));
             var removed = new HashSet<int>();
@@ -1282,11 +1342,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             var branchCombatProto = _content.CreateCombat(true);
             int bw = branchCombatProto.CellWidth;
             int bh = branchCombatProto.CellHeight;
-            const int BranchDepthMin = 3;
+            const int BranchDepthMin = 2;
             const int BranchDepthMax = 4;
             const int MaxColumnJitter = 4;
-            const int MaxLegRooms = 7;
-            const int LegMaxExpansions = 800;
+            const int MaxLegRooms = 10;
+            const int LegMaxExpansions = 1600;
             const int MaxPositionAttempts = 20;
             int beforeCap = System.Math.Min(8, beforeNodes.Count);
             int afterCap = System.Math.Min(8, afterNodes.Count);
@@ -1381,7 +1441,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         private const int MinExitDoorSpacing = 8;
 
         // Aux branch tuning
-        private const int MaxAuxBranchAttempts = 6;
         private const int MaxAuxNodeManhattan = 10;
         private const int MinAuxNodeManhattan = 3;
         private const int MinDeadEndDepth = 3;
@@ -1429,7 +1488,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             if (parentLimit == 0) return 0;
 
             int placed = 0;
-            for (int attempt = 0; attempt < MaxAuxBranchAttempts; attempt++)
+            for (int attempt = 0; attempt < _content.AuxBranchAttempts; attempt++)
             {
                 var parent = paths[rand.Next(parentLimit)];
                 bool closedLoop = rand.Next(2) == 0;
@@ -1446,7 +1505,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 }
             }
 
-            Log($"OvermorrowDungeon aux branches placed: {placed}/{MaxAuxBranchAttempts}");
+            Log($"OvermorrowDungeon aux branches placed: {placed}/{_content.AuxBranchAttempts}");
             return placed;
         }
 
@@ -1642,8 +1701,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         private void PlaceInlineTreasureDoors(DungeonGrid grid, Point spawnAnchor, Random rand)
         {
             var proto = _content.CreateTreasureDoor(true);
-            var acceptLeft = proto.GetAcceptedNeighbors(0, 0, Direction.Left);
-            var acceptRight = proto.GetAcceptedNeighbors(0, 0, Direction.Right);
 
             var candidates = new List<Point>();
             for (int col = 0; col < grid.Cols; col++)
@@ -1660,7 +1717,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     var right = grid.GetSlot(col + 1, row);
                     if (left == null || left.IsEmpty || right == null || right.IsEmpty) continue;
                     if (!GridRoom.Connects(slot, Direction.Left, left) || !GridRoom.Connects(slot, Direction.Right, right)) continue;
-                    if (!acceptLeft.Contains(left.Room.GetType()) || !acceptRight.Contains(right.Room.GetType())) continue;
+                    if (!proto.Accepts(0, 0, Direction.Left, left.Room) || !proto.Accepts(0, 0, Direction.Right, right.Room)) continue;
 
                     var cell = new Point(col, row);
                     if (ChebyshevDistance(cell, spawnAnchor) < InlineTreasureDoorClearance) continue;
@@ -1678,49 +1735,572 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             }
         }
 
+        private const int SwapSpotTries = 4;
+
+        /// <summary>
+        /// Places each <see cref="_placedRooms"/> room the grid doesn't already hold (a fork may have placed one): by swapping
+        /// plain path cells for its footprint (<see cref="SwapSpots"/>), or else at the end of a new dead end
+        /// (<see cref="TryBranchToRoom"/>). When the room's required connections (<see cref="GridRoom.HasRequiredConnections"/>)
+        /// are missing, loops and reward dead ends grow from its free openings; a spot they can't satisfy is undone. A held
+        /// room grows them the same way but stays where it is.
+        /// </summary>
+        private void PlaceRequiredRooms(DungeonGrid grid, List<DungeonPath> paths, Point start, Point end, EdgeCost costFn, int gridCols, int gridRows, Random rand)
+        {
+            var claimed = new HashSet<int>();
+            bool bypassBefore = HasCombatBypass(grid, start, end);
+
+            GridRoom NewRoom(Func<GridRoom> factory)
+            {
+                var room = factory();
+                room.IsFeature = true;
+                return room;
+            }
+
+            bool Settle(PathStep room)
+            {
+                if (!SettleRoom(grid, paths, room, start, end, bypassBefore, costFn, gridCols, gridRows, rand)) return false;
+                claimed.Add(grid.GetSlot(room.Anchor.X, room.Anchor.Y).GroupId);
+                return true;
+            }
+
+            foreach (var slot in _placedRooms)
+            {
+                var types = slot.Select(factory => factory().GetType()).ToArray();
+                var existing = types.SelectMany(type => grid.AnchorsOf(type).Where(a => grid.GetSlot(a.X, a.Y).Room.GetType() == type)).Cast<Point?>().FirstOrDefault(a => !claimed.Contains(grid.GetSlot(a.Value.X, a.Value.Y).GroupId));
+                if (existing is Point held)
+                {
+                    claimed.Add(grid.GetSlot(held.X, held.Y).GroupId);
+                    SettleRoom(grid, paths, new PathStep(grid.GetSlot(held.X, held.Y).Room, held), start, end, bypassBefore, costFn, gridCols, gridRows, rand);
+                    continue;
+                }
+
+                bool placed = false;
+                foreach (var factory in slot)
+                {
+                    foreach (var anchor in SwapSpots(grid, factory(), rand).Take(SwapSpotTries))
+                    {
+                        var snapshot = grid.CaptureSlots();
+                        int pathCount = paths.Count;
+                        var room = NewRoom(factory);
+                        grid.Place(room, anchor.X, anchor.Y, grid.NextGroupId());
+                        if (placed = Settle(new PathStep(room, anchor))) break;
+                        grid.RestoreSlots(snapshot);
+                        paths.RemoveRange(pathCount, paths.Count - pathCount);
+                    }
+
+                    for (int tries = 0; !placed && tries < RoomBranchTries; tries++)
+                    {
+                        var snapshot = grid.CaptureSlots();
+                        int pathCount = paths.Count;
+                        var room = NewRoom(factory);
+                        var branch = UnlessTrapping(grid, () => TryBranchToRoom(grid, paths, room, costFn, gridCols, gridRows, rand));
+                        if (branch == null) continue;
+                        paths.Add(branch);
+                        if (placed = Settle(new PathStep(room, branch.PlaceholderAnchor.Value))) break;
+                        grid.RestoreSlots(snapshot);
+                        paths.RemoveRange(pathCount, paths.Count - pathCount);
+                    }
+                    if (placed) break;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Grows reward dead ends and loops from <paramref name="room"/>'s free openings until its required connections
+        /// (<see cref="GridRoom.HasRequiredConnections"/>) hold.
+        /// </summary>
+        private bool SettleRoom(DungeonGrid grid, List<DungeonPath> paths, PathStep room, Point start, Point end, bool bypassBefore, EdgeCost costFn, int gridCols, int gridRows, Random rand)
+        {
+            for (int tries = 0; tries < room.Cell.Openings.Length && !HasRequiredConnections(grid, room) && HasFreeOpening(grid, room); tries++)
+            {
+                var branch = UnlessTrapping(grid, () => rand.Next(2) == 0 ? TryJunctionReward(grid, paths[0], room, paths.Count + 1, costFn, gridCols, gridRows, rand) : TryJunctionLoop(grid, paths, paths[0], room, paths.Count + 1, start, end, bypassBefore, costFn, rand));
+                if (branch != null) paths.Add(branch);
+            }
+            return HasRequiredConnections(grid, room);
+        }
+
+        private const int RoomBranchTries = 3;
+
+        /// <summary>
+        /// Runs <see cref="PlaceLandmarks"/> looks at before it stops.
+        /// </summary>
+        private const int MaxLandmarkRuns = 32;
+
+        /// <summary>
+        /// Swaps a <see cref="DungeonContent.LandmarkRooms"/> room over the path pieces of each run longer than
+        /// <see cref="DungeonContent.MaxPlainRun"/> on the shortest routes between <paramref name="keyPoints"/>, nearest the run's
+        /// middle first, or else cuts out the run's middle and routes it again through the room (<see cref="TryRerouteLandmark"/>).
+        /// A room missing required connections grows branches from its free openings, or is undone.
+        /// </summary>
+        private void PlaceLandmarks(DungeonGrid grid, List<DungeonPath> paths, List<Point> keyPoints, Point start, Point end, EdgeCost costFn, int gridCols, int gridRows, Random rand)
+        {
+            int limit = _content.MaxPlainRun;
+            var factories = _content.LandmarkRooms;
+            if (limit == 0 || factories.Count == 0) return;
+
+            bool bypassBefore = HasCombatBypass(grid, start, end);
+            var stuck = new HashSet<int>();
+            for (int i = 0; i < MaxLandmarkRuns; i++)
+            {
+                var run = LongRuns(grid, keyPoints, limit).FirstOrDefault(r => !r.Any(stuck.Contains));
+                if (run == null) return;
+                if (TrySwapLandmark(grid, paths, run, factories, start, end, bypassBefore, costFn, gridCols, gridRows, rand)) _stats.LandmarkSwaps++;
+                else if (TryRerouteLandmark(grid, paths, run, factories, start, end, bypassBefore, costFn, gridCols, gridRows, rand)) _stats.LandmarkReroutes++;
+                else stuck.UnionWith(run);
+            }
+        }
+
+        /// <summary>
+        /// Runs of more than <paramref name="limit"/> path pieces in a row, as group ids in walking order, on the shortest
+        /// route between each pair of <paramref name="keyPoints"/>. Longest first.
+        /// </summary>
+        private static List<List<int>> LongRuns(DungeonGrid grid, List<Point> keyPoints, int limit)
+        {
+            var links = grid.GroupLinks();
+            var rooms = new Dictionary<int, GridRoom>();
+            for (int c = 0; c < grid.Cols; c++)
+                for (int r = 0; r < grid.Rows; r++)
+                {
+                    var slot = grid.GetSlot(c, r);
+                    if (!slot.IsEmpty) rooms[slot.GroupId] = slot.Room;
+                }
+
+            var keys = keyPoints.Select(p => grid.GetSlot(p.X, p.Y)).Where(s => s != null && !s.IsEmpty).Select(s => s.GroupId).Distinct().ToList();
+            var runs = new List<List<int>>();
+            var ends = new HashSet<(int, int)>();
+            foreach (int source in keys)
+            {
+                var parents = new Dictionary<int, int> { [source] = source };
+                var queue = new Queue<int>();
+                queue.Enqueue(source);
+                while (queue.Count > 0)
+                {
+                    int g = queue.Dequeue();
+                    foreach (int next in links[g])
+                        if (parents.TryAdd(next, g)) queue.Enqueue(next);
+                }
+
+                foreach (int target in keys)
+                {
+                    if (target == source || !parents.ContainsKey(target)) continue;
+                    var run = new List<int>();
+                    for (int g = target; ; g = parents[g])
+                    {
+                        if (rooms[g].IsPathPiece) run.Add(g);
+                        if ((!rooms[g].IsPathPiece || g == source) && run.Count > 0)
+                        {
+                            if (run.Count > limit && ends.Add((Math.Min(run[0], run[^1]), Math.Max(run[0], run[^1])))) runs.Add(run);
+                            run = new List<int>();
+                        }
+                        if (g == source) break;
+                    }
+                }
+            }
+            return runs.OrderByDescending(r => r.Count).ToList();
+        }
+
+        /// <summary>
+        /// Most rooms <see cref="TryRerouteLandmark"/> cuts from a run.
+        /// </summary>
+        private const int MaxRerouteCut = 6;
+
+        /// <summary>
+        /// Cells around the cut where <see cref="TryRerouteLandmark"/> may place the landmark's footprint.
+        /// </summary>
+        private const int RerouteReach = 2;
+
+        /// <summary>
+        /// Score added in <see cref="TryRerouteLandmark"/> to a spot whose footprint covers none of the cut cells.
+        /// </summary>
+        private const double OffCutPenalty = 4;
+
+        /// <summary>
+        /// Landmark spots tried per room in <see cref="TryRerouteLandmark"/>.
+        /// </summary>
+        private const int RerouteSpotTries = 6;
+
+        /// <summary>
+        /// Clears up to <see cref="MaxRerouteCut"/> rooms from the middle of <paramref name="run"/>, each joined to exactly two
+        /// rooms and none of them a bridge or a planner-placed feature, places a landmark room near the gap and routes the run's two loose ends to it. Leaves the grid unchanged and
+        /// returns false when no landmark links up without opening a combat bypass or trapping cells.
+        /// </summary>
+        private bool TryRerouteLandmark(DungeonGrid grid, List<DungeonPath> paths, List<int> run, List<Func<GridRoom>> factories, Point start, Point end, bool bypassBefore, EdgeCost costFn, int gridCols, int gridRows, Random rand)
+        {
+            var links = grid.GroupLinks();
+            var anchors = new Dictionary<int, PathStep>();
+            var cells = new Dictionary<int, List<Point>>();
+            for (int c = 0; c < grid.Cols; c++)
+                for (int r = 0; r < grid.Rows; r++)
+                {
+                    var slot = grid.GetSlot(c, r);
+                    if (slot.IsEmpty) continue;
+                    if (!cells.TryGetValue(slot.GroupId, out var list)) cells[slot.GroupId] = list = new List<Point>();
+                    list.Add(new Point(c, r));
+                    if (slot.SubCol == 0 && slot.SubRow == 0) anchors[slot.GroupId] = new PathStep(slot.Room, new Point(c, r));
+                }
+
+            bool Cuttable(int index) => index > 0 && index < run.Count - 1 && links[run[index]].Count == 2 && !anchors[run[index]].Cell.IsFeature && anchors[run[index]].Cell.Type != RoomType.Bridge;
+            int mid = Enumerable.Range(1, Math.Max(0, run.Count - 2)).Where(Cuttable).OrderBy(i => Math.Abs(i - run.Count / 2)).DefaultIfEmpty(-1).First();
+            if (mid < 0) return false;
+            int first = mid, last = mid;
+            while (last - first + 1 < MaxRerouteCut)
+            {
+                if (Cuttable(first - 1) && (mid - first <= last - mid || !Cuttable(last + 1))) first--;
+                else if (Cuttable(last + 1)) last++;
+                else break;
+            }
+
+            var before = anchors[run[first - 1]];
+            var after = anchors[run[last + 1]];
+            int trappedBefore = _walkOrigin.HasValue && _onwardDoors.Count > 0 ? CountTrapped(grid) : 0;
+            var original = grid.CaptureSlots();
+            int pathCount = paths.Count;
+            var cut = new List<Point>();
+            for (int i = first; i <= last; i++)
+            {
+                var piece = anchors[run[i]];
+                grid.Clear(piece.Cell, piece.Anchor.X, piece.Anchor.Y);
+                cut.AddRange(cells[run[i]]);
+            }
+            var opened = grid.CaptureSlots();
+            var center = new Vector2((float)cut.Average(p => p.X), (float)cut.Average(p => p.Y));
+
+            var order = new List<Func<GridRoom>>(factories);
+            ShuffleInPlace(order, rand);
+            foreach (var factory in order)
+            {
+                var proto = factory();
+                var spots = new List<(Point Anchor, double Score)>();
+                for (int x = cut.Min(p => p.X) - RerouteReach - proto.CellWidth + 1; x <= cut.Max(p => p.X) + RerouteReach; x++)
+                    for (int y = cut.Min(p => p.Y) - RerouteReach - proto.CellHeight + 1; y <= cut.Max(p => p.Y) + RerouteReach; y++)
+                    {
+                        var anchor = new Point(x, y);
+                        if (!InColBounds(gridCols, x) || !InColBounds(gridCols, x + proto.CellWidth - 1) || !InVerticalBounds(gridRows, y) || !InVerticalBounds(gridRows, y + proto.CellHeight - 1)) continue;
+                        if (!FootprintOpen(grid, proto, anchor) || !proto.IsValidPlacement(grid, anchor) || !SidesAgree(grid, proto, anchor)) continue;
+                        var middle = new Vector2(x + (proto.CellWidth - 1) / 2f, y + (proto.CellHeight - 1) / 2f);
+                        bool onCut = cut.Any(p => p.X >= x && p.X < x + proto.CellWidth && p.Y >= y && p.Y < y + proto.CellHeight);
+                        spots.Add((anchor, Vector2.Distance(middle, center) + (onCut ? 0 : OffCutPenalty) + rand.NextDouble()));
+                    }
+
+                foreach (var anchor in spots.OrderBy(s => s.Score).Select(s => s.Anchor).Take(RerouteSpotTries))
+                {
+                    grid.RestoreSlots(opened);
+                    paths.RemoveRange(pathCount, paths.Count - pathCount);
+                    var room = factory();
+                    room.IsFeature = true;
+                    grid.Place(room, anchor.X, anchor.Y, grid.NextGroupId());
+                    var legIn = Joined(grid, before, new PathStep(room, anchor)) ? new List<PathStep>() : _search.FindPath(before.Anchor, anchor, before.Cell, costFn);
+                    if (legIn == null) continue;
+                    foreach (var s in legIn)
+                        grid.Place(s.Cell, s.Anchor.X, s.Anchor.Y, grid.NextGroupId());
+                    var legOut = Joined(grid, new PathStep(room, anchor), after) ? new List<PathStep>() : _search.FindPath(anchor, after.Anchor, room, costFn);
+                    if (legOut == null) continue;
+                    foreach (var s in legOut)
+                        grid.Place(s.Cell, s.Anchor.X, s.Anchor.Y, grid.NextGroupId());
+                    if (!bypassBefore && HasCombatBypass(grid, start, end)) continue;
+
+                    var step = new PathStep(room, anchor);
+                    paths.Add(new DungeonPath(id: paths.Count + 1, role: PathRole.ClosedLoopBranch, parent: paths[0], steps: legIn.Concat(legOut).ToList(), combatAnchor: null, rooms: new List<PathStep> { step }));
+                    if (!SettleRoom(grid, paths, step, start, end, bypassBefore, costFn, gridCols, gridRows, rand)) continue;
+                    if (_walkOrigin.HasValue && _onwardDoors.Count > 0 && CountTrapped(grid) > trappedBefore) continue;
+                    return true;
+                }
+            }
+
+            grid.RestoreSlots(original);
+            paths.RemoveRange(pathCount, paths.Count - pathCount);
+            return false;
+        }
+
+        /// <summary>
+        /// Whether a cell of <paramref name="a"/> shares a doorway with a cell of <paramref name="b"/>.
+        /// </summary>
+        private static bool Joined(DungeonGrid grid, PathStep a, PathStep b)
+        {
+            int other = grid.GetSlot(b.Anchor.X, b.Anchor.Y).GroupId;
+            for (int sc = 0; sc < a.Cell.CellWidth; sc++)
+                for (int sr = 0; sr < a.Cell.CellHeight; sr++)
+                {
+                    var slot = grid.GetSlot(a.Anchor.X + sc, a.Anchor.Y + sr);
+                    foreach (var side in AllSides)
+                    {
+                        var neighbor = grid.GetSlot(a.Anchor.X + sc + side.Step().X, a.Anchor.Y + sr + side.Step().Y);
+                        if (neighbor != null && !neighbor.IsEmpty && neighbor.GroupId == other && GridRoom.Connects(slot, side, neighbor)) return true;
+                    }
+                }
+            return false;
+        }
+
+        /// <summary>
+        /// Whether every side of <paramref name="room"/>'s footprint facing a placed room is open on both sides with each
+        /// accepting the other, or closed on both.
+        /// </summary>
+        private static bool SidesAgree(DungeonGrid grid, GridRoom room, Point anchor)
+        {
+            for (int sc = 0; sc < room.CellWidth; sc++)
+                for (int sr = 0; sr < room.CellHeight; sr++)
+                    foreach (var side in AllSides)
+                    {
+                        if (room.IsInternalEdge(sc, sr, side)) continue;
+                        var neighbor = grid.GetSlot(anchor.X + sc + side.Step().X, anchor.Y + sr + side.Step().Y);
+                        if (neighbor == null || neighbor.IsEmpty) continue;
+                        bool roomOpen = room.OpensToward(sc, sr, side, neighbor.Room);
+                        if (roomOpen != neighbor.Room.OpensToward(neighbor.SubCol, neighbor.SubRow, side.Opposite(), room)) return false;
+                        if (roomOpen && (!room.Accepts(sc, sr, side, neighbor.Room) || !neighbor.Room.Accepts(neighbor.SubCol, neighbor.SubRow, side.Opposite(), room))) return false;
+                    }
+            return true;
+        }
+
+        private static bool FootprintOpen(DungeonGrid grid, GridRoom room, Point anchor)
+        {
+            for (int sc = 0; sc < room.CellWidth; sc++)
+            {
+                if (grid.IsVoid(anchor.X + sc)) return false;
+                for (int sr = 0; sr < room.CellHeight; sr++)
+                    if (!grid.GetSlot(anchor.X + sc, anchor.Y + sr).IsEmpty) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Swap spots tried per landmark room in <see cref="TrySwapLandmark"/>.
+        /// </summary>
+        private const int LandmarkSpotTries = 4;
+
+        private bool TrySwapLandmark(DungeonGrid grid, List<DungeonPath> paths, List<int> run, List<Func<GridRoom>> factories, Point start, Point end, bool bypassBefore, EdgeCost costFn, int gridCols, int gridRows, Random rand)
+        {
+            var position = run.Select((g, i) => (g, i)).ToDictionary(x => x.g, x => x.i);
+            var runCells = new List<(Point Cell, int Index)>();
+            for (int c = 0; c < grid.Cols; c++)
+                for (int r = 0; r < grid.Rows; r++)
+                {
+                    var slot = grid.GetSlot(c, r);
+                    if (!slot.IsEmpty && position.TryGetValue(slot.GroupId, out int index)) runCells.Add((new Point(c, r), index));
+                }
+
+            var order = new List<Func<GridRoom>>(factories);
+            ShuffleInPlace(order, rand);
+            double middle = (run.Count - 1) / 2.0;
+            foreach (var factory in order)
+            {
+                var proto = factory();
+                var spots = new Dictionary<Point, double>();
+                foreach (var (cell, index) in runCells)
+                    for (int sc = 0; sc < proto.CellWidth; sc++)
+                        for (int sr = 0; sr < proto.CellHeight; sr++)
+                        {
+                            var anchor = new Point(cell.X - sc, cell.Y - sr);
+                            if (spots.ContainsKey(anchor) || !InColBounds(gridCols, anchor.X) || !InColBounds(gridCols, anchor.X + proto.CellWidth - 1)) continue;
+                            if (!InVerticalBounds(gridRows, anchor.Y) || !InVerticalBounds(gridRows, anchor.Y + proto.CellHeight - 1)) continue;
+                            if (CanSwapIn(grid, proto, anchor)) spots[anchor] = Math.Abs(index - middle) + rand.NextDouble();
+                        }
+
+                foreach (var anchor in spots.OrderBy(s => s.Value).Select(s => s.Key).Take(LandmarkSpotTries))
+                {
+                    var snapshot = grid.CaptureSlots();
+                    int pathCount = paths.Count;
+                    var room = factory();
+                    room.IsFeature = true;
+                    grid.Place(room, anchor.X, anchor.Y, grid.NextGroupId());
+                    if (SettleRoom(grid, paths, new PathStep(room, anchor), start, end, bypassBefore, costFn, gridCols, gridRows, rand)) return true;
+                    grid.RestoreSlots(snapshot);
+                    paths.RemoveRange(pathCount, paths.Count - pathCount);
+                }
+            }
+            return false;
+        }
+
+        private const int RoomBranchNodes = 16;
+        private const int RoomBranchTargets = 6;
+
+        /// <summary>
+        /// Places <paramref name="room"/> in clear space a few cells from a branch node on any path and routes a dead end to it.
+        /// Leaves the grid unchanged and returns null on failure.
+        /// </summary>
+        private DungeonPath TryBranchToRoom(DungeonGrid grid, List<DungeonPath> paths, GridRoom room, EdgeCost costFn, int gridCols, int gridRows, Random rand)
+        {
+            var nodes = paths.SelectMany(path => BranchNodes(grid, path.Steps, path.Rooms).Select(node => (node, path))).Where(n => StillPlaced(grid, n.node)).ToList();
+            ShuffleInPlace(nodes, rand);
+            foreach (var (node, parent) in nodes.Take(RoomBranchNodes))
+            {
+                for (int t = 0; t < RoomBranchTargets; t++)
+                {
+                    int depth = MinDeadEndDepth + rand.Next(MaxDeadEndDepth - MinDeadEndDepth + 1);
+                    int dx = rand.Next(-depth, depth + 1);
+                    int dy = (depth - Math.Abs(dx)) * (rand.Next(2) * 2 - 1);
+                    var target = new Point(node.Anchor.X + dx, node.Anchor.Y + dy);
+                    if (!InColBounds(gridCols, target.X) || !InColBounds(gridCols, target.X + room.CellWidth - 1)) continue;
+                    if (!InVerticalBounds(gridRows, target.Y) || !InVerticalBounds(gridRows, target.Y + room.CellHeight - 1)) continue;
+                    if (!FootprintAndNeighborsClear(grid, room, target) || !room.IsValidPlacement(grid, target)) continue;
+
+                    grid.Place(room, target.X, target.Y, grid.NextGroupId());
+                    var leg = _search.FindPath(node.Anchor, target, node.Cell, costFn);
+                    if (leg == null)
+                    {
+                        grid.Clear(room, target.X, target.Y);
+                        continue;
+                    }
+                    foreach (var s in leg)
+                        grid.Place(s.Cell, s.Anchor.X, s.Anchor.Y, grid.NextGroupId());
+                    return new DungeonPath(id: paths.Count + 1, role: PathRole.DeadEndBranch, parent: parent, steps: leg, combatAnchor: null, placeholderAnchor: target);
+                }
+            }
+            return null;
+        }
+
+        private static bool HasRequiredConnections(DungeonGrid grid, PathStep room) => room.Cell.HasRequiredConnections(opening => IsJoined(grid, room.Anchor, opening));
+
+        private static bool IsJoined(DungeonGrid grid, Point anchor, RoomOpening opening)
+        {
+            var neighbor = grid.GetSlot(anchor.X + opening.OutsideCell.X, anchor.Y + opening.OutsideCell.Y);
+            return neighbor != null && !neighbor.IsEmpty && GridRoom.Connects(grid.GetSlot(anchor.X + opening.SubCol, anchor.Y + opening.SubRow), opening.Side, neighbor);
+        }
+
+        /// <summary>
+        /// Anchors where <paramref name="room"/> can replace plain path cells (1x1 filler and corridors, not features), best
+        /// first: the footprint covers at least one of them and otherwise only empty cells, every join the covered cells had to a
+        /// room outside the footprint stays a join that the room and the neighbor accept, and no other side facing a room is
+        /// open. Spots far from other feature rooms rank first.
+        /// </summary>
+        private IEnumerable<Point> SwapSpots(DungeonGrid grid, GridRoom room, Random rand)
+        {
+            var features = new List<Point>();
+            for (int c = 0; c < grid.Cols; c++)
+                for (int r = 0; r < grid.Rows; r++)
+                {
+                    var slot = grid.GetSlot(c, r);
+                    if (!slot.IsEmpty && slot.SubCol == 0 && slot.SubRow == 0 && !slot.Room.IsPathPiece) features.Add(new Point(c, r));
+                }
+
+            var spots = new List<(Point Anchor, double Score)>();
+            for (int col = EdgeBorder; col + room.CellWidth <= grid.Cols - EdgeBorder; col++)
+                for (int row = EdgeBorder; row + room.CellHeight <= grid.Rows - EdgeBorder; row++)
+                {
+                    var anchor = new Point(col, row);
+                    if (!CanSwapIn(grid, room, anchor)) continue;
+                    int spread = features.Count == 0 ? 0 : features.Min(f => ChebyshevDistance(f, anchor));
+                    spots.Add((anchor, Math.Min(spread, MaxSwapSpread) + 2 * rand.NextDouble()));
+                }
+            return spots.OrderByDescending(s => s.Score).Select(s => s.Anchor);
+        }
+
+        /// <summary>
+        /// Distance from other feature rooms past which a swap spot ranks no higher.
+        /// </summary>
+        private const int MaxSwapSpread = 8;
+
+        private static bool IsSwappable(GridRoom room) => !room.IsFeature && room.CellWidth == 1 && room.CellHeight == 1 && room.Type is RoomType.Filler or RoomType.HorizontalConnector;
+
+        private static bool CanSwapIn(DungeonGrid grid, GridRoom room, Point anchor)
+        {
+            bool coversPath = false;
+            for (int sc = 0; sc < room.CellWidth; sc++)
+                for (int sr = 0; sr < room.CellHeight; sr++)
+                {
+                    if (grid.IsVoid(anchor.X + sc)) return false;
+                    var slot = grid.GetSlot(anchor.X + sc, anchor.Y + sr);
+                    if (slot.IsEmpty) continue;
+                    if (!IsSwappable(slot.Room)) return false;
+                    coversPath = true;
+                }
+            if (!coversPath || !room.IsValidPlacement(grid, anchor)) return false;
+
+            for (int sc = 0; sc < room.CellWidth; sc++)
+                for (int sr = 0; sr < room.CellHeight; sr++)
+                    foreach (var side in AllSides)
+                    {
+                        int nx = anchor.X + sc + side.Step().X, ny = anchor.Y + sr + side.Step().Y;
+                        if (nx >= anchor.X && nx < anchor.X + room.CellWidth && ny >= anchor.Y && ny < anchor.Y + room.CellHeight) continue;
+                        var neighbor = grid.GetSlot(nx, ny);
+                        if (neighbor == null || neighbor.IsEmpty) continue;
+                        var covered = grid.GetSlot(anchor.X + sc, anchor.Y + sr);
+                        bool roomOpen = room.OpensToward(sc, sr, side, neighbor.Room);
+                        bool neighborOpen = neighbor.Room.OpensToward(neighbor.SubCol, neighbor.SubRow, side.Opposite(), room);
+                        if (covered.IsEmpty || !GridRoom.Connects(covered, side, neighbor))
+                        {
+                            if (roomOpen || neighborOpen) return false;
+                            continue;
+                        }
+                        if (!roomOpen || !neighborOpen) return false;
+                        if (!room.Accepts(sc, sr, side, neighbor.Room) || !neighbor.Room.Accepts(neighbor.SubCol, neighbor.SubRow, side.Opposite(), room)) return false;
+                    }
+            return true;
+        }
+
+        private static readonly Direction[] AllSides = { Direction.Left, Direction.Right, Direction.Top, Direction.Bottom };
+
         private static bool IsEmptyOrOffGrid(DungeonGrid grid, int x, int y) => grid.GetSlot(x, y)?.IsEmpty ?? true;
 
         private static int ChebyshevDistance(Point a, Point b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
 
+        /// <summary>
+        /// Rooms <see cref="GridAStar.Grow"/> may try per grown dead end.
+        /// </summary>
+        private const int GrowExpansions = 300;
+
+        /// <summary>
+        /// Grows a branch out of each free opening of the junction rooms (<see cref="GridRoom.IsJunction"/>), openings a room
+        /// needs joined (<see cref="GridRoom.HasRequiredConnections"/>) first: a reward dead end grown room by room from the room
+        /// kit (<see cref="TryGrowReward"/>), or else a loop back to a nearby path. Stops after <see cref="DungeonContent.GrowthBudget"/> branches.
+        /// </summary>
+        private void GrowFromOpenSides(DungeonGrid grid, List<DungeonPath> paths, Point start, Point end, EdgeCost costFn, int gridCols, int gridRows, Random rand)
+        {
+            var rooms = new List<PathStep>();
+            for (int c = 0; c < grid.Cols; c++)
+                for (int r = 0; r < grid.Rows; r++)
+                {
+                    var slot = grid.GetSlot(c, r);
+                    if (!slot.IsEmpty && slot.SubCol == 0 && slot.SubRow == 0 && slot.Room.IsJunction) rooms.Add(new PathStep(slot.Room, new Point(c, r)));
+                }
+            ShuffleInPlace(rooms, rand);
+
+            var frontier = rooms.SelectMany(room => room.Cell.Openings.Select(opening => (Room: room, Opening: opening, Required: !room.Cell.HasRequiredConnections(o => !o.Equals(opening))))).OrderByDescending(f => f.Required).ToList();
+            bool bypassBefore = HasCombatBypass(grid, start, end);
+            foreach (var (room, opening, _) in frontier)
+            {
+                if (_stats.GrownRewards + _stats.GrownLoops >= _content.GrowthBudget) break;
+                if (!StillPlaced(grid, room)) continue;
+                var outside = new Point(room.Anchor.X + opening.OutsideCell.X, room.Anchor.Y + opening.OutsideCell.Y);
+                if (!IsEmptyCell(grid, outside.X, outside.Y)) continue;
+
+                var branch = UnlessTrapping(grid, () => TryGrowReward(grid, paths[0], room, opening, paths.Count + 1, rand));
+                if (branch != null) _stats.GrownRewards++;
+                else
+                {
+                    branch = UnlessTrapping(grid, () => TryJunctionLoop(grid, paths, paths[0], room, paths.Count + 1, start, end, bypassBefore, costFn, rand));
+                    if (branch != null) _stats.GrownLoops++;
+                }
+                if (branch != null) paths.Add(branch);
+            }
+        }
+
+        /// <summary>
+        /// Grows a dead end out of <paramref name="opening"/> (<see cref="GridAStar.Grow"/>), drawing rooms in inverse proportion
+        /// to their type weights and ending in a chest room no farther toward a door than <paramref name="room"/>, then rolls
+        /// whether the chest room becomes a treasure door. Leaves the grid unchanged and returns null on failure.
+        /// </summary>
+        private DungeonPath TryGrowReward(DungeonGrid grid, DungeonPath parent, PathStep room, RoomOpening opening, int newId, Random rand)
+        {
+            var steps = _search.Grow(room.Anchor, room.Cell, opening, _content.CreateChest(true), MinDeadEndDepth, MaxDeadEndDepth, GrowWeight, _content.MaxPlainRun, anchor => !_doorMoves.Includes(new Point(anchor.X - room.Anchor.X, anchor.Y - room.Anchor.Y)), rand, GrowExpansions);
+            if (steps == null) return null;
+            foreach (var s in steps)
+                grid.Place(s.Cell, s.Anchor.X, s.Anchor.Y, grid.NextGroupId());
+
+            var target = steps[^1].Anchor;
+            double lengthBonus = TreasureDoorChancePerCell * Math.Max(0, steps.Count - 1 - MinDeadEndDepth);
+            if (!NearTreasureDoor(grid, target) && rand.NextDouble() < TreasureDoorChance(Math.Min(TreasureDoorMaxChance, TreasureDoorBaseChance + lengthBonus)))
+            {
+                grid.Place(_content.CreateTreasureDoor(true), target.X, target.Y, grid.NextGroupId());
+                _treasureDoors++;
+            }
+            return new DungeonPath(id: newId, role: PathRole.DeadEndBranch, parent: parent, steps: steps.Take(steps.Count - 1).ToList(), combatAnchor: null, placeholderAnchor: target);
+        }
+
+        private double GrowWeight(GridRoom room) => _typeWeights.TryGetValue(room.GetType(), out double weight) ? 1 / weight : 1;
+
         private const int JunctionRewardTargetsPerOpening = 8;
         private const int JunctionRewardReach = 5;
         private const int JunctionLoopTargets = 6;
-
-        /// <summary>
-        /// Sends a reward dead end and a loop out of each junction room's unused openings, in random order per room.
-        /// </summary>
-        private void TryAddJunctionBranches(DungeonGrid grid, List<DungeonPath> paths, Point start, Point end, EdgeCost costFn, int gridCols, int gridRows, Random rand)
-        {
-            var junctions = new List<(PathStep room, DungeonPath path)>();
-            foreach (var path in paths)
-            {
-                foreach (var step in path.Steps)
-                    if (step.Cell.IsJunction) junctions.Add((step, path));
-                foreach (var room in path.Rooms)
-                    if (room.Cell.IsJunction) junctions.Add((room, path));
-            }
-            ShuffleInPlace(junctions, rand);
-
-            bool bypassBefore = HasCombatBypass(grid, start, end);
-            int placed = 0;
-            foreach (var (room, parent) in junctions)
-            {
-                bool rewardFirst = rand.Next(2) == 0;
-                for (int i = 0; i < 2; i++)
-                {
-                    if (!HasFreeOpening(grid, room)) break;
-                    bool reward = (i == 0) == rewardFirst;
-                    var branch = UnlessTrapping(grid, () => reward
-                        ? TryJunctionReward(grid, parent, room, paths.Count + 1, costFn, gridCols, gridRows, rand)
-                        : TryJunctionLoop(grid, paths, parent, room, paths.Count + 1, start, end, bypassBefore, costFn, rand));
-                    if (branch == null) continue;
-                    paths.Add(branch);
-                    placed++;
-                }
-            }
-
-            Log($"OvermorrowDungeon junction branches placed: {placed} from {junctions.Count} rooms");
-        }
 
         private DungeonPath TryJunctionReward(DungeonGrid grid, DungeonPath parent, PathStep room, int newId, EdgeCost costFn, int gridCols, int gridRows, Random rand)
         {
@@ -1764,7 +2344,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             {
                 foreach (var node in BranchNodes(grid, path.Steps, path.Rooms))
                 {
-                    if (node.Anchor == room.Anchor) continue;
+                    if (node.Anchor == room.Anchor || !StillPlaced(grid, node)) continue;
                     int distance = DistanceToFootprint(room, node.Anchor);
                     if (distance >= MinAuxNodeManhattan && distance <= MaxAuxNodeManhattan) targets.Add(node);
                 }
@@ -1790,6 +2370,15 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 return new DungeonPath(id: newId, role: PathRole.ClosedLoopBranch, parent: parent, steps: legSteps, combatAnchor: null);
             }
             return null;
+        }
+
+        /// <summary>
+        /// Whether a room of <paramref name="step"/>'s type still has its anchor at the step's anchor.
+        /// </summary>
+        private static bool StillPlaced(DungeonGrid grid, PathStep step)
+        {
+            var slot = grid.GetSlot(step.Anchor.X, step.Anchor.Y);
+            return !slot.IsEmpty && slot.SubCol == 0 && slot.SubRow == 0 && slot.Room.GetType() == step.Cell.GetType();
         }
 
         private static int DistanceToFootprint(PathStep room, Point p)
@@ -1854,14 +2443,15 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// <returns>
         /// The door anchor, or null with the grid left unchanged.
         /// </returns>
-        private Point? TryAddDownArm(DungeonGrid grid, List<DungeonPath> paths, PathStep shaft, PathStep landing, int towardSide, EdgeCost costFn, HashSet<Point> blocked, Random rand)
+        private Point? TryAddDownArm(DungeonGrid grid, List<DungeonPath> paths, PathStep shaft, PathStep landing, int towardSide, Func<GridRoom> doorFactory, EdgeCost costFn, HashSet<Point> blocked, Random rand)
         {
             int bandLeft = towardSide > 0 ? landing.Anchor.X : landing.Anchor.X - SwitchbackWidth + 1;
             var march = new SwitchbackMarch(bandLeft, bandLeft + SwitchbackWidth - 1, landing.Anchor.Y, SwitchbackDepth, SwitchbackRuns, towardSide > 0);
             var doorPos = march.End;
             if (!InVerticalBounds(grid.Rows, doorPos.Y) || !IsEmptyCell(grid, doorPos.X, doorPos.Y)) return null;
 
-            var door = _content.CreateDoor(true);
+            var door = doorFactory();
+            door.IsFeature = true;
             grid.Place(door, doorPos.X, doorPos.Y, grid.NextGroupId());
             var rooms = new List<Func<GridRoom>>(_requiredRooms);
             ShuffleInPlace(rooms, rand);
@@ -1877,6 +2467,43 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             steps.Add(new PathStep(door, doorPos));
             paths.Add(new DungeonPath(id: paths.Count + 1, role: PathRole.DeadEndBranch, parent: paths[0], steps: steps, combatAnchor: null, placeholderAnchor: doorPos, rooms: RoomSteps(grid, plan.RequiredAnchors)));
             return doorPos;
+        }
+
+        /// <summary>
+        /// Columns from the spawn room within which <see cref="TryAddSpawnDrop"/> looks for the bookshelf the drop hangs from.
+        /// </summary>
+        private const int SpawnDropReach = 8;
+
+        /// <summary>
+        /// Drops from the spine beside the spawn room to a door at the bottom of a switchback (<see cref="TryAddDownArm"/>): a
+        /// shaft and landing under the nearest spine bookshelf with room below, the switchback's first run heading
+        /// <paramref name="towardSide"/> (west when 0).
+        /// </summary>
+        /// <returns>
+        /// The door anchor, or null with the grid left unchanged.
+        /// </returns>
+        private Point? TryAddSpawnDrop(DungeonGrid grid, List<DungeonPath> paths, Point spawnAnchor, int towardSide, Func<GridRoom> doorFactory, EdgeCost costFn, HashSet<Point> blocked, Random rand)
+        {
+            var filler = _content.CreateFiller(false).GetType();
+            var junctions = paths[0].Steps.Where(s => s.Cell.GetType() == filler && Math.Abs(s.Anchor.X - spawnAnchor.X) <= SpawnDropReach && StillPlaced(grid, s)).OrderBy(s => ChebyshevDistance(s.Anchor, spawnAnchor)).ToList();
+            foreach (var junction in junctions)
+            {
+                var shaftPos = new Point(junction.Anchor.X, junction.Anchor.Y + 1);
+                var landingPos = new Point(junction.Anchor.X, junction.Anchor.Y + 2);
+                if (grid.IsVoid(shaftPos.X) || grid.ColumnHasShaft(shaftPos.X - 1) || grid.ColumnHasShaft(shaftPos.X) || grid.ColumnHasShaft(shaftPos.X + 1)) continue;
+                if (!IsEmptyCell(grid, shaftPos.X, shaftPos.Y) || !IsEmptyCell(grid, landingPos.X, landingPos.Y)) continue;
+                if (!IsEmptyCell(grid, shaftPos.X - 1, shaftPos.Y) || !IsEmptyCell(grid, shaftPos.X + 1, shaftPos.Y) || !IsEmptyCell(grid, landingPos.X - 1, landingPos.Y) || !IsEmptyCell(grid, landingPos.X + 1, landingPos.Y)) continue;
+
+                var shaft = _content.CreateVerticalConnector(false);
+                var landing = _content.CreateFiller(false);
+                grid.Place(shaft, shaftPos.X, shaftPos.Y, grid.NextGroupId());
+                grid.Place(landing, landingPos.X, landingPos.Y, grid.NextGroupId());
+                var door = TryAddDownArm(grid, paths, new PathStep(shaft, shaftPos), new PathStep(landing, landingPos), towardSide > 0 ? 1 : -1, doorFactory, costFn, blocked, rand);
+                if (door.HasValue) return door;
+                grid.Clear(shaft, shaftPos.X, shaftPos.Y);
+                grid.Clear(landing, landingPos.X, landingPos.Y);
+            }
+            return null;
         }
 
         // Per-candidate retries of the sub-spine before giving up on that attach cell.
@@ -2151,6 +2778,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         }
 
         /// <summary>
+        /// Whether two joined openings can be enough for <paramref name="room"/>'s required connections (<see cref="GridRoom.HasRequiredConnections"/>).
+        /// </summary>
+        private static bool PassThroughSuffices(GridRoom room) => room.Openings.Any(a => room.Openings.Any(b => room.HasRequiredConnections(o => o.Equals(a) || o.Equals(b))));
+
+        /// <summary>
         /// Places one feature room (built by <paramref name="factory"/>, marked a planner feature so
         /// corridors may dock against it) a leg's reach toward (<paramref name="dx"/>, <paramref name="dy"/>)
         /// from the chain's current end, then A*-routes the corridor that links them. On success the
@@ -2253,6 +2885,40 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             for (int i = placed.Count - 1; i >= 0; i--)
                 grid.Clear(placed[i].cell, placed[i].anchor.X, placed[i].anchor.Y);
         }
+
+        private void RecordShape(DungeonGrid grid, List<PathStep> spineSteps, List<PathStep> spineRooms, List<Type[]> requestedRooms)
+        {
+            for (int i = 1; i < spineSteps.Count; i++)
+            {
+                _stats.SpineMoves++;
+                if (spineSteps[i].Anchor.Y != spineSteps[i - 1].Anchor.Y) _stats.SpineVerticalMoves++;
+            }
+
+            int run = 0;
+            for (int i = 0; i < spineSteps.Count; i++)
+            {
+                bool afterRoom = i > 0 && !Touches(spineSteps[i - 1], spineSteps[i]);
+                run = !spineSteps[i].Cell.IsPathPiece ? 0 : afterRoom ? 1 : run + 1;
+                _stats.SpinePlainRun = Math.Max(_stats.SpinePlainRun, run);
+            }
+
+            var spineGroups = spineRooms.Select(step => grid.GetSlot(step.Anchor.X, step.Anchor.Y).GroupId).ToHashSet();
+            var claimed = new HashSet<Point>();
+            foreach (var types in requestedRooms)
+            {
+                var found = types.SelectMany(type => grid.AnchorsOf(type).Where(a => grid.GetSlot(a.X, a.Y).Room.GetType() == type)).Where(a => !claimed.Contains(a)).OrderByDescending(a => spineGroups.Contains(grid.GetSlot(a.X, a.Y).GroupId)).Take(1).ToList();
+                if (found.Count == 0)
+                {
+                    _stats.RequiredRooms.Add((types[0].Name, RoomPlacement.Missing));
+                    continue;
+                }
+                claimed.Add(found[0]);
+                var slot = grid.GetSlot(found[0].X, found[0].Y);
+                _stats.RequiredRooms.Add((slot.Room.GetType().Name, spineGroups.Contains(slot.GroupId) ? RoomPlacement.Spine : RoomPlacement.Branch));
+            }
+        }
+
+        private static bool Touches(PathStep a, PathStep b) => b.Anchor.X <= a.Anchor.X + a.Cell.CellWidth && a.Anchor.X <= b.Anchor.X + b.Cell.CellWidth && b.Anchor.Y <= a.Anchor.Y + a.Cell.CellHeight && a.Anchor.Y <= b.Anchor.Y + b.Cell.CellHeight;
 
         private static List<PathStep> RoomSteps(DungeonGrid grid, List<Point> anchors)
         {

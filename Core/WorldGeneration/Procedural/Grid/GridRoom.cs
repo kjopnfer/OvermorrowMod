@@ -66,6 +66,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public virtual RoomType Type => RoomType.None;
 
         /// <summary>
+        /// Plain path between landmarks: filler, connectors and bridges. Every other room is a landmark.
+        /// </summary>
+        public bool IsPathPiece => Type is RoomType.Filler or RoomType.VerticalConnector or RoomType.HorizontalConnector or RoomType.DiagonalConnector or RoomType.Bridge;
+
+        /// <summary>
         /// Whether the planner placed this room directly rather than A* placing it.
         /// </summary>
         public bool IsFeature { get; set; } = false;
@@ -109,41 +114,37 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public virtual void BuildPadding(PaddingContext ctx) { }
 
         /// <summary>
-        /// Per-side cell types that may neighbor this room. The base derives GetAcceptedNeighbors
-        /// and the default Exits from this.
+        /// What this room is to its neighbors, matched against the tags they accept (<see cref="AcceptedTags"/>). Rooms
+        /// sharing a tag are interchangeable beside any neighbor.
         /// </summary>
-        protected virtual GridRoom[] AllowedNeighbors(Direction side) => Array.Empty<GridRoom>();
+        public virtual string NeighborTag => GetType().Name;
 
-        private HashSet<Type>[] _acceptedBySide;
+        /// <summary>
+        /// The neighbor tags (<see cref="NeighborTag"/>) a side accepts, or null to accept none. The base derives
+        /// <see cref="Accepts"/> and the default <see cref="Exits"/> from this.
+        /// </summary>
+        protected virtual IReadOnlySet<string> AcceptedTags(Direction side) => null;
+
         private CellExit[] _exits;
         private RoomOpening[] _openings;
 
         private static readonly Direction[] OpeningSideOrder = { Direction.Right, Direction.Left, Direction.Bottom, Direction.Top };
 
         /// <summary>
-        /// The room types accepted on the given sub-cell edge, or null to reject all.
-        /// Sub-cell-aware rooms (e.g. stairs) override this directly. Callers must not modify the returned set.
+        /// Whether <paramref name="neighbor"/> may sit beside the given sub-cell edge. Sub-cell-aware rooms (e.g. stairs)
+        /// override this directly.
         /// </summary>
-        public virtual HashSet<Type> GetAcceptedNeighbors(int subCol, int subRow, Direction side)
+        public virtual bool Accepts(int subCol, int subRow, Direction side, GridRoom neighbor)
         {
-            if (IsInternalEdge(subCol, subRow, side)) return null;
-            _acceptedBySide ??= BuildAcceptedBySide();
-            return _acceptedBySide[(int)side];
+            if (IsInternalEdge(subCol, subRow, side)) return false;
+            return AcceptedTags(side)?.Contains(neighbor.NeighborTag) == true;
         }
 
-        private HashSet<Type>[] BuildAcceptedBySide()
-        {
-            var sets = new HashSet<Type>[4];
-            foreach (Direction side in Enum.GetValues(typeof(Direction)))
-            {
-                var neighbors = AllowedNeighbors(side);
-                if (neighbors == null || neighbors.Length == 0) continue;
-                var set = new HashSet<Type>();
-                foreach (var n in neighbors) set.Add(n.GetType());
-                sets[(int)side] = set;
-            }
-            return sets;
-        }
+        /// <summary>
+        /// Whether A* may place <paramref name="candidate"/> straight out of one of this room's exits. Candidates come from the
+        /// dungeon's room kit (<see cref="DungeonContent.RoomKit"/>) and must also be accepted (<see cref="Accepts"/>).
+        /// </summary>
+        public virtual bool LeadsTo(GridRoom candidate) => true;
 
         /// <summary>
         /// Whether the given edge is internal to a multi-cell piece. Always false for 1x1 rooms.
@@ -223,17 +224,16 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public CellExit[] Exits => _exits ??= CreateExits();
 
         /// <summary>
-        /// Default: one exit per opening whose side has allowed neighbors, moving the cursor to the cell just outside it.
+        /// Default: one exit per opening whose side accepts any tag, moving the cursor to the cell just outside it.
         /// </summary>
         protected virtual CellExit[] CreateExits()
         {
             var list = new List<CellExit>(Openings.Length);
             foreach (var opening in Openings)
             {
-                var neighbors = AllowedNeighbors(opening.Side);
-                if (neighbors == null || neighbors.Length == 0) continue;
+                if (AcceptedTags(opening.Side) is not { Count: > 0 }) continue;
                 var outside = opening.OutsideCell;
-                list.Add(new CellExit(new Point(outside.X + AnchorOffsetFromCursor.X, outside.Y + AnchorOffsetFromCursor.Y), opening.Side, neighbors));
+                list.Add(new CellExit(new Point(outside.X + AnchorOffsetFromCursor.X, outside.Y + AnchorOffsetFromCursor.Y), opening.Side, new Point(opening.SubCol, opening.SubRow)));
             }
             return list.ToArray();
         }
@@ -299,10 +299,17 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public static bool Connects(GridSlot from, Direction side, GridSlot to) => from.Room.OpensToward(from.SubCol, from.SubRow, side, to.Room) && to.Room.OpensToward(to.SubCol, to.SubRow, side.Opposite(), from.Room);
 
         /// <summary>
-        /// Whether this cell may sit next to an empty neighbor. False for connectors,
-        /// whose open sides must connect to another cell.
+        /// Whether the openings joined to a neighbor are enough for this room to be placed.
         /// </summary>
-        public virtual bool AllowsEmptyNeighbors => true;
+        /// <param name="joined">
+        /// Whether an opening from <see cref="Openings"/> is joined to a neighbor.
+        /// </param>
+        public virtual bool HasRequiredConnections(Func<RoomOpening, bool> joined) => true;
+
+        /// <summary>
+        /// Every opening joined: the rule for connectors, whose open sides must lead somewhere.
+        /// </summary>
+        protected bool AllOpeningsJoined(Func<RoomOpening, bool> joined) => Array.TrueForAll(Openings, opening => joined(opening));
 
         /// <summary>
         /// Whether this room's padding reads correctly facing an empty neighbor. False for connectors;
@@ -399,13 +406,17 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
     {
         public Point CursorDelta { get; }
         public Direction Side { get; }
-        public GridRoom[] AllowedNext { get; }
 
-        public CellExit(Point cursorDelta, Direction side, GridRoom[] allowedNext)
+        /// <summary>
+        /// The sub-cell the exit leaves from.
+        /// </summary>
+        public Point SubCell { get; }
+
+        public CellExit(Point cursorDelta, Direction side, Point subCell)
         {
             CursorDelta = cursorDelta;
             Side = side;
-            AllowedNext = allowedNext;
+            SubCell = subCell;
         }
     }
 
