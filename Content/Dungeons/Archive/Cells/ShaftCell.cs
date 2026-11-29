@@ -40,6 +40,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override bool HasRequiredConnections(Func<RoomOpening, bool> joined) => AllOpeningsJoined(joined);
 
+        public override bool DrawsClosedSideGaps => true;
+
         protected override string AsepritePath => AssetDirectory.GrandArchives + "ShaftCell.aseprite";
 
         public override void BuildPadding(PaddingContext ctx)

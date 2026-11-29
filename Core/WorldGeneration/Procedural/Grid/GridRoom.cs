@@ -125,6 +125,12 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public virtual GapRank GapRank => GapRank.Open;
 
         /// <summary>
+        /// Whether the room paints its own gap column on left and right sides that are not openings, as decoration facing
+        /// whatever is beside it.
+        /// </summary>
+        public virtual bool DrawsClosedSideGaps => false;
+
+        /// <summary>
         /// The sheet the room is painted from, its padding and side gap columns included.
         /// </summary>
         protected virtual string AsepritePath => null;

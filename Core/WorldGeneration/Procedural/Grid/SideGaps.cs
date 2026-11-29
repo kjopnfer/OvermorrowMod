@@ -55,12 +55,15 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
     /// <summary>
     /// Fills the gap between every two rooms joined side by side with one room's gap column: walls, tiles, objects and
-    /// spawns. Unjoined sides are left as stone.
+    /// spawns. Closed sides of rooms with <see cref="GridRoom.DrawsClosedSideGaps"/> get the room's own column; every
+    /// other unjoined side is left as stone.
     /// </summary>
     public static class SideGaps
     {
         private const int Width = DungeonGrid.HorizontalPadding;
         private const int Height = DungeonGrid.VerticalSpacing;
+
+        private readonly record struct Column(GridSlot Owner, Point OwnerAnchor, string Sheet, Point Source, Point World, int Height);
 
         public static IEnumerable<SideGap> Joined(DungeonGrid grid)
         {
@@ -80,38 +83,66 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
         public static void Paint(DungeonGrid grid, Func<GridSlot, DungeonPalette> paletteOf)
         {
-            foreach (var gap in Joined(grid))
+            foreach (var c in Columns(grid))
             {
-                var (sheet, src) = gap.Source(grid);
-                Point origin = gap.WorldOrigin(grid);
-                var palette = paletteOf(gap.Winner);
-                TexGen.PaintClearLayer(sheet, origin.X, origin.Y, src.X, src.Y, Width, Height);
-                TexGen.PaintAsepriteLayer(SheetLayer.Walls, sheet, origin.X, origin.Y, palette.Walls, src.X, src.Y, Width, Height);
-                TexGen.PaintAsepriteLayer(SheetLayer.Tiles, sheet, origin.X, origin.Y, palette.Tiles, src.X, src.Y, Width, Height);
+                var palette = paletteOf(c.Owner);
+                TexGen.PaintClearLayer(c.Sheet, c.World.X, c.World.Y, c.Source.X, c.Source.Y, Width, c.Height);
+                TexGen.PaintAsepriteLayer(SheetLayer.Walls, c.Sheet, c.World.X, c.World.Y, palette.Walls, c.Source.X, c.Source.Y, Width, c.Height);
+                TexGen.PaintAsepriteLayer(SheetLayer.Tiles, c.Sheet, c.World.X, c.World.Y, palette.Tiles, c.Source.X, c.Source.Y, Width, c.Height);
             }
         }
 
         public static void PlaceObjects(DungeonGrid grid, Func<GridSlot, DungeonPalette> paletteOf)
         {
-            foreach (var gap in Joined(grid))
-            {
-                var (sheet, src) = gap.Source(grid);
-                Point origin = gap.WorldOrigin(grid);
-                TexGen.PaintAsepriteLayer(SheetLayer.Objects, sheet, origin.X, origin.Y, paletteOf(gap.Winner).Objects, src.X, src.Y, Width, Height);
-            }
+            foreach (var c in Columns(grid))
+                TexGen.PaintAsepriteLayer(SheetLayer.Objects, c.Sheet, c.World.X, c.World.Y, paletteOf(c.Owner).Objects, c.Source.X, c.Source.Y, Width, c.Height);
         }
 
         public static void HarvestSpawns(DungeonGrid grid, List<SpawnSlot> slots)
         {
+            foreach (var c in Columns(grid))
+            {
+                Point gridCoord = c.OwnerAnchor;
+                TexGen.HarvestAsepriteLayer(SheetLayer.Spawns, c.Sheet, c.World.X, c.World.Y, (x, y, color) =>
+                {
+                    slots.Add(new SpawnSlot { WorldPos = new Point(x, y), Color = color, GridCoord = gridCoord });
+                }, c.Source.X, c.Source.Y, Width, c.Height);
+            }
+        }
+
+        /// <summary>
+        /// Closed-side columns come first, so a joined gap wins the corner rows they share. A closed-side column also
+        /// covers the ceiling rows above its cell row.
+        /// </summary>
+        private static IEnumerable<Column> Columns(DungeonGrid grid)
+        {
+            int vp = DungeonGrid.VerticalPadding;
+            for (int col = 0; col < grid.Cols; col++)
+            {
+                for (int row = 0; row < grid.Rows; row++)
+                {
+                    var slot = grid.GetSlot(col, row);
+                    if (slot == null || slot.IsEmpty || !slot.Room.DrawsClosedSideGaps) continue;
+
+                    var anchor = new Point(col - slot.SubCol, row - slot.SubRow);
+                    Point cell = grid.GridToWorld(col, row);
+                    if (slot.SubCol == 0 && !slot.Room.IsOpenSide(slot.SubCol, slot.SubRow, Direction.Left))
+                    {
+                        var (sheet, src) = slot.Room.GapSource(grid, anchor, slot.SubRow, Direction.Left);
+                        yield return new Column(slot, anchor, sheet, new Point(src.X, src.Y - vp), new Point(cell.X - Width, cell.Y - vp), Height + vp);
+                    }
+                    if (slot.SubCol == slot.Room.CellWidth - 1 && !slot.Room.IsOpenSide(slot.SubCol, slot.SubRow, Direction.Right))
+                    {
+                        var (sheet, src) = slot.Room.GapSource(grid, anchor, slot.SubRow, Direction.Right);
+                        yield return new Column(slot, anchor, sheet, new Point(src.X, src.Y - vp), new Point(cell.X + DungeonGrid.CellTileWidth, cell.Y - vp), Height + vp);
+                    }
+                }
+            }
+
             foreach (var gap in Joined(grid))
             {
                 var (sheet, src) = gap.Source(grid);
-                Point origin = gap.WorldOrigin(grid);
-                Point gridCoord = gap.WinnerAnchor;
-                TexGen.HarvestAsepriteLayer(SheetLayer.Spawns, sheet, origin.X, origin.Y, (x, y, color) =>
-                {
-                    slots.Add(new SpawnSlot { WorldPos = new Point(x, y), Color = color, GridCoord = gridCoord });
-                }, src.X, src.Y, Width, Height);
+                yield return new Column(gap.Winner, gap.WinnerAnchor, sheet, src, gap.WorldOrigin(grid), Height);
             }
         }
 
