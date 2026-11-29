@@ -29,6 +29,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override int PaddingPriority => 10;
 
+        public override GapRank GapRank => GapRank.Doorway;
+
         public override string NeighborTag => ArchiveTags.Combat;
 
         protected override IReadOnlySet<string> AcceptedTags(Direction side) => side is Direction.Left or Direction.Right ? ArchiveTags.FloorPath : null;

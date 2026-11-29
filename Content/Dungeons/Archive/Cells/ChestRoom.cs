@@ -32,6 +32,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         public override bool IsOpenSide(int subCol, int subRow, Direction side) =>
             side == Direction.Left || side == Direction.Right;
 
+        public override GapRank GapRank => GapRank.Doorway;
+
         // OwnsPadding intentionally not overridden (defaults to false) so
         // ApplySideCaps stone-caps any open side without a neighbor.
 

@@ -52,6 +52,27 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
     }
 
     /// <summary>
+    /// Decides whose gap art fills the gap between two joined rooms: the higher rank wins, the left room on a tie.
+    /// </summary>
+    public enum GapRank
+    {
+        /// <summary>
+        /// Short gap, lost to every other rank.
+        /// </summary>
+        Corridor,
+
+        /// <summary>
+        /// Gap open the full height of the cell.
+        /// </summary>
+        Open,
+
+        /// <summary>
+        /// Short gap.
+        /// </summary>
+        Doorway
+    }
+
+    /// <summary>
     /// Base class for all grid room pieces. Occupies one or more cells; each edge declares
     /// the room types it accepts as neighbors, matched mutually against the neighbor.
     /// </summary>
@@ -99,6 +120,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// Higher values paint their padding later, winning shared strips against lower-priority neighbors.
         /// </summary>
         public virtual int PaddingPriority => 0;
+
+        public virtual GapRank GapRank => GapRank.Open;
 
         public virtual bool IsSpawnRoom => false;
 

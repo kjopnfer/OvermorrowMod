@@ -23,6 +23,10 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             Cell = cell;
         }
 
+        public bool LeftWins => Left.Room.GapRank >= Right.Room.GapRank;
+
+        public GridSlot Winner => LeftWins ? Left : Right;
+
         public Point LeftAnchor => new Point(Cell.X - Left.SubCol, Cell.Y - Left.SubRow);
 
         public Point RightAnchor => new Point(Cell.X + 1 - Right.SubCol, Cell.Y - Right.SubRow);

@@ -35,6 +35,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override bool OwnsPadding => true;
 
+        public override GapRank GapRank => GapRank.Doorway;
+
         private const string AsepritePath = AssetDirectory.GrandArchives + "ShopRoom.aseprite";
 
         public override void Build(BuildContext ctx)

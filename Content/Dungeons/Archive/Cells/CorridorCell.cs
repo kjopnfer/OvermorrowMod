@@ -25,6 +25,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         /// </summary>
         public override int PaddingPriority => -1;
 
+        public override GapRank GapRank => GapRank.Corridor;
+
         private static readonly IReadOnlySet<string> HorizontalTags = new HashSet<string> { ArchiveTags.Shelf, ArchiveTags.Corridor, ArchiveTags.Junction };
 
         public override string NeighborTag => ArchiveTags.Corridor;
