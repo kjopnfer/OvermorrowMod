@@ -74,7 +74,10 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// <see cref="GapRank.Open"/> winner, or an open floor tile to <paramref name="filePath"/>. The walkway is the cell's
         /// bottom 8 rows and the floor is the 4 rows under the cell.
         /// </summary>
-        public static void WriteGapCheck(DungeonGrid grid, string filePath)
+        /// <param name="sideCapTiles">
+        /// How many tiles the side-cap pass changed on left and right sides.
+        /// </param>
+        public static void WriteGapCheck(DungeonGrid grid, string filePath, int sideCapTiles)
         {
             var sb = new StringBuilder();
             int joined = 0;
@@ -98,6 +101,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             header.AppendLine("=== Joined side gaps ===");
             header.AppendLine($"Generated: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
             header.AppendLine($"Joined gaps: {joined}    mismatched: {mismatched}");
+            header.AppendLine($"Left and right side caps changed {sideCapTiles} tiles");
             header.AppendLine();
             File.WriteAllText(filePath, header.ToString() + sb);
         }

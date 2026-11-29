@@ -835,7 +835,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             PaddingBuilder.BuildAll(grid, fillTileType, PaletteOf);
             CarveVoidStrips(plan);
             content.Decorate(grid);
-            ApplySideCaps(grid, CollectDeadEndSides(grid), fillTileType);
+            int sideCapTiles = ApplySideCaps(grid, CollectDeadEndSides(grid), fillTileType);
 
             // Place furniture.
             for (int col = 0; col < grid.Cols; col++)
@@ -852,7 +852,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             }
             SideGaps.PlaceObjects(grid, PaletteOf);
 
-            WriteGapCheck(grid, dungeonIndex);
+            WriteGapCheck(grid, dungeonIndex, sideCapTiles);
 
             var allSlots = new List<SpawnSlot>();
             var cellLocalBindings = new Dictionary<Point, IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool>>();
@@ -981,14 +981,14 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         }
 
         /// <summary>Writes the joined side gap check; failures are logged, not thrown.</summary>
-        private static void WriteGapCheck(DungeonGrid grid, int dungeonIndex)
+        private static void WriteGapCheck(DungeonGrid grid, int dungeonIndex, int sideCapTiles)
         {
             try
             {
                 string dumpFolder = System.IO.Path.Combine(Terraria.Main.SavePath, "OvermorrowDungeonDumps");
                 System.IO.Directory.CreateDirectory(dumpFolder);
                 string fileName = $"gaps_{System.DateTime.Now:yyyyMMdd_HHmmss_fff}_d{dungeonIndex}.txt";
-                GridDiagnostics.WriteGapCheck(grid, System.IO.Path.Combine(dumpFolder, fileName));
+                GridDiagnostics.WriteGapCheck(grid, System.IO.Path.Combine(dumpFolder, fileName), sideCapTiles);
             }
             catch (System.Exception ex)
             {
@@ -3087,9 +3087,13 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// Paints stone over capped sides. Runs after PaddingBuilder.
         /// A side cap also covers the padding row below the cell, where the connector's floor sits.
         /// </summary>
-        private static void ApplySideCaps(DungeonGrid grid, HashSet<(Point cell, Direction side)> sidesToCap, int fillTileType)
+        /// <returns>
+        /// How many tiles the left and right caps turned to stone that were not stone already.
+        /// </returns>
+        private static int ApplySideCaps(DungeonGrid grid, HashSet<(Point cell, Direction side)> sidesToCap, int fillTileType)
         {
             ushort fill = (ushort)fillTileType;
+            int sideTilesChanged = 0;
 
             foreach (var (cellPos, side) in sidesToCap)
             {
@@ -3133,10 +3137,13 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 {
                     for (int ly = 0; ly < h; ly++)
                     {
+                        var tile = Terraria.Main.tile[x + lx, y + ly];
+                        if (side is Direction.Left or Direction.Right && !(tile.HasTile && tile.TileType == fill)) sideTilesChanged++;
                         WorldGenUtils.PlaceTile(x + lx, y + ly, fill);
                     }
                 }
             }
+            return sideTilesChanged;
         }
 
     }
