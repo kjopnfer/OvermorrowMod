@@ -41,6 +41,10 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
         public Point WinnerAnchor => LeftWins ? LeftAnchor : RightAnchor;
 
+        public GridSlot Loser => LeftWins ? Right : Left;
+
+        public Point LoserAnchor => LeftWins ? RightAnchor : LeftAnchor;
+
         /// <summary>
         /// World position of the gap's top-left tile, level with the top of the cell row.
         /// </summary>
@@ -50,20 +54,28 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             return new Point(cell.X + DungeonGrid.CellTileWidth, cell.Y);
         }
 
-        public (string Sheet, Point Source) Source(DungeonGrid grid) => LeftWins ? Left.Room.GapSource(grid, LeftAnchor, Left.SubRow, Direction.Right) : Right.Room.GapSource(grid, RightAnchor, Right.SubRow, Direction.Left);
+        public (string Sheet, Point Source) Source(DungeonGrid grid) => SourceOf(grid, LeftWins);
+
+        public (string Sheet, Point Source) LoserSource(DungeonGrid grid) => SourceOf(grid, !LeftWins);
+
+        private (string Sheet, Point Source) SourceOf(DungeonGrid grid, bool left) => left ? Left.Room.GapSource(grid, LeftAnchor, Left.SubRow, Direction.Right) : Right.Room.GapSource(grid, RightAnchor, Right.SubRow, Direction.Left);
     }
 
     /// <summary>
-    /// Fills the gap between every two rooms joined side by side with one room's gap column: walls, tiles, objects and
-    /// spawns. Closed sides of rooms with <see cref="GridRoom.DrawsClosedSideGaps"/> get the room's own column; every
-    /// other unjoined side is left as stone.
+    /// Fills the gap between every two rooms joined side by side with the winning room's gap column: walls, tiles and
+    /// spawns. Both rooms place the objects of their own column, the winner first, so the winner keeps any spot both
+    /// claim. Closed sides of rooms with <see cref="GridRoom.DrawsClosedSideGaps"/> get the room's own column; every other
+    /// unjoined side is left as stone.
     /// </summary>
     public static class SideGaps
     {
         private const int Width = DungeonGrid.HorizontalPadding;
         private const int Height = DungeonGrid.VerticalSpacing;
 
-        private readonly record struct Column(GridSlot Owner, Point OwnerAnchor, string Sheet, Point Source, Point World, int Height);
+        /// <param name="Fills">
+        /// Whether the column paints the gap's tiles and walls and gives its spawns, or only places its objects.
+        /// </param>
+        private readonly record struct Column(GridSlot Owner, Point OwnerAnchor, string Sheet, Point Source, Point World, int Height, bool Fills);
 
         public static IEnumerable<SideGap> Joined(DungeonGrid grid)
         {
@@ -72,19 +84,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     if (TryGetGap(grid, col, row, out var gap)) yield return gap;
         }
 
-        /// <summary>
-        /// Whether the gap on <paramref name="side"/> of the cell is joined and filled from the cell's own room.
-        /// </summary>
-        public static bool Wins(DungeonGrid grid, int col, int row, Direction side)
-        {
-            if (!TryGetGap(grid, side == Direction.Left ? col - 1 : col, row, out var gap)) return false;
-            return gap.Winner.GroupId == grid.GetSlot(col, row).GroupId;
-        }
-
         public static void Paint(DungeonGrid grid, Func<GridSlot, DungeonPalette> paletteOf)
         {
             foreach (var c in Columns(grid))
             {
+                if (!c.Fills) continue;
                 var palette = paletteOf(c.Owner);
                 TexGen.PaintClearLayer(c.Sheet, c.World.X, c.World.Y, c.Source.X, c.Source.Y, Width, c.Height);
                 TexGen.PaintAsepriteLayer(SheetLayer.Walls, c.Sheet, c.World.X, c.World.Y, palette.Walls, c.Source.X, c.Source.Y, Width, c.Height);
@@ -102,6 +106,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         {
             foreach (var c in Columns(grid))
             {
+                if (!c.Fills) continue;
                 Point gridCoord = c.OwnerAnchor;
                 TexGen.HarvestAsepriteLayer(SheetLayer.Spawns, c.Sheet, c.World.X, c.World.Y, (x, y, color) =>
                 {
@@ -129,20 +134,23 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     if (slot.SubCol == 0 && !slot.Room.IsOpenSide(slot.SubCol, slot.SubRow, Direction.Left))
                     {
                         var (sheet, src) = slot.Room.GapSource(grid, anchor, slot.SubRow, Direction.Left);
-                        yield return new Column(slot, anchor, sheet, new Point(src.X, src.Y - vp), new Point(cell.X - Width, cell.Y - vp), Height + vp);
+                        yield return new Column(slot, anchor, sheet, new Point(src.X, src.Y - vp), new Point(cell.X - Width, cell.Y - vp), Height + vp, true);
                     }
                     if (slot.SubCol == slot.Room.CellWidth - 1 && !slot.Room.IsOpenSide(slot.SubCol, slot.SubRow, Direction.Right))
                     {
                         var (sheet, src) = slot.Room.GapSource(grid, anchor, slot.SubRow, Direction.Right);
-                        yield return new Column(slot, anchor, sheet, new Point(src.X, src.Y - vp), new Point(cell.X + DungeonGrid.CellTileWidth, cell.Y - vp), Height + vp);
+                        yield return new Column(slot, anchor, sheet, new Point(src.X, src.Y - vp), new Point(cell.X + DungeonGrid.CellTileWidth, cell.Y - vp), Height + vp, true);
                     }
                 }
             }
 
             foreach (var gap in Joined(grid))
             {
+                Point world = gap.WorldOrigin(grid);
                 var (sheet, src) = gap.Source(grid);
-                yield return new Column(gap.Winner, gap.WinnerAnchor, sheet, src, gap.WorldOrigin(grid), Height);
+                yield return new Column(gap.Winner, gap.WinnerAnchor, sheet, src, world, Height, true);
+                var (loserSheet, loserSrc) = gap.LoserSource(grid);
+                yield return new Column(gap.Loser, gap.LoserAnchor, loserSheet, loserSrc, world, Height, false);
             }
         }
 

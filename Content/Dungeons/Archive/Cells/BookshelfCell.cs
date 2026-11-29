@@ -132,10 +132,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
                 int rightStripCol = ctx.Origin.X + DungeonGrid.CellTileWidth + 3;
                 int sconceType = ModContent.TileType<WaxSconceEven>();
 
-                if (SideGaps.Wins(ctx.Grid, ctx.Col, ctx.Row, Direction.Left))
-                    WorldGen.PlaceObject(leftStripCol, sconceRow, sconceType);
-                if (SideGaps.Wins(ctx.Grid, ctx.Col, ctx.Row, Direction.Right))
-                    WorldGen.PlaceObject(rightStripCol, sconceRow, sconceType);
+                WorldGen.PlaceObject(leftStripCol, sconceRow, sconceType);
+                WorldGen.PlaceObject(rightStripCol, sconceRow, sconceType);
                 return;
             }
 
