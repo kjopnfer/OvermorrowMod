@@ -32,7 +32,6 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             layout.Connect(spawn, LayoutDirection.East, waxhead);
             layout.Connect(spawn, LayoutDirection.SouthWest, inkwell);
             layout.Connect(west, LayoutDirection.South, inkwell);
-            layout.SetZone(west, 1);
             layout.SetZone(waxhead, 2);
             layout.SetZone(inkwell, 1);
 
