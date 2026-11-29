@@ -197,7 +197,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             // 3. Render each at its origin and resolve its doors.
             for (int i = 0; i < _nodes.Count; i++)
             {
-                GridGenerator.Render(plans[i], _nodes[i].WorldOrigin, rand, out Point spawnTile, out var placements);
+                GridGenerator.Render(plans[i], i, _nodes[i].WorldOrigin, rand, out Point spawnTile, out var placements);
                 _nodes[i].SpawnTile = spawnTile;
 
                 foreach (var kv in placements)

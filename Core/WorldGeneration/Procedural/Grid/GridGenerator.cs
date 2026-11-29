@@ -792,7 +792,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// Paints a planned dungeon into the world at <paramref name="worldOrigin"/> (the
         /// top-left of its footprint), then resolves the spawn tile and the door placements.
         /// </summary>
-        public static void Render(DungeonPlan plan, Point worldOrigin, Random rand, out Point spawnTile, out Dictionary<LayoutDirection, DoorPlacement> doors)
+        public static void Render(DungeonPlan plan, int dungeonIndex, Point worldOrigin, Random rand, out Point spawnTile, out Dictionary<LayoutDirection, DoorPlacement> doors)
         {
             var grid = plan.Grid;
             var content = plan.Content;
@@ -850,6 +850,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     slot.Room.PlaceFurniture(new FurnitureContext(cellOrigin, grid, col, row, fillTileType, liningTileType, PaletteOf(slot)));
                 }
             }
+
+            WriteGapCheck(grid, dungeonIndex);
 
             var allSlots = new List<SpawnSlot>();
             var cellLocalBindings = new Dictionary<Point, IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool>>();
@@ -973,6 +975,22 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             catch (System.Exception ex)
             {
                 Terraria.ModLoader.Logging.PublicLogger.Warn($"GridDiagnostics dump failed: {ex.Message}");
+            }
+        }
+
+        /// <summary>Writes the joined side gap check; failures are logged, not thrown.</summary>
+        private static void WriteGapCheck(DungeonGrid grid, int dungeonIndex)
+        {
+            try
+            {
+                string dumpFolder = System.IO.Path.Combine(Terraria.Main.SavePath, "OvermorrowDungeonDumps");
+                System.IO.Directory.CreateDirectory(dumpFolder);
+                string fileName = $"gaps_{System.DateTime.Now:yyyyMMdd_HHmmss_fff}_d{dungeonIndex}.txt";
+                GridDiagnostics.WriteGapCheck(grid, System.IO.Path.Combine(dumpFolder, fileName));
+            }
+            catch (System.Exception ex)
+            {
+                Terraria.ModLoader.Logging.PublicLogger.Warn($"Side gap check failed: {ex.Message}");
             }
         }
 

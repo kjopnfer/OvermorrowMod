@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Microsoft.Xna.Framework;
+using Terraria;
 
 namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 {
@@ -64,6 +65,58 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             WritePerRowDensity(sb, grid);
 
             File.WriteAllText(filePath, sb.ToString());
+        }
+
+        private const int WalkwayTopRow = 18;
+
+        /// <summary>
+        /// Writes every joined side gap (<see cref="SideGaps.Joined"/>) with a blocked walkway or an open floor tile to
+        /// <paramref name="filePath"/>. The walkway is the cell's bottom 8 rows and the floor is the 4 rows under the cell.
+        /// </summary>
+        public static void WriteGapCheck(DungeonGrid grid, string filePath)
+        {
+            var sb = new StringBuilder();
+            int joined = 0;
+            int mismatched = 0;
+            foreach (var gap in SideGaps.Joined(grid))
+            {
+                joined++;
+                Point origin = gap.WorldOrigin(grid);
+                int walkwayBlocked = CountGapTiles(origin.X, origin.Y + WalkwayTopRow, DungeonGrid.CellTileHeight - WalkwayTopRow, IsBlocking);
+                int floorOpen = CountGapTiles(origin.X, origin.Y + DungeonGrid.CellTileHeight, DungeonGrid.VerticalPadding, (x, y) => !IsFloor(x, y));
+                if (walkwayBlocked == 0 && floorOpen == 0) continue;
+
+                mismatched++;
+                sb.AppendLine($"  cell ({gap.Cell.X},{gap.Cell.Y}): {gap.Left.Room.GetType().Name} at ({gap.LeftAnchor.X},{gap.LeftAnchor.Y}) | {gap.Right.Room.GetType().Name} at ({gap.RightAnchor.X},{gap.RightAnchor.Y}): walkway blocked {walkwayBlocked}, floor open {floorOpen}");
+            }
+
+            var header = new StringBuilder();
+            header.AppendLine("=== Joined side gaps ===");
+            header.AppendLine($"Generated: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            header.AppendLine($"Joined gaps: {joined}    mismatched: {mismatched}");
+            header.AppendLine();
+            File.WriteAllText(filePath, header.ToString() + sb);
+        }
+
+        private static int CountGapTiles(int x, int y, int height, Func<int, int, bool> test)
+        {
+            int count = 0;
+            for (int lx = 0; lx < DungeonGrid.HorizontalPadding; lx++)
+                for (int ly = 0; ly < height; ly++)
+                    if (test(x + lx, y + ly)) count++;
+            return count;
+        }
+
+        private static bool IsBlocking(int x, int y)
+        {
+            Tile tile = Main.tile[x, y];
+            return tile.HasTile && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType];
+        }
+
+        private static bool IsFloor(int x, int y)
+        {
+            Tile tile = Main.tile[x, y];
+            return tile.HasTile && (Main.tileSolid[tile.TileType] || Main.tileSolidTop[tile.TileType]);
         }
 
         private static void WriteGenerationConfig(StringBuilder sb, GenerationConfig c)
