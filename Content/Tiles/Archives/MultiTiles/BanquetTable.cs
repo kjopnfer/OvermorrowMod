@@ -30,6 +30,8 @@ namespace OvermorrowMod.Content.Tiles.Archives
 
             TileObjectData.newTile.CoordinateWidth = 16;
             TileObjectData.newTile.CoordinatePadding = 2;
+            TileObjectData.newTile.StyleHorizontal = true;
+            TileObjectData.newTile.RandomStyleRange = 2;
 
             TileObjectData.addTile(Type);
 
