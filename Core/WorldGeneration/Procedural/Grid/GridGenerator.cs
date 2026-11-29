@@ -194,13 +194,13 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             DungeonPlan plan = null;
             for (int attempt = 0; attempt < ExitPlanAttempts && plan == null; attempt++)
             {
-                plan = new GridGenerator(content, required, placed, rooms, dungeonIndex, options).PlanDungeon(rand, doorDirections, plannedExits, zone, doorZones);
+                plan = new GridGenerator(content, required, placed, rooms, dungeonIndex, options).PlanDungeon(rand, doorDirections, plannedExits, zone, doorZones, dropMayFail: true);
                 if (plan != null) plan.Stats.ExitRetries = attempt;
             }
             if (plan != null) return plan;
 
             rooms.AddRange(plannedExits.Where(e => e.Dir.SpineEnd(dirs, hasSpawn) == 0).Select(e => e.Factory));
-            plan = new GridGenerator(content, required, placed, rooms, dungeonIndex, options).PlanDungeon(rand, doorDirections, plannedExits.Where(e => e.Dir.SpineEnd(dirs, hasSpawn) != 0).ToList(), zone, doorZones);
+            plan = new GridGenerator(content, required, placed, rooms, dungeonIndex, options).PlanDungeon(rand, doorDirections, plannedExits.Where(e => e.Dir.SpineEnd(dirs, hasSpawn) != 0).ToList(), zone, doorZones, dropMayFail: false);
             plan.Stats.ExitForkFallbacks++;
             return plan;
         }
@@ -210,10 +210,14 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// </summary>
         private const int ExitPlanAttempts = 3;
 
+        /// <param name="dropMayFail">
+        /// Whether a door below a spawn room whose drop doesn't fit fails the plan; otherwise it becomes a fork door.
+        /// </param>
         /// <returns>
-        /// The plan, or null when an exit in <paramref name="exits"/> that is not at a spine end doesn't fit.
+        /// The plan, or null when an exit in <paramref name="exits"/> that is not at a spine end doesn't fit, or a spawn
+        /// drop to a door doesn't fit and <paramref name="dropMayFail"/> is set.
         /// </returns>
-        private DungeonPlan PlanDungeon(Random rand, IReadOnlyCollection<LayoutDirection> doorDirections, IReadOnlyList<(LayoutDirection Dir, Func<GridRoom> Factory)> exits, int zone, IReadOnlyDictionary<LayoutDirection, int> doorZones)
+        private DungeonPlan PlanDungeon(Random rand, IReadOnlyCollection<LayoutDirection> doorDirections, IReadOnlyList<(LayoutDirection Dir, Func<GridRoom> Factory)> exits, int zone, IReadOnlyDictionary<LayoutDirection, int> doorZones, bool dropMayFail)
         {
             var allDirs = doorDirections.Concat(exits.Select(e => e.Dir)).ToList();
             bool hasSpawn = _spineRequiredRooms.Any(factory => factory().IsSpawnRoom);
@@ -248,7 +252,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 junctionFactory = _spineRequiredRooms.FirstOrDefault(f => f().IsHubJunction);
             }
             bool hub = spawnFactory != null && junctionFactory != null;
-            bool dropsFromSpawn = hasSpawn && forkExits.Any(e => e.Dir.Delta().Y > 0);
+            bool dropsFromSpawn = hasSpawn && (forkExits.Any(e => e.Dir.Delta().Y > 0) || forkDirs.Any(d => d.Delta().Y > 0));
             if (hub)
             {
                 _spineRequiredRooms.Remove(spawnFactory);
@@ -661,6 +665,16 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 if (hubStart.HasValue && dir.Delta().Y > 0)
                 {
                     forkAnchor = TryAddDownArm(grid, paths, hubStart.Value.Shaft, hubStart.Value.Landing, doorAtEnd ? 1 : -1, () => _content.CreateDoor(true), ShaftSpacedCost(grid, forkCostFn), borderBlocked, rand);
+                    if (!forkAnchor.HasValue) _stats.DownArmFallbacks++;
+                }
+                else if (spawnRoomAnchor.HasValue && dir.Delta().Y > 0)
+                {
+                    forkAnchor = TryAddSpawnDrop(grid, paths, spawnRoomAnchor.Value, dir.Delta().X, () => _content.CreateDoor(true), ShaftSpacedCost(grid, forkCostFn), borderBlocked, rand);
+                    if (!forkAnchor.HasValue && dropMayFail)
+                    {
+                        LogWarn($"OvermorrowDungeon: could not place the {dir} door drop; planning again.");
+                        return null;
+                    }
                     if (!forkAnchor.HasValue) _stats.DownArmFallbacks++;
                 }
                 forkAnchor ??= TryAddForkDoor(grid, paths, dir, start, () => _content.CreateDoor(true), forkDriftX, forkCostFn, gridCols, gridRows, rand);

@@ -6,8 +6,9 @@ using System;
 namespace OvermorrowMod.Content.Dungeons.Archive
 {
     /// <summary>
-    /// The Archive's three sections on one row: spawn in the middle with a drop to an Inkwell door, a small dungeon to the
-    /// west that switchbacks down to another Inkwell door, and Waxhead to the east with the door onward at its far end.
+    /// The Archive's four sections: spawn in the middle, a small dungeon to the west, Waxhead to the east with the door
+    /// onward at its far end, and the Inkwell dungeon below the west dungeon holding the Inkwell door. Spawn drops down-left
+    /// into the Inkwell dungeon and the west dungeon switchbacks down into it.
     /// </summary>
     public class ArchiveGenPass : TestGenPass
     {
@@ -26,13 +27,16 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             int spawn = layout.Add(new ArchiveContent { Small = true });
             int west = layout.Add(new ArchiveContent { Small = true });
             int waxhead = layout.Add(new ArchiveContent());
+            int inkwell = layout.Add(new ArchiveContent());
             layout.Connect(spawn, LayoutDirection.West, west);
             layout.Connect(spawn, LayoutDirection.East, waxhead);
+            layout.Connect(spawn, LayoutDirection.SouthWest, inkwell);
+            layout.Connect(west, LayoutDirection.South, inkwell);
             layout.SetZone(west, 1);
             layout.SetZone(waxhead, 2);
+            layout.SetZone(inkwell, 1);
 
-            layout.AddExit(spawn, LayoutDirection.SouthWest, _downExit);
-            layout.AddExit(west, LayoutDirection.South, _downExit);
+            layout.AddExit(inkwell, LayoutDirection.South, _downExit);
             layout.AddExit(waxhead, LayoutDirection.East, _sideExit);
             layout.AddRoom(spawn, () => new StartingRoom());
             layout.AddRoom(rand.Next(2) == 0 ? spawn : west, () => new ShopRoom());
