@@ -664,10 +664,7 @@ Items: {
 
 	TowerKey: {
 		DisplayName: Subworld Key
-		Tooltip:
-			'''
-			For testing purposes only.
-			'''
+		Tooltip: For testing purposes only.
 	}
 
 	Farlander: {
@@ -947,7 +944,7 @@ Items: {
 			- Retrieving the knife after a {Keyword:Strike} grants <Buff:Invisibility> for 4 seconds
 			While under <Buff:Invisibility>, gain 15% increased movement speed
 			'''
-		Flavor: Why do Rat Rogues carry knives? To cut cheese.
+		Flavor: Let's cut to the cheese.
 	}
 
 	CarvingKnifeNew: {
