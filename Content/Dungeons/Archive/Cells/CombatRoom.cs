@@ -172,7 +172,11 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         {
             int paintX = ctx.Origin.X - DungeonGrid.HorizontalPadding;
             int paintY = ctx.Origin.Y - DungeonGrid.VerticalPadding;
-            TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, paintX, paintY, ctx.Palette.Objects);
+            var objects = new Dictionary<(byte R, byte G, byte B), TexPlaceFunction>(ctx.Palette.Objects)
+            {
+                [ArchivePalette.Chandelier] = TexPlaceAction.PlaceObject(ModContent.TileType<WaxChandelier>()),
+            };
+            TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, paintX, paintY, objects);
             TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, paintX, paintY, BuildObjectMap(ctx.Palette));
 
             int floorRow = ctx.Origin.Y + FootprintHeight - 1;
