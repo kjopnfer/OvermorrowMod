@@ -888,6 +888,21 @@ Items: {
 		Flavor: A novice knows how to swing a blade, a master knows when to.
 	}
 
+	AdventurerHat: {
+		DisplayName: Adventurer's Hat
+		Tooltip: ""
+	}
+
+	AdventurerArmor: {
+		DisplayName: Adventurer's Armor
+		Tooltip: ""
+	}
+
+	AdventurerBoots: {
+		DisplayName: Adventurer's Boots
+		Tooltip: ""
+	}
+
 	OrnateChalice: {
 		DisplayName: Ornate Chalice
 		Tooltip:
