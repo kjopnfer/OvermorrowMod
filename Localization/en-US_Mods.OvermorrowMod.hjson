@@ -890,17 +890,41 @@ Items: {
 
 	AdventurerHat: {
 		DisplayName: Adventurer's Hat
-		Tooltip: ""
+		Tooltip:
+			'''
+			Set bonus (2 pieces):
+			- Enemies drop 50% more coins
+			- Monkey Stones you pick up have a 25% chance to give one extra
+			- Gain a reroll for each miniboss or boss defeated
+			Set bonus (3 pieces):
+			- Treasure doors and unopened chests are shown on the map
+			'''
 	}
 
 	AdventurerArmor: {
 		DisplayName: Adventurer's Armor
-		Tooltip: ""
+		Tooltip:
+			'''
+			Set bonus (2 pieces):
+			- Enemies drop 50% more coins
+			- Monkey Stones you pick up have a 25% chance to give one extra
+			- Gain a reroll for each miniboss or boss defeated
+			Set bonus (3 pieces):
+			- Treasure doors and unopened chests are shown on the map
+			'''
 	}
 
 	AdventurerBoots: {
 		DisplayName: Adventurer's Boots
-		Tooltip: ""
+		Tooltip:
+			'''
+			Set bonus (2 pieces):
+			- Enemies drop 50% more coins
+			- Monkey Stones you pick up have a 25% chance to give one extra
+			- Gain a reroll for each miniboss or boss defeated
+			Set bonus (3 pieces):
+			- Treasure doors and unopened chests are shown on the map
+			'''
 	}
 
 	OrnateChalice: {

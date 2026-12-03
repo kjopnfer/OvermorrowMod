@@ -1,4 +1,5 @@
 using OvermorrowMod.Common;
+using OvermorrowMod.Content.Items.AdventurersGuild.Armor;
 using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.Loot;
 using Terraria;
@@ -36,8 +37,9 @@ namespace OvermorrowMod.Content.Items.Archives
 
         public override bool OnPickup(Player player)
         {
-            player.GetModPlayer<MonkeyStonePlayer>().Add(Tier, Item.stack);
-            PopupText.NewText(PopupTextContext.RegularItemPickup, Item, Item.stack);
+            int amount = Item.stack + player.GetModPlayer<AdventurerSetPlayer>().BonusStones();
+            player.GetModPlayer<MonkeyStonePlayer>().Add(Tier, amount);
+            PopupText.NewText(PopupTextContext.RegularItemPickup, Item, amount);
             SoundEngine.PlaySound(SoundID.Grab, player.Center);
             return false;
         }
