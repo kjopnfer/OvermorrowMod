@@ -9,7 +9,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Armor
 {
     public class AdventurerSetPlayer : ModPlayer
     {
-        public const float BonusGoldMultiplier = 0.5f;
+        public const float BonusGoldMultiplier = 0.15f;
         public const float BonusStoneChance = 0.25f;
 
         public int Pieces;
