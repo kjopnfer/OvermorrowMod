@@ -37,7 +37,7 @@ namespace OvermorrowMod.Content.Items.Archives
 
         public override bool OnPickup(Player player)
         {
-            int amount = Item.stack + player.GetModPlayer<AdventurerSetPlayer>().BonusStones();
+            int amount = Item.stack + AdventurerSet.BonusStones(player);
             player.GetModPlayer<MonkeyStonePlayer>().Add(Tier, amount);
             PopupText.NewText(PopupTextContext.RegularItemPickup, Item, amount);
             SoundEngine.PlaySound(SoundID.Grab, player.Center);

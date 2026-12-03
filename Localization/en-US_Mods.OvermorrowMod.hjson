@@ -35,6 +35,8 @@ UI: {
 
 	MonkeyStones.Label: Stones
 
+	ArmorSetTier: ({0}) Set:
+
 	RunStats: {
 		Stats: Stats
 		Effects: Additional Effects
@@ -897,12 +899,6 @@ Items: {
 			Increases maximum life by 15
 			Increases maximum mana by 20
 			20% chance to not consume ammo
-			Set bonus (2 pieces):
-			- Enemies drop 15% more coins
-			- Monkey Stones you pick up have a 25% chance to give one extra
-			- Gain a reroll for each miniboss or boss defeated
-			Set bonus (3 pieces):
-			- Treasure doors and unopened chests are shown on the map
 			'''
 	}
 
@@ -915,12 +911,6 @@ Items: {
 			Increases maximum life by 15
 			Increases your max number of minions by 1
 			5% increased melee speed
-			Set bonus (2 pieces):
-			- Enemies drop 15% more coins
-			- Monkey Stones you pick up have a 25% chance to give one extra
-			- Gain a reroll for each miniboss or boss defeated
-			Set bonus (3 pieces):
-			- Treasure doors and unopened chests are shown on the map
 			'''
 	}
 
@@ -933,12 +923,6 @@ Items: {
 			Increases maximum life by 15
 			8% increased movement speed
 			Negates fall damage
-			Set bonus (2 pieces):
-			- Enemies drop 15% more coins
-			- Monkey Stones you pick up have a 25% chance to give one extra
-			- Gain a reroll for each miniboss or boss defeated
-			Set bonus (3 pieces):
-			- Treasure doors and unopened chests are shown on the map
 			'''
 	}
 
@@ -1189,6 +1173,22 @@ Items: {
 	Zinfandel: {
 		DisplayName: Zinfandel
 		Tooltip: ""
+	}
+}
+
+ArmorSets: {
+	AdventurerSet: {
+		DisplayName: Adventurer's Set
+		TwoPieceBonus:
+			'''
+			- Enemies drop 15% more coins
+			- Monkey Stones you pick up have a 25% chance to give one extra
+			- Gain a reroll for each miniboss or boss defeated
+			'''
+		ThreePieceBonus:
+			'''
+			- Treasure doors and unopened chests are shown on the map
+			'''
 	}
 }
 

@@ -4,6 +4,7 @@ using OvermorrowMod.Common;
 using OvermorrowMod.Common.Tooltips;
 using OvermorrowMod.Core.Interfaces;
 using OvermorrowMod.Core.Items;
+using OvermorrowMod.Core.Items.ArmorSets;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -107,6 +108,8 @@ namespace OvermorrowMod.Core.Globals
                 tooltips.Add(new TooltipLine(Mod, $"Tooltip{i}", tooltipLine.Text));
             }
 
+            AddArmorSetTooltip(item, tooltips);
+
             // Draw flavor text
             var flavorKey = LocalizationPath.Items + name + ".Flavor";
             //Main.NewText(Language.GetTextValue(flavorKey));
@@ -133,6 +136,33 @@ namespace OvermorrowMod.Core.Globals
             ParseTooltipText(tooltips);
 
             base.ModifyTooltips(item, tooltips);
+        }
+
+        private void AddArmorSetTooltip(Item item, List<TooltipLine> tooltips)
+        {
+            ArmorSet set = ArmorSet.Of(item.type);
+            if (set == null) return;
+
+            var setPlayer = Main.LocalPlayer.GetModPlayer<ArmorSetPlayer>();
+            int worn = setPlayer.PiecesWorn(set);
+
+            tooltips.Add(new TooltipLine(Mod, "ArmorSetName", $"[c/FFA500:{set.DisplayName.Value} ({worn}/{set.Pieces.Length})]"));
+            foreach (int piece in set.Pieces)
+            {
+                string color = setPlayer.IsWearing(piece) ? "FFFF8F" : "808080";
+                tooltips.Add(new TooltipLine(Mod, "ArmorSetPiece", $"[c/{color}:  {Lang.GetItemNameValue(piece)}]"));
+            }
+
+            AddArmorSetTier(tooltips, set.TwoPieceBonus, 2, worn);
+            AddArmorSetTier(tooltips, set.ThreePieceBonus, 3, worn);
+        }
+
+        private void AddArmorSetTier(List<TooltipLine> tooltips, LocalizedText bonus, int pieces, int worn)
+        {
+            string color = worn >= pieces ? "58D68D" : "808080";
+            string header = Language.GetTextValue(LocalizationPath.UI + "ArmorSetTier", pieces);
+            foreach (string line in (header + "\n" + bonus.Value).Split('\n'))
+                tooltips.Add(new TooltipLine(Mod, "ArmorSetBonus", $"[c/{color}:{line}]"));
         }
 
         private static bool IsWoodArmor(int itemType) =>

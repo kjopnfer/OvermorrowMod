@@ -19,7 +19,7 @@ namespace OvermorrowMod.Content.Tiles.Archives
         public override void Draw(ref MapOverlayDrawContext context, ref string text)
         {
             bool hasKey = Main.LocalPlayer.HasItem(ModContent.ItemType<ArchiveKey>());
-            bool revealAll = Main.LocalPlayer.GetModPlayer<AdventurerSetPlayer>().ThreePieceBonus;
+            bool revealAll = AdventurerSet.HasThreePiece(Main.LocalPlayer);
             if (!hasKey && !revealAll) return;
 
             Texture2D icon = ModContent.Request<Texture2D>(ModContent.GetInstance<ArchiveKey>().Texture).Value;

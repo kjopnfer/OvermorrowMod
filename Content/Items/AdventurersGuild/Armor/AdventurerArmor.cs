@@ -20,7 +20,6 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Armor
             player.GetDamage(DamageClass.Generic) += 0.03f;
             player.GetCritChance(DamageClass.Generic) += 3;
             player.statLifeMax2 += 15;
-            player.GetModPlayer<AdventurerSetPlayer>().Pieces++;
         }
     }
 
