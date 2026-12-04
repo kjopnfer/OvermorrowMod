@@ -32,7 +32,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         {
             definition.AddFocusEffect(
                 condition: (player, bow) => MirageEcho.CanSpawn(player) && Main.rand.NextBool(2),
-                effect: (player, bow) => MirageEcho.Spawn(player, bow, player.GetSource_Accessory(GetInstance<CapturedMirage>(player)?.Item))
+                effect: (player, bow) => MirageEcho.Spawn(player, player.GetSource_Accessory(GetInstance<CapturedMirage>(player)?.Item))
             );
         }
 
