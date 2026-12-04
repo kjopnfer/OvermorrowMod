@@ -903,6 +903,15 @@ Items: {
 		Flavor: A novice knows how to swing a blade, a master knows when to.
 	}
 
+	CapturedMirage: {
+		DisplayName: Captured Mirage
+		Tooltip:
+			'''
+			{Keyword:Focus}: Leave a mirage of yourself that repeats the whole shot half a second later
+			The mirage copies every projectile from that shot, at 50% damage
+			'''
+	}
+
 	BearTrap: {
 		DisplayName: Trapper's Armaments
 		Tooltip: "{Keyword:Prepared}: Gain a <Projectile:Bear Trap> every 2 seconds, up to 3"
@@ -1280,6 +1289,7 @@ Bestiary: {
 }
 
 Projectiles: {
+	MirageEcho.DisplayName: Mirage
 	PlacedBearTrap.DisplayName: Bear Trap
 	PlaneProjectile.DisplayName: Plane Projectile
 	ChairBolt.DisplayName: Chair Bolt
