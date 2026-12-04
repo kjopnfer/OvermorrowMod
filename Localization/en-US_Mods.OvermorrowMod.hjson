@@ -300,6 +300,7 @@ Buffs: {
 		Description:
 			'''
 			Your next True Melee hit gains doubled damage and 100% crit chance
+			Take 15% less damage
 			On Strike, clear this buff
 			'''
 	}
@@ -416,7 +417,7 @@ TooltipEntities: {
 
 		Description: {
 			Line0: + {Keyword:Strike}: Your next {Type:True Melee} hit gains doubled damage and 100% crit chance
-			Line1: + On {Keyword:Strike}, clear this buff. You cannot regain this buff for 5 seconds.
+			Line1: + Take 15% less damage. On {Keyword:Strike}, clear this buff.
 		}
 	}
 
@@ -884,8 +885,8 @@ Items: {
 			'''
 			{Keyword:Prepared}:
 			- Gain <Buff:Sharpened Intent>
-			- If you did not have <Buff:Sharpened Intent> before, restore 20 health
 			- This buff does not expire while {Keyword:Prepared} is active
+			Take 15% less damage while you have <Buff:Sharpened Intent>
 			'''
 		Flavor: A novice knows how to swing a blade, a master knows when to.
 	}

@@ -49,6 +49,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         protected override void UpdateAccessoryEffects(Player player)
         {
             base.UpdateAccessoryEffects(player);
+            if (player.HasBuff<FocusedBlade>()) player.endurance += 0.15f;
         }
 
         protected override void SetAccessoryEffects(AccessoryDefinition definition)
@@ -57,9 +58,6 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
                 condition: (player) => true,
                 effect: (player) =>
                 {
-                    if (!player.HasBuff<FocusedBlade>())
-                        player.Heal(20);
-
                     player.AddBuff(ModContent.BuffType<FocusedBlade>(), ModUtils.SecondsToTicks(1));
                 }
             );
