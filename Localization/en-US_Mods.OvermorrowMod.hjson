@@ -904,10 +904,7 @@ Items: {
 
 	CapturedMirage: {
 		DisplayName: Captured Mirage
-		Tooltip:
-			'''
-			{Keyword:Focus}: Leave a fragile mirage that repeats your shot at 20% damage
-			'''
+		Tooltip: "{Keyword:Focus}: 50% chance to leave a fragile mirage that repeats your shot at 10% damage"
 	}
 
 	BearTrap: {

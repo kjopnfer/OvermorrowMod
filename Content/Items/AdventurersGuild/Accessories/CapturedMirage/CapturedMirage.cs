@@ -31,7 +31,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         protected override void SetAccessoryEffects(AccessoryDefinition definition)
         {
             definition.AddFocusEffect(
-                condition: (player, bow) => MirageEcho.CanSpawn(player),
+                condition: (player, bow) => MirageEcho.CanSpawn(player) && Main.rand.NextBool(2),
                 effect: (player, bow) => MirageEcho.Spawn(player, bow, player.GetSource_Accessory(GetInstance<CapturedMirage>(player)?.Item))
             );
         }

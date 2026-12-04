@@ -24,7 +24,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         private const int Delay = 90;
         private const int Cooldown = 90;
         private const int FadeTime = 20;
-        private const float DamageShare = 0.2f;
+        private const float DamageShare = 0.1f;
         private const float MaxOpacity = 0.85f;
 
         /// <summary>
