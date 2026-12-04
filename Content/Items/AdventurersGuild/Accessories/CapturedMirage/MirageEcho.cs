@@ -27,11 +27,19 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         private const int FadeTime = 20;
         private const float DamageShare = 0.1f;
         private const float MaxOpacity = 0.85f;
+        private const int HaloCopies = 6;
+        private const float HaloRadius = 2.5f;
+        private const float HaloStrength = 0.5f;
 
         /// <summary>
-        /// Nonzero only while an echo's player snapshot is being drawn.
+        /// Zero alpha makes the halo copies blend additively.
         /// </summary>
-        public static float DrawOpacity { get; private set; }
+        private static readonly Color HaloColor = new(255, 225, 160, 0);
+
+        /// <summary>
+        /// Set only while an echo's player snapshot is being drawn; multiplies every layer's color.
+        /// </summary>
+        public static Color? DrawColor { get; private set; }
 
         private readonly record struct Shot(int Type, Vector2 Offset, Vector2 Velocity, int Damage, float KnockBack, float Ai0, float Ai1, float Ai2, bool Arrow, bool PowerShot);
 
@@ -162,24 +170,48 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
             float opacity = Counter < Delay ? MaxOpacity : MaxOpacity * (1f - (Counter - Delay) / FadeTime);
 
+            float time = Main.GlobalTimeWrappedHourly;
+            float haloRadius = HaloRadius + MathF.Sin(time * 4f) * 0.75f;
+            Color haloColor = HaloColor * (opacity * HaloStrength);
+
             Main.spriteBatch.End();
-            DrawOpacity = opacity;
-            Main.PlayerRenderer.DrawPlayer(Main.Camera, snapshot, snapshot.position, 0f, Vector2.Zero);
-            DrawOpacity = 0f;
+            for (int i = 0; i < HaloCopies; i++)
+            {
+                DrawSnapshot(HaloOffset(i, time, haloRadius), haloColor);
+            }
+            DrawSnapshot(Vector2.Zero, Color.White * opacity);
 
             Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
             if (current.BowType > 0)
             {
-                Texture2D bow = TextureAssets.Projectile[current.BowType].Value;
-                SpriteEffects effects = current.Direction == 1 ? SpriteEffects.None : SpriteEffects.FlipVertically;
-                DrawData bowData = new(bow, snapshot.Center + current.BowOffset - Main.screenPosition, null, Color.White * opacity, current.BowRotation, bow.Size() / 2f, 1f, effects);
-                GameShaders.Armor.Apply(CapturedMirage.MirageShader, Projectile, bowData);
-                bowData.Draw(Main.spriteBatch);
+                for (int i = 0; i < HaloCopies; i++)
+                {
+                    DrawBow(current, HaloOffset(i, time, haloRadius), haloColor);
+                }
+                DrawBow(current, Vector2.Zero, Color.White * opacity);
             }
             Main.spriteBatch.End();
 
             Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
             return false;
+        }
+
+        private static Vector2 HaloOffset(int index, float time, float radius) => Vector2.UnitX.RotatedBy(MathHelper.TwoPi * index / HaloCopies + time) * radius;
+
+        private void DrawSnapshot(Vector2 offset, Color color)
+        {
+            DrawColor = color;
+            Main.PlayerRenderer.DrawPlayer(Main.Camera, snapshot, snapshot.position + offset, 0f, Vector2.Zero);
+            DrawColor = null;
+        }
+
+        private void DrawBow(MiragePose current, Vector2 offset, Color color)
+        {
+            Texture2D bow = TextureAssets.Projectile[current.BowType].Value;
+            SpriteEffects effects = current.Direction == 1 ? SpriteEffects.None : SpriteEffects.FlipVertically;
+            DrawData bowData = new(bow, snapshot.Center + current.BowOffset + offset - Main.screenPosition, null, color, current.BowRotation, bow.Size() / 2f, 1f, effects);
+            GameShaders.Armor.Apply(CapturedMirage.MirageShader, Projectile, bowData);
+            bowData.Draw(Main.spriteBatch);
         }
     }
 
@@ -236,18 +268,18 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
         public override void DrawEffects(PlayerDrawSet drawInfo, ref float r, ref float g, ref float b, ref float a, ref bool fullBright)
         {
-            if (MirageEcho.DrawOpacity > 0f) fullBright = true;
+            if (MirageEcho.DrawColor.HasValue) fullBright = true;
         }
 
         public override void TransformDrawData(ref PlayerDrawSet drawInfo)
         {
-            if (MirageEcho.DrawOpacity <= 0f) return;
+            if (MirageEcho.DrawColor is not Color color) return;
 
             for (int i = 0; i < drawInfo.DrawDataCache.Count; i++)
             {
                 DrawData data = drawInfo.DrawDataCache[i];
                 data.shader = CapturedMirage.MirageShader;
-                data.color *= MirageEcho.DrawOpacity;
+                data.color = data.color.MultiplyRGBA(color);
                 drawInfo.DrawDataCache[i] = data;
             }
         }
