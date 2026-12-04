@@ -2,10 +2,13 @@ Keybinds: {
 	Reload.DisplayName: Reload
 	ParticleDebugSpawn.DisplayName: Particle Debug Spawn
 	ParticleEditorToggle.DisplayName: Particle Editor Toggle
+	PlaceTrap.DisplayName: Place Bear Trap
 }
 
 UI: {
 	ReloadBindHint: Reload key unbound: bind one in Controls
+	PlaceTrapHint: Press {0} to place a trap
+	UnboundKey: "[unbound]"
 
 	RewardSelection: {
 		Title: Choose One
@@ -450,6 +453,15 @@ TooltipEntities: {
 		}
 	}
 
+	PlacedBearTrap: {
+		DisplayName: Bear Trap
+
+		Description: {
+			Line0: + Snaps shut on the first ground enemy that steps on it, rooting it in place
+			Line1: - Each root on the same enemy is shorter, and it ignores traps for a few seconds after breaking free
+		}
+	}
+
 	TaintedAthame: {
 		DisplayName: Tainted Athame
 
@@ -891,6 +903,11 @@ Items: {
 		Flavor: A novice knows how to swing a blade, a master knows when to.
 	}
 
+	BearTrap: {
+		DisplayName: Trapper's Armaments
+		Tooltip: "{Keyword:Prepared}: Gain a <Projectile:Bear Trap> every 2 seconds, up to 3"
+	}
+
 	AdventurerHat: {
 		DisplayName: Adventurer's Hat
 		Tooltip:
@@ -1263,6 +1280,7 @@ Bestiary: {
 }
 
 Projectiles: {
+	PlacedBearTrap.DisplayName: Bear Trap
 	PlaneProjectile.DisplayName: Plane Projectile
 	ChairBolt.DisplayName: Chair Bolt
 	PlantAura.DisplayName: Plant Aura
