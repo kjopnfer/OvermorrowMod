@@ -24,6 +24,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
     {
         public const int Delay = 90;
         private const int Cooldown = 90;
+        private const int FadeInTime = 15;
         private const int FadeTime = 20;
         private const float DamageShare = 0.1f;
         private const float MaxOpacity = 0.85f;
@@ -171,7 +172,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         {
             if (snapshot == null || pose is not MiragePose current) return false;
 
-            float opacity = Counter < Delay ? MaxOpacity : MaxOpacity * (1f - (Counter - Delay) / FadeTime);
+            float opacity = Counter < Delay ? MaxOpacity * Math.Min(Counter / FadeInTime, 1f) : MaxOpacity * (1f - (Counter - Delay) / FadeTime);
 
             float time = Main.GlobalTimeWrappedHourly;
             float haloRadius = HaloRadius + MathF.Sin(time * 4f) * 0.75f;
