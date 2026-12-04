@@ -209,18 +209,21 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         {
             figure.ApplyTo(snapshot);
 
+            Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, Main.Camera.Sampler, DepthStencilState.None, Main.Camera.Rasterizer, null, Main.Camera.GameViewMatrix.TransformationMatrix);
+
             DrawColor = color;
             Main.PlayerRenderer.DrawPlayer(Main.Camera, snapshot, snapshot.position + offset, 0f, Vector2.Zero);
             DrawColor = null;
 
-            if (figure.BowType <= 0) return;
+            if (figure.BowType > 0)
+            {
+                Texture2D bow = TextureAssets.Projectile[figure.BowType].Value;
+                SpriteEffects effects = figure.Direction == 1 ? SpriteEffects.None : SpriteEffects.FlipVertically;
+                DrawData bowData = new(bow, snapshot.Center + figure.BowOffset + offset - Main.screenPosition, null, color, figure.BowRotation, bow.Size() / 2f, 1f, effects);
+                GameShaders.Armor.Apply(CapturedMirage.MirageShader, Projectile, bowData);
+                bowData.Draw(Main.spriteBatch);
+            }
 
-            Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
-            Texture2D bow = TextureAssets.Projectile[figure.BowType].Value;
-            SpriteEffects effects = figure.Direction == 1 ? SpriteEffects.None : SpriteEffects.FlipVertically;
-            DrawData bowData = new(bow, snapshot.Center + figure.BowOffset + offset - Main.screenPosition, null, color, figure.BowRotation, bow.Size() / 2f, 1f, effects);
-            GameShaders.Armor.Apply(CapturedMirage.MirageShader, Projectile, bowData);
-            bowData.Draw(Main.spriteBatch);
             Main.spriteBatch.End();
         }
     }
