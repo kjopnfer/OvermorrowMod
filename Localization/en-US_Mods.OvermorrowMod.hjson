@@ -37,7 +37,6 @@ UI: {
 	}
 
 	MonkeyStones.Label: Stones
-
 	ArmorSetTier: ({0}) Set:
 
 	RunStats: {
@@ -908,7 +907,8 @@ Items: {
 		Tooltip:
 			'''
 			{Keyword:Focus}: Leave a mirage of yourself that repeats the whole shot half a second later
-			The mirage copies every projectile from that shot, at 50% damage
+			The mirage copies every projectile from that shot, at 20% damage
+			The mirage shatters if an enemy or enemy projectile touches it first
 			'''
 	}
 
@@ -1212,10 +1212,7 @@ ArmorSets: {
 			- Monkey Stones you pick up have a 25% chance to give one extra
 			- Gain a reroll for each miniboss or boss defeated
 			'''
-		ThreePieceBonus:
-			'''
-			- Treasure doors and unopened chests are shown on the map
-			'''
+		ThreePieceBonus: - Treasure doors and unopened chests are shown on the map
 	}
 }
 

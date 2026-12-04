@@ -9,7 +9,9 @@ using System.Reflection;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent;
+using Terraria.Audio;
 using Terraria.Graphics.Shaders;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
@@ -21,7 +23,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
     {
         private const int Delay = 30;
         private const int FadeTime = 20;
-        private const float DamageShare = 0.5f;
+        private const float DamageShare = 0.2f;
         private const float MaxOpacity = 0.85f;
 
         /// <summary>
@@ -79,7 +81,42 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         {
             Counter++;
             if (Counter == 1) RecordShot();
+            if (Counter < Delay && Main.myPlayer == Projectile.owner && IsTouched())
+            {
+                Shatter();
+                return;
+            }
+
             if (Counter == Delay) ReplayShot();
+        }
+
+        private bool IsTouched()
+        {
+            if (snapshot == null) return false;
+
+            Rectangle body = snapshot.Hitbox;
+            foreach (NPC npc in Main.ActiveNPCs)
+            {
+                if (!npc.friendly && npc.damage > 0 && npc.Hitbox.Intersects(body)) return true;
+            }
+
+            foreach (Projectile p in Main.ActiveProjectiles)
+            {
+                if (p.hostile && p.damage > 0 && p.Colliding(p.Hitbox, body)) return true;
+            }
+
+            return false;
+        }
+
+        private void Shatter()
+        {
+            SoundEngine.PlaySound(SoundID.Shatter, snapshot.Center);
+            for (int i = 0; i < 20; i++)
+            {
+                Dust.NewDust(snapshot.position, snapshot.width, snapshot.height, DustID.Glass);
+            }
+
+            Projectile.Kill();
         }
 
         private void RecordShot()
