@@ -179,9 +179,9 @@ namespace OvermorrowMod.Core.Items.Accessories
             );
         }
 
-        public void AddRespiteEffect(Func<Player, bool> condition, Action<Player> effect)
+        public void AddPreparedEffect(Func<Player, bool> condition, Action<Player> effect)
         {
-            AddEffect<RespiteKeyword>(
+            AddEffect<PreparedKeyword>(
                 (player, args) => condition(player),
                 (player, args) => effect(player)
             );

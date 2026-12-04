@@ -24,12 +24,12 @@ namespace OvermorrowMod.Core.Globals
         /// <summary>
         /// Increases over time. Resets when the player has hit or been hit.
         /// </summary>
-        public int RespiteCounter { get; private set; }
+        public int PreparedCounter { get; private set; }
 
         /// <summary>
-        /// Amount of time needed to pass to trigger Respite.
+        /// Amount of time needed to pass to trigger Prepared.
         /// </summary>
-        public int RespiteThreshold = ModUtils.SecondsToTicks(5);
+        public int PreparedThreshold = ModUtils.SecondsToTicks(5);
 
         public override void ResetEffects()
         {
@@ -69,7 +69,7 @@ namespace OvermorrowMod.Core.Globals
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
             AccessoryKeywords.TriggerStrike(Player, target, hit, damageDone);
-            RespiteCounter = 0;
+            PreparedCounter = 0;
 
             if (target.life <= 0)
             {
@@ -80,7 +80,7 @@ namespace OvermorrowMod.Core.Globals
         public override void OnHitNPCWithProj(Projectile proj, NPC target, NPC.HitInfo hit, int damageDone)
         {
             AccessoryKeywords.TriggerStrike(Player, target, hit, damageDone);
-            RespiteCounter = 0;
+            PreparedCounter = 0;
 
             
         }
@@ -89,19 +89,19 @@ namespace OvermorrowMod.Core.Globals
         {
             AccessoryKeywords.TriggerStrike(Player, target, hit, damageDone);
 
-            RespiteCounter = 0;
+            PreparedCounter = 0;
         }
 
         public override void OnHitByProjectile(Projectile proj, Player.HurtInfo hurtInfo)
         {
             AccessoryKeywords.TriggerRetaliate(Player, null, hurtInfo);
-            RespiteCounter = 0;
+            PreparedCounter = 0;
         }
 
         public override void OnHitByNPC(NPC npc, Player.HurtInfo hurtInfo)
         {
             AccessoryKeywords.TriggerRetaliate(Player, npc, hurtInfo);
-            RespiteCounter = 0;
+            PreparedCounter = 0;
         }
 
         public override void PostUpdate()
@@ -116,11 +116,11 @@ namespace OvermorrowMod.Core.Globals
                 PendingTeleportFrames--;
             }
 
-            if (RespiteCounter < RespiteThreshold)
-                RespiteCounter++;
+            if (PreparedCounter < PreparedThreshold)
+                PreparedCounter++;
             else
             {
-                AccessoryKeywords.TriggerRespite(Player);
+                AccessoryKeywords.TriggerPrepared(Player);
             }
 
             if ((float)Player.statLife / Player.statLifeMax2 >= 0.8f)

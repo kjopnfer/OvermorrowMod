@@ -53,7 +53,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
         protected override void SetAccessoryEffects(AccessoryDefinition definition)
         {
-            definition.AddRespiteEffect(
+            definition.AddPreparedEffect(
                 condition: (player) => true,
                 effect: (player) =>
                 {

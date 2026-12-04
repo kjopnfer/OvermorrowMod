@@ -573,9 +573,9 @@ Keywords: {
 		Description: Activates while this item is in your hotbar
 	}
 
-	Respite: {
-		DisplayName: Respite
-		Description: Triggers after 5 seconds without dealing or taking damage
+	Prepared: {
+		DisplayName: Prepared
+		Description: Activates after 5 seconds without dealing or taking damage, until you deal or take damage
 	}
 
 	Retaliate: {
@@ -882,10 +882,10 @@ Items: {
 		DisplayName: Simple Scabbard
 		Tooltip:
 			'''
-			{Keyword:Respite}:
+			{Keyword:Prepared}:
 			- Gain <Buff:Sharpened Intent>
 			- If you did not have <Buff:Sharpened Intent> before, restore 20 health
-			- This buff does not expire while {Keyword:Respite} is active
+			- This buff does not expire while {Keyword:Prepared} is active
 			'''
 		Flavor: A novice knows how to swing a blade, a master knows when to.
 	}
