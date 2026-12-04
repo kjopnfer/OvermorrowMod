@@ -21,7 +21,8 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
     /// </summary>
     public class MirageEcho : ModProjectile
     {
-        private const int Delay = 30;
+        private const int Delay = 90;
+        private const int Cooldown = 90;
         private const int FadeTime = 20;
         private const float DamageShare = 0.2f;
         private const float MaxOpacity = 0.85f;
@@ -50,8 +51,12 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         /// </summary>
         private static readonly Func<object, object> ShallowCopy = (Func<object, object>)Delegate.CreateDelegate(typeof(Func<object, object>), typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic));
 
+        public static bool CanSpawn(Player player) => player.ownedProjectileCounts[ModContent.ProjectileType<MirageEcho>()] == 0 && player.GetModPlayer<MirageEchoPlayer>().Cooldown == 0;
+
         public static void Spawn(Player player, Projectile bow, IEntitySource source)
         {
+            SoundEngine.PlaySound(SoundID.NPCHit5, player.Center);
+
             Projectile projectile = Projectile.NewProjectileDirect(source, player.Center, Vector2.Zero, ModContent.ProjectileType<MirageEcho>(), 0, 0f, player.whoAmI);
             if (projectile.ModProjectile is not MirageEcho echo) return;
 
@@ -66,6 +71,8 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         }
 
         public override bool ShouldUpdatePosition() => false;
+
+        public override void OnKill(int timeLeft) => Main.player[Projectile.owner].GetModPlayer<MirageEchoPlayer>().Cooldown = Cooldown;
 
         public override void SetDefaults()
         {
@@ -110,7 +117,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
         private void Shatter()
         {
-            SoundEngine.PlaySound(SoundID.Shatter, snapshot.Center);
+            SoundEngine.PlaySound(SoundID.Item27, snapshot.Center);
             for (int i = 0; i < 20; i++)
             {
                 Dust.NewDust(snapshot.position, snapshot.width, snapshot.height, DustID.Glass);
@@ -170,6 +177,13 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
     public class MirageEchoPlayer : ModPlayer
     {
+        public int Cooldown;
+
+        public override void PostUpdate()
+        {
+            if (Cooldown > 0) Cooldown--;
+        }
+
         public override void DrawEffects(PlayerDrawSet drawInfo, ref float r, ref float g, ref float b, ref float a, ref bool fullBright)
         {
             if (MirageEcho.DrawOpacity > 0f) fullBright = true;
