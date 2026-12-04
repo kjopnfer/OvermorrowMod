@@ -456,8 +456,8 @@ TooltipEntities: {
 		DisplayName: Bear Trap
 
 		Description: {
-			Line0: + Snaps shut on the first ground enemy that steps on it, rooting it in place
-			Line1: - Each root on the same enemy is shorter, and it ignores traps for a few seconds after breaking free
+			Line0: + Roots the first grounded enemy to step on it
+			Line1: - Repeated roots on the same enemy are shorter
 		}
 	}
 
@@ -906,9 +906,7 @@ Items: {
 		DisplayName: Captured Mirage
 		Tooltip:
 			'''
-			{Keyword:Focus}: Leave a mirage of yourself that repeats the whole shot half a second later
-			The mirage copies every projectile from that shot, at 20% damage
-			The mirage shatters if an enemy or enemy projectile touches it first
+			{Keyword:Focus}: Leave a fragile mirage that repeats your shot at 20% damage
 			'''
 	}
 
