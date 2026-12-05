@@ -2,9 +2,11 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Tooltips;
+using OvermorrowMod.Core.Elements;
 using OvermorrowMod.Core.Interfaces;
 using OvermorrowMod.Core.Items;
 using OvermorrowMod.Core.Items.ArmorSets;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -78,6 +80,7 @@ namespace OvermorrowMod.Core.Globals
 
             // Add weapon type
             AddWeaponTypeTooltip(item, tooltips);
+            AddElementTooltips(item, tooltips);
 
             // Add tooltips from interface
             var interfaceTooltips = TooltipSystem.GetTooltipLines(item);
@@ -170,6 +173,18 @@ namespace OvermorrowMod.Core.Globals
 
         private static bool IsCowboyArmor(int itemType) =>
             itemType == ItemID.CowboyHat || itemType == ItemID.CowboyJacket || itemType == ItemID.CowboyPants;
+
+        private void AddElementTooltips(Item item, List<TooltipLine> tooltips)
+        {
+            int index = tooltips.FindIndex(line => line.Name == "Damage");
+            if (index < 0) return;
+
+            ElementPoints points = Main.LocalPlayer.GetModPlayer<ElementPlayer>().PointsFor(item);
+            foreach (ElementType type in Enum.GetValues<ElementType>())
+            {
+                if (points[type] > 0f) tooltips.Insert(++index, new TooltipLine(Mod, "ElementDamage", Language.GetTextValue(LocalizationPath.UI + "ElementDamage", (int)points[type], type)));
+            }
+        }
 
         private void AddWeaponTypeTooltip(Item item, List<TooltipLine> tooltips)
         {
