@@ -33,11 +33,6 @@ namespace OvermorrowMod.Content.Items.Vanilla.Weapons.Ranged
         }
 
 
-        public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
-        {
-            target.AddBuff(BuffID.OnFire, 240);
-        }
-
         public override void OnHitPlayer(Player target, Player.HurtInfo info)
         {
             target.AddBuff(BuffID.OnFire, 240);

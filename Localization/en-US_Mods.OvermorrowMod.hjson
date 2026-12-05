@@ -733,7 +733,7 @@ Items: {
 		DisplayName: Phoenix Blaster
 		Tooltip:
 			'''
-			{Keyword:Reload}: Release a burst of flame, inflicting <Debuff:Phoenix Mark>
+			{Keyword:Reload}: Release a burst of flame that adds 40 {Keyword:Burn} and inflicts <Debuff:Phoenix Mark>
 			{Keyword:Misfire}: Damage yourself, inflicting <Debuff:On Fire!>
 			'''
 	}

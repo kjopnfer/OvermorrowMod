@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Terraria;
 using Terraria.DataStructures;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Core.Elements
@@ -14,11 +15,17 @@ namespace OvermorrowMod.Core.Elements
     {
         public override bool InstancePerEntity => true;
 
+        private static readonly Dictionary<int, ElementHit> VanillaPoints = new()
+        {
+            [ItemID.PhoenixBlaster] = new ElementHit(ElementType.Burn, 10f),
+        };
+
         public ElementPoints Points { get; private set; } = new();
 
         public override void SetDefaults(Item item)
         {
             if (item.ModItem is IElementalItem elemental) elemental.SetElementPoints(Points);
+            else if (VanillaPoints.TryGetValue(item.type, out ElementHit vanilla)) Points[vanilla.Type] = vanilla.Points;
         }
 
         public override GlobalItem Clone(Item from, Item to)
