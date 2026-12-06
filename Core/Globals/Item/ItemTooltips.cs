@@ -176,13 +176,13 @@ namespace OvermorrowMod.Core.Globals
 
         private void AddElementTooltips(Item item, List<TooltipLine> tooltips)
         {
-            int index = tooltips.FindIndex(line => line.Name == "Damage");
-            if (index < 0) return;
+            TooltipLine damage = tooltips.Find(line => line.Name == "Damage");
+            if (damage == null) return;
 
             ElementPoints points = Main.LocalPlayer.GetModPlayer<ElementPlayer>().PointsFor(item);
             foreach (ElementType type in Enum.GetValues<ElementType>())
             {
-                if (points[type] > 0f) tooltips.Insert(++index, new TooltipLine(Mod, "ElementDamage", Language.GetTextValue(LocalizationPath.UI + "ElementDamage", (int)points[type], type)));
+                if (points[type] > 0f) damage.Text += " / " + Language.GetTextValue(LocalizationPath.UI + "ElementDamage", (int)points[type], type);
             }
         }
 
