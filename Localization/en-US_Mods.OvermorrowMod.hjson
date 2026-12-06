@@ -541,6 +541,11 @@ Keywords: {
 		Description: Fills a meter. Deals 10% of it as damage each second, using it up
 	}
 
+	Necrotic: {
+		DisplayName: Necrotic
+		Description: Fills a large meter. Bursts for 10% of max life when full. Weaker on bosses
+	}
+
 	Collectible: {
 		DisplayName: Collectible
 		Description: A consumable that grants an effect for the current run.

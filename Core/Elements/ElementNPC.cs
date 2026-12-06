@@ -15,6 +15,7 @@ namespace OvermorrowMod.Core.Elements
         public float Points;
         public int TicksSinceHit;
         public int Timer;
+        public int Owner;
 
         public ElementDefinition Definition => ElementDefinition.Of(Type);
     }
@@ -59,7 +60,11 @@ namespace OvermorrowMod.Core.Elements
         /// <summary>
         /// Fills the meter for <paramref name="type"/>. A target already carrying <see cref="MaxElements"/> other elements ignores it.
         /// </summary>
-        public void AddPoints(NPC npc, ElementType type, float points)
+        /// <param name="npc">The target.</param>
+        /// <param name="type">The element to fill.</param>
+        /// <param name="points">Points before random variation.</param>
+        /// <param name="owner">The player whose effects act on the meter.</param>
+        public void AddPoints(NPC npc, ElementType type, float points, int owner)
         {
             ElementMeter meter = meters.Find(m => m.Type == type);
             if (meter == null)
@@ -71,6 +76,7 @@ namespace OvermorrowMod.Core.Elements
             }
 
             meter.Points += points * Main.rand.NextFloat(1f - PointVariation, 1f + PointVariation);
+            meter.Owner = owner;
             meter.TicksSinceHit = 0;
 
             if (Threshold(npc, type) is float threshold && meter.Points >= threshold)

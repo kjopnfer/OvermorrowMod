@@ -9,7 +9,7 @@ namespace OvermorrowMod.Core.Elements
 
         public override string Command => "element";
 
-        public override string Usage => "/element <burn|poison> [points] or /element clear";
+        public override string Usage => "/element <burn|poison|necrotic> [points] or /element clear";
 
         public override string Description => "Sets element points on the held item, 20 by default";
 

@@ -43,11 +43,20 @@ namespace OvermorrowMod.Core.Elements
         private readonly List<Bonus> bonuses = new();
 
         /// <summary>
+        /// Share of each Poison tick above <see cref="PoisonElement.NecroticTickThreshold"/> added to the target as Necrotic.
+        /// </summary>
+        public float PoisonToNecrotic;
+
+        /// <summary>
         /// Adds element points to every weapon of <paramref name="damageClass"/> until the end of the tick, or to every weapon when it is null.
         /// </summary>
         public void AddBonus(ElementType type, float points, DamageClass damageClass = null) => bonuses.Add(new Bonus(type, points, damageClass));
 
-        public override void ResetEffects() => bonuses.Clear();
+        public override void ResetEffects()
+        {
+            bonuses.Clear();
+            PoisonToNecrotic = 0f;
+        }
 
         public ElementPoints PointsFor(Item item)
         {
@@ -66,7 +75,7 @@ namespace OvermorrowMod.Core.Elements
 
         private void Apply(NPC target, ElementHit? hit)
         {
-            if (hit is ElementHit element) target.GetGlobalNPC<ElementNPC>().AddPoints(target, element.Type, element.Points);
+            if (hit is ElementHit element) target.GetGlobalNPC<ElementNPC>().AddPoints(target, element.Type, element.Points, Player.whoAmI);
         }
     }
 

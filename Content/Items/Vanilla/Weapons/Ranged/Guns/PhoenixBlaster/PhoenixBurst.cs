@@ -72,7 +72,7 @@ namespace OvermorrowMod.Content.Items.Vanilla.Weapons.Ranged
 
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
-            target.GetGlobalNPC<ElementNPC>().AddPoints(target, ElementType.Burn, BurnPoints);
+            target.GetGlobalNPC<ElementNPC>().AddPoints(target, ElementType.Burn, BurnPoints, Projectile.owner);
 
             if (!target.HasBuff<PhoenixMarkBuff>())
             {
