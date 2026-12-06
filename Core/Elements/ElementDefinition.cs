@@ -59,7 +59,9 @@ namespace OvermorrowMod.Core.Elements
 
     public class BurnElement : ElementDefinition
     {
-        private const int BurstDamage = 50;
+        private const int BurstDamage = 30;
+        private const int IgniteTime = 240;
+        private const int IgniteDamagePerSecond = 12;
 
         public override Color Color => new(255, 140, 40);
 
@@ -72,6 +74,7 @@ namespace OvermorrowMod.Core.Elements
         public override void Burst(NPC npc, ElementMeter meter)
         {
             Strike(npc, BurstDamage);
+            npc.GetGlobalNPC<BurningNPC>().Ignite(IgniteTime, IgniteDamagePerSecond);
             SoundEngine.PlaySound(SoundID.Item20, npc.Center);
             BurstDust(npc, DustID.Torch);
         }

@@ -10,6 +10,7 @@ UI: {
 	PlaceTrapHint: Press {0} to place a trap
 	UnboundKey: "[unbound]"
 	ElementDamage: "{0} {{Keyword:{1}}}"
+
 	ElementPopup: {
 		Burn: ON FIRE!
 		Poison: POISONED!
@@ -538,7 +539,7 @@ LoadingTips: {
 Keywords: {
 	Burn: {
 		DisplayName: Burn
-		Description: Fills a meter. Bursts for damage when full. Drains over time
+		Description: Fills a meter. When full, deals damage and sets the target on fire. Drains over time
 	}
 
 	Poison: {
