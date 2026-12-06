@@ -16,23 +16,15 @@ namespace OvermorrowMod.Core.Items.Daggers
         {
             DaggerStats modifiedStats = baseStats.Clone();
 
-            try
+            var daggerPlayer = player.GetModPlayer<DaggerPlayer>();
+            if (daggerPlayer?.ActiveModifiers != null && daggerPlayer.ActiveModifiers.Count > 0)
             {
-                var daggerPlayer = player.GetModPlayer<DaggerPlayer>();
-                if (daggerPlayer?.ActiveModifiers != null && daggerPlayer.ActiveModifiers.Count > 0)
+                for (int i = 0; i < daggerPlayer.ActiveModifiers.Count; i++)
                 {
-                    for (int i = 0; i < daggerPlayer.ActiveModifiers.Count; i++)
-                    {
-                        var modifier = daggerPlayer.ActiveModifiers[i];
-                        modifier?.ModifyDaggerStats(modifiedStats, player);
-                    }
+                    var modifier = daggerPlayer.ActiveModifiers[i];
+                    modifier?.ModifyDaggerStats(modifiedStats, player);
                 }
             }
-            catch (System.Exception ex)
-            {
-                // I don't really know wtf happens here but when compiling the mod this crashes
-            }
-
 
             return modifiedStats;
         }

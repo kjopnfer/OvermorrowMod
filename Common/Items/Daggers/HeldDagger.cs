@@ -52,11 +52,10 @@ namespace OvermorrowMod.Common.Items.Daggers
 
         public override void SetDefaults()
         {
-            totalTime = TotalTime;
             Projectile.width = 1;
             Projectile.height = 1;
             Projectile.friendly = true;
-            Projectile.timeLeft = totalTime;
+            Projectile.timeLeft = BaseTotalTime;
             Projectile.tileCollide = false;
             Projectile.ignoreWater = true;
             Projectile.penetrate = -1;
@@ -66,6 +65,9 @@ namespace OvermorrowMod.Common.Items.Daggers
 
         public override void OnSpawn(IEntitySource source)
         {
+            totalTime = TotalTime;
+            Projectile.timeLeft = totalTime;
+
             comboCount = ((ModDaggerBase)player.HeldItem.ModItem).ComboCount;
             if (OffhandFlag == 1)
             {
