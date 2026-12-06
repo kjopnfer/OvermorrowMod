@@ -103,8 +103,6 @@ namespace OvermorrowMod.Core.Elements
     /// </summary>
     public class PoisonElement : ElementDefinition
     {
-        public const int NecroticTickThreshold = 5;
-
         private const int TickInterval = 60;
         private const float TickShare = 0.1f;
 
@@ -132,11 +130,6 @@ namespace OvermorrowMod.Core.Elements
             int damage = Math.Max((int)MathF.Round(meter.Points * TickShare, MidpointRounding.AwayFromZero), 1);
             meter.Points -= damage;
             Strike(npc, damage, ElementType.Poison, dot: true);
-
-            Player owner = Main.player[meter.Owner];
-            float necroticShare = owner.active ? owner.GetModPlayer<ElementPlayer>().PoisonToNecrotic : 0f;
-            if (necroticShare > 0f && damage > NecroticTickThreshold && npc.active)
-                npc.GetGlobalNPC<ElementNPC>().AddPoints(npc, ElementType.Necrotic, damage * necroticShare, meter.Owner);
         }
     }
 

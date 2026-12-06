@@ -940,7 +940,7 @@ Items: {
 		Tooltip:
 			'''
 			Melee and ranged weapons gain {Increase:3} {Keyword:Poison}
-			When {Keyword:Poison} deals over 5 damage, it also builds {Keyword:Necrotic} equal to half of it
+			{Keyword:Poison} lowers enemy defense by {Increase:5%} every 3 seconds, up to {Increase:25%}
 			'''
 	}
 

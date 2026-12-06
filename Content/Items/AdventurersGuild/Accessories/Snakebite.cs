@@ -4,6 +4,7 @@ using OvermorrowMod.Core.Elements;
 using OvermorrowMod.Core.Items.Accessories;
 using OvermorrowMod.Core.Loot;
 using System;
+using System.Linq;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -13,7 +14,9 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
     public class Snakebite : OvermorrowAccessory
     {
         public const float PoisonPoints = 3f;
-        public const float NecroticShare = 0.5f;
+        public const float DefenseReductionStep = 0.05f;
+        public const int DefenseReductionInterval = 180;
+        public const float MaxDefenseReduction = 0.25f;
 
         public override string Texture => AssetDirectory.GuildItems + Name;
 
@@ -31,7 +34,18 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
             ElementPlayer elements = player.GetModPlayer<ElementPlayer>();
             elements.AddBonus(ElementType.Poison, PoisonPoints, DamageClass.Melee);
             elements.AddBonus(ElementType.Poison, PoisonPoints, DamageClass.Ranged);
-            elements.PoisonToNecrotic = Math.Max(elements.PoisonToNecrotic, NecroticShare);
+        }
+    }
+
+    public class SnakebiteNPC : GlobalNPC
+    {
+        public override void ModifyIncomingHit(NPC npc, ref NPC.HitModifiers modifiers)
+        {
+            ElementMeter poison = npc.GetGlobalNPC<ElementNPC>().Meters.FirstOrDefault(meter => meter.Type == ElementType.Poison && meter.Triggered);
+            if (poison == null || OvermorrowAccessory.GetInstance<Snakebite>(Main.player[poison.Owner]) == null) return;
+
+            float reduction = Math.Min(Snakebite.DefenseReductionStep * (1 + poison.Timer / Snakebite.DefenseReductionInterval), Snakebite.MaxDefenseReduction);
+            modifiers.Defense *= 1f - reduction;
         }
     }
 }

@@ -46,21 +46,12 @@ namespace OvermorrowMod.Core.Elements
         private readonly List<Bonus> bonuses = new();
 
         /// <summary>
-        /// Share of each Poison tick above <see cref="PoisonElement.NecroticTickThreshold"/> added to the target as Necrotic.
-        /// </summary>
-        public float PoisonToNecrotic;
-
-        /// <summary>
         /// Adds element points to every weapon of <paramref name="damageClass"/> until the end of the tick, or to every weapon when it is null.
         /// Bonuses are offered to a weapon in the order they are added, which follows accessory slot order.
         /// </summary>
         public void AddBonus(ElementType type, float points, DamageClass damageClass = null) => bonuses.Add(new Bonus(type, points, damageClass));
 
-        public override void ResetEffects()
-        {
-            bonuses.Clear();
-            PoisonToNecrotic = 0f;
-        }
+        public override void ResetEffects() => bonuses.Clear();
 
         /// <summary>
         /// The elements every hit with <paramref name="item"/> applies: its own elements first, then bonuses in order, up to <see cref="MaxWeaponElements"/>.
