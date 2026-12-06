@@ -79,6 +79,8 @@ namespace OvermorrowMod.Core.Elements
         private const int IgniteTime = 240;
         private const int IgniteDamagePerSecond = 12;
 
+        public const int TotalDamage = BurstDamage + IgniteDamagePerSecond * IgniteTime / 60;
+
         public override Color Color => new(255, 140, 40);
 
         public override ElementPalette Palette => new(new Color(232, 72, 28), new Color(255, 177, 59), new Color(58, 16, 4), new Color(255, 222, 90));

@@ -33,14 +33,19 @@ namespace OvermorrowMod.Core.Elements
 
         public bool Active => timeLeft > 0;
 
-        public static void TryReact(NPC npc)
+        /// <summary>
+        /// Reacts when <paramref name="trigger"/> is a Burn burst on a Poisoned target, or a Poison trigger on a burning target. The reaction replaces that trigger's own burst, so a Burn burst adds the damage it would have dealt.
+        /// </summary>
+        /// <returns>True when the reaction happened and the trigger's own burst must be skipped.</returns>
+        public static bool TryReact(NPC npc, ElementType trigger)
         {
             ElementNPC elements = npc.GetGlobalNPC<ElementNPC>();
             BurningNPC burning = npc.GetGlobalNPC<BurningNPC>();
             ElementMeter poison = elements.Meters.FirstOrDefault(meter => meter.Type == ElementType.Poison && meter.Triggered);
-            if (poison == null || !burning.Burning) return;
+            if (poison == null || (trigger != ElementType.Burn && !burning.Burning)) return false;
 
-            float damage = (poison.Points + burning.Extinguish()) * ReactionBonus;
+            float burnDamage = burning.Extinguish() + (trigger == ElementType.Burn ? BurnElement.TotalDamage : 0);
+            float damage = (poison.Points + burnDamage) * ReactionBonus;
             elements.Remove(ElementType.Poison);
             elements.Remove(ElementType.Burn);
             npc.GetGlobalNPC<CursedInfernoNPC>().Inflict(damage);
@@ -53,6 +58,8 @@ namespace OvermorrowMod.Core.Elements
                 dust.velocity *= 3.5f;
                 dust.noGravity = true;
             }
+
+            return true;
         }
 
         /// <summary>

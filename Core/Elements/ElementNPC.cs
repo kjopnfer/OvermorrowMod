@@ -89,9 +89,10 @@ namespace OvermorrowMod.Core.Elements
                 meter.Timer = 0;
             }
 
+            if (CursedInfernoNPC.TryReact(npc, type)) return;
+
             ElementPopups.Spawn(npc, type);
             meter.Definition.Burst(npc, meter);
-            CursedInfernoNPC.TryReact(npc);
         }
 
         public void Remove(ElementType type) => meters.RemoveAll(m => m.Type == type);
