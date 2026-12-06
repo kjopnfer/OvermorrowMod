@@ -1,5 +1,4 @@
 using Microsoft.Xna.Framework;
-using System;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -7,29 +6,23 @@ using Terraria.ModLoader;
 namespace OvermorrowMod.Core.Elements
 {
     /// <summary>
-    /// Damage over time from a Burn burst. Runs through life regen so it ignores buff immunities.
+    /// Damage over time from a Burn burst, dealt as direct strikes so buff immunities don't block it.
     /// </summary>
     public class BurningNPC : GlobalNPC
     {
+        private const int TickInterval = 20;
+
         public override bool InstancePerEntity => true;
 
         private int burnTime;
-        private int damagePerSecond;
+        private int damagePerTick;
 
         public bool Burning => burnTime > 0;
 
         public void Ignite(int ticks, int damagePerSecond)
         {
             burnTime = ticks;
-            this.damagePerSecond = damagePerSecond;
-        }
-
-        public override void UpdateLifeRegen(NPC npc, ref int damage)
-        {
-            if (!Burning) return;
-
-            npc.lifeRegen = Math.Min(npc.lifeRegen, 0) - damagePerSecond * 2;
-            damage = Math.Max(damage, damagePerSecond / 3);
+            damagePerTick = damagePerSecond * TickInterval / 60;
         }
 
         public override void PostAI(NPC npc)
@@ -38,6 +31,7 @@ namespace OvermorrowMod.Core.Elements
 
             burnTime--;
             Lighting.AddLight(npc.Center, 0.8f, 0.4f, 0.1f);
+            if (burnTime % TickInterval == 0) ElementDefinition.Strike(npc, damagePerTick, ElementType.Burn, dot: true);
             if (!Main.rand.NextBool(3)) return;
 
             Dust dust = Dust.NewDustDirect(npc.position - new Vector2(2f), npc.width + 4, npc.height + 4, DustID.Torch, npc.velocity.X * 0.4f, npc.velocity.Y * 0.4f, 100, default, 3f);

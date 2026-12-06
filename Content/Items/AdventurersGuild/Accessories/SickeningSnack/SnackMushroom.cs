@@ -58,7 +58,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
             int damage = Math.Max((int)MathF.Round(poison.Points * SickeningSnack.BurstShare, MidpointRounding.AwayFromZero), 1);
             poison.Points -= damage;
-            ElementDefinition.Strike(Host, damage);
+            ElementDefinition.Strike(Host, damage, ElementType.Poison);
             SoundEngine.PlaySound(SoundID.NPCDeath1, Projectile.Center);
         }
     }

@@ -7,7 +7,11 @@ using Terraria.ID;
 
 namespace OvermorrowMod.Core.Elements
 {
-    public readonly record struct ElementPalette(Color FillLeft, Color FillRight, Color Outline);
+    /// <summary>
+    /// Colors shared by an element's popups, meters and damage numbers.
+    /// </summary>
+    /// <param name="DamageText">Damage number color. Must stay distinct from vanilla's orange hit numbers.</param>
+    public readonly record struct ElementPalette(Color FillLeft, Color FillRight, Color Outline, Color DamageText);
 
     public abstract class ElementDefinition
     {
@@ -39,7 +43,12 @@ namespace OvermorrowMod.Core.Elements
 
         public virtual void Burst(NPC npc, ElementMeter meter) { }
 
-        public static void Strike(NPC npc, int damage) => npc.StrikeNPC(new NPC.HitInfo { Damage = Math.Max(damage, 1), HitDirection = 0 });
+        public static void Strike(NPC npc, int damage, ElementType type, bool dot = false)
+        {
+            damage = Math.Max(damage, 1);
+            npc.StrikeNPC(new NPC.HitInfo { Damage = damage, HitDirection = 0, HideCombatText = true });
+            CombatText.NewText(npc.Hitbox, Of(type).Palette.DamageText, damage, dot: dot);
+        }
 
         protected static void DrainWhenIdle(ElementMeter meter)
         {
@@ -65,7 +74,7 @@ namespace OvermorrowMod.Core.Elements
 
         public override Color Color => new(255, 140, 40);
 
-        public override ElementPalette Palette => new(new Color(232, 72, 28), new Color(255, 177, 59), new Color(58, 16, 4));
+        public override ElementPalette Palette => new(new Color(232, 72, 28), new Color(255, 177, 59), new Color(58, 16, 4), new Color(255, 222, 90));
 
         public override float? BaseThreshold => 100f;
 
@@ -73,7 +82,7 @@ namespace OvermorrowMod.Core.Elements
 
         public override void Burst(NPC npc, ElementMeter meter)
         {
-            Strike(npc, BurstDamage);
+            Strike(npc, BurstDamage, ElementType.Burn);
             npc.GetGlobalNPC<BurningNPC>().Ignite(IgniteTime, IgniteDamagePerSecond);
             SoundEngine.PlaySound(SoundID.Item20, npc.Center);
             BurstDust(npc, DustID.Torch);
@@ -92,7 +101,7 @@ namespace OvermorrowMod.Core.Elements
 
         public override Color Color => new(120, 220, 60);
 
-        public override ElementPalette Palette => new(new Color(62, 155, 47), new Color(181, 224, 74), new Color(16, 42, 12));
+        public override ElementPalette Palette => new(new Color(62, 155, 47), new Color(181, 224, 74), new Color(16, 42, 12), new Color(165, 235, 80));
 
         public override void Update(NPC npc, ElementMeter meter)
         {
@@ -101,7 +110,7 @@ namespace OvermorrowMod.Core.Elements
 
             int damage = Math.Max((int)MathF.Round(meter.Points * TickShare, MidpointRounding.AwayFromZero), 1);
             meter.Points -= damage;
-            Strike(npc, damage);
+            Strike(npc, damage, ElementType.Poison, dot: true);
 
             Player owner = Main.player[meter.Owner];
             float necroticShare = owner.active ? owner.GetModPlayer<ElementPlayer>().PoisonToNecrotic : 0f;
@@ -120,7 +129,7 @@ namespace OvermorrowMod.Core.Elements
 
         public override Color Color => new(170, 110, 255);
 
-        public override ElementPalette Palette => new(new Color(107, 63, 191), new Color(197, 139, 255), new Color(30, 15, 58));
+        public override ElementPalette Palette => new(new Color(107, 63, 191), new Color(197, 139, 255), new Color(30, 15, 58), new Color(205, 160, 255));
 
         public override float? BaseThreshold => 200f;
 
@@ -129,7 +138,7 @@ namespace OvermorrowMod.Core.Elements
         public override void Burst(NPC npc, ElementMeter meter)
         {
             float share = RunRecordPlayer.TierOf(npc) is KillTier.Miniboss or KillTier.Boss ? BossBurstLifeShare : BurstLifeShare;
-            Strike(npc, (int)(npc.lifeMax * share));
+            Strike(npc, (int)(npc.lifeMax * share), ElementType.Necrotic);
             SoundEngine.PlaySound(SoundID.NPCDeath6, npc.Center);
             BurstDust(npc, DustID.Shadowflame);
         }
