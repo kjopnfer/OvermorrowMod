@@ -928,6 +928,15 @@ Items: {
 		Tooltip: "{Keyword:Prepared}: Gain a <Projectile:Bear Trap> every 2 seconds, up to 3"
 	}
 
+	Snakebite: {
+		DisplayName: Snakebite
+		Tooltip:
+			'''
+			Melee and ranged weapons gain {Increase:3} {Keyword:Poison}
+			When {Keyword:Poison} deals over 5 damage, it also builds {Keyword:Necrotic} equal to half of it
+			'''
+	}
+
 	AdventurerHat: {
 		DisplayName: Adventurer's Hat
 		Tooltip:
