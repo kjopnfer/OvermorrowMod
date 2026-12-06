@@ -91,7 +91,10 @@ namespace OvermorrowMod.Core.Elements
 
             ElementPopups.Spawn(npc, type);
             meter.Definition.Burst(npc, meter);
+            CursedInfernoNPC.TryReact(npc);
         }
+
+        public void Remove(ElementType type) => meters.RemoveAll(m => m.Type == type);
 
         public override void PostAI(NPC npc)
         {

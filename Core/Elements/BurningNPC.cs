@@ -25,6 +25,17 @@ namespace OvermorrowMod.Core.Elements
             damagePerTick = damagePerSecond * TickInterval / 60;
         }
 
+        /// <summary>
+        /// Ends the burn.
+        /// </summary>
+        /// <returns>The damage the burn had left to deal.</returns>
+        public int Extinguish()
+        {
+            int remaining = burnTime / TickInterval * damagePerTick;
+            burnTime = 0;
+            return remaining;
+        }
+
         public override void PostAI(NPC npc)
         {
             if (!Burning) return;

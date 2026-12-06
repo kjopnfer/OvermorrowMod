@@ -15,6 +15,7 @@ UI: {
 		Burn: ON FIRE!
 		Poison: POISONED!
 		Necrotic: WITHERED!
+		CursedInferno: CURSED INFERNO!
 	}
 
 	RewardSelection: {

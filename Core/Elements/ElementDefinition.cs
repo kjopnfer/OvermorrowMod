@@ -48,11 +48,13 @@ namespace OvermorrowMod.Core.Elements
 
         public virtual void Burst(NPC npc, ElementMeter meter) { }
 
-        public static void Strike(NPC npc, int damage, ElementType type, bool dot = false, bool dramatic = false)
+        public static void Strike(NPC npc, int damage, ElementType type, bool dot = false, bool dramatic = false) => Strike(npc, damage, Of(type).Palette.DamageText, dot, dramatic);
+
+        public static void Strike(NPC npc, int damage, Color color, bool dot = false, bool dramatic = false)
         {
             damage = Math.Max(damage, 1);
             npc.StrikeNPC(new NPC.HitInfo { Damage = damage, HitDirection = 0, HideCombatText = true });
-            CombatText.NewText(npc.Hitbox, Of(type).Palette.DamageText, damage, dramatic, dot);
+            CombatText.NewText(npc.Hitbox, color, damage, dramatic, dot);
         }
 
         protected static void DrainWhenIdle(ElementMeter meter)

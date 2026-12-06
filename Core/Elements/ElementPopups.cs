@@ -63,7 +63,9 @@ namespace OvermorrowMod.Core.Elements
             shader = null;
         }
 
-        public static void Spawn(NPC npc, ElementType type)
+        public static void Spawn(NPC npc, ElementType type) => Spawn(npc, Language.GetTextValue(LocalizationPath.UI + "ElementPopup." + type), ElementDefinition.Of(type).Palette);
+
+        public static void Spawn(NPC npc, string text, ElementPalette palette)
         {
             if (Main.dedServ) return;
 
@@ -75,8 +77,8 @@ namespace OvermorrowMod.Core.Elements
 
             popups.Add(new Popup
             {
-                Text = Language.GetTextValue(LocalizationPath.UI + "ElementPopup." + type),
-                Palette = ElementDefinition.Of(type).Palette,
+                Text = text,
+                Palette = palette,
                 Position = position,
                 Velocity = new Vector2(Main.rand.NextFloat(-0.8f, 0.8f), -3.5f),
                 Tilt = Main.rand.NextFloat(-0.15f, 0.15f),
