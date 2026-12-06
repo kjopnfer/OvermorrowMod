@@ -26,9 +26,9 @@ namespace OvermorrowMod.Core.Elements
         private const float PointVariation = 0.1f;
         private const float MaxThresholdScale = 3f;
 
-        private const int BarWidth = 30;
-        private const int BarHeight = 4;
-        private const int BarGap = 2;
+        private const int BarWidth = 28;
+        private const int BarHeight = 3;
+        private const int BarGap = 4;
         private const int BarOffset = 10;
 
         public override bool InstancePerEntity => true;
@@ -110,8 +110,25 @@ namespace OvermorrowMod.Core.Elements
 
                 int x = (int)(npc.Center.X - screenPos.X) - BarWidth / 2;
                 int y = (int)(npc.position.Y + npc.gfxOffY - screenPos.Y) - BarOffset - i * (BarHeight + BarGap);
-                spriteBatch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(x - 1, y - 1, BarWidth + 2, BarHeight + 2), Color.Black * 0.6f);
-                spriteBatch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(x, y, (int)(BarWidth * fill), BarHeight), meter.Definition.Color);
+                DrawBar(spriteBatch, x, y, fill, meter.Definition.Palette);
+            }
+        }
+
+        /// <summary>
+        /// The fill color at each column is its position along the whole bar, so a fuller meter reaches further into the palette's right color.
+        /// </summary>
+        private static void DrawBar(SpriteBatch spriteBatch, int x, int y, float fill, ElementPalette palette)
+        {
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+            spriteBatch.Draw(pixel, new Rectangle(x - 1, y - 1, BarWidth + 2, BarHeight + 2), palette.Outline);
+            spriteBatch.Draw(pixel, new Rectangle(x, y, BarWidth, BarHeight), Color.Lerp(palette.Outline, palette.FillLeft, 0.25f));
+
+            int width = (int)(BarWidth * fill);
+            for (int column = 0; column < width; column++)
+            {
+                Color color = Color.Lerp(palette.FillLeft, palette.FillRight, column / (float)(BarWidth - 1));
+                spriteBatch.Draw(pixel, new Rectangle(x + column, y, 1, BarHeight), color);
+                spriteBatch.Draw(pixel, new Rectangle(x + column, y, 1, 1), Color.Lerp(color, Color.White, 0.2f));
             }
         }
     }
