@@ -14,7 +14,7 @@ using Terraria.UI;
 namespace OvermorrowMod.Core.Elements
 {
     /// <summary>
-    /// Element status popups drawn above combat text. Each word is rendered once to its own target, then drawn through the ElementText shader for its gradient, outline and shadow.
+    /// Each word is rendered once to a cached target and drawn through the ElementText shader.
     /// </summary>
     public class ElementPopups : ModSystem
     {
@@ -39,10 +39,10 @@ namespace OvermorrowMod.Core.Elements
             public float JellySpeed;
             public float JellyStrength;
             public int Age;
-            public RenderTarget2D Target;
         }
 
         private static readonly List<Popup> popups = new();
+        private static readonly Dictionary<string, RenderTarget2D> targets = new();
         private static Asset<Effect> shader;
 
         public override void Load()
@@ -57,7 +57,8 @@ namespace OvermorrowMod.Core.Elements
         {
             Main.QueueMainThreadAction(() =>
             {
-                foreach (Popup popup in popups) popup.Target?.Dispose();
+                foreach (RenderTarget2D target in targets.Values) target.Dispose();
+                targets.Clear();
                 popups.Clear();
             });
             shader = null;
@@ -102,29 +103,24 @@ namespace OvermorrowMod.Core.Elements
                 popup.Velocity *= 0.9f;
             }
 
-            popups.RemoveAll(popup =>
-            {
-                if (popup.Age < Lifetime) return false;
-
-                popup.Target?.Dispose();
-                return true;
-            });
+            popups.RemoveAll(popup => popup.Age >= Lifetime);
         }
 
         private static void RenderTargets(On_Main.orig_CheckMonoliths orig)
         {
             orig();
-            if (Main.gameMenu || popups.TrueForAll(popup => popup.Target != null)) return;
+            if (Main.gameMenu || popups.TrueForAll(popup => targets.ContainsKey(popup.Text))) return;
 
             GraphicsDevice device = Main.graphics.GraphicsDevice;
             DynamicSpriteFont font = FontAssets.DeathText.Value;
             foreach (Popup popup in popups)
             {
-                if (popup.Target != null) continue;
+                if (targets.ContainsKey(popup.Text)) continue;
 
                 Vector2 size = font.MeasureString(popup.Text);
-                popup.Target = new RenderTarget2D(device, (int)size.X + Padding * 2, (int)size.Y + Padding * 2);
-                device.SetRenderTarget(popup.Target);
+                RenderTarget2D target = new(device, (int)size.X + Padding * 2, (int)size.Y + Padding * 2);
+                targets[popup.Text] = target;
+                device.SetRenderTarget(target);
                 device.Clear(Color.Transparent);
                 Main.spriteBatch.Begin();
                 Main.spriteBatch.DrawString(font, popup.Text, new Vector2(Padding), Color.White);
@@ -147,16 +143,16 @@ namespace OvermorrowMod.Core.Elements
 
             foreach (Popup popup in popups)
             {
-                if (popup.Target == null || popup.Age < 0) continue;
+                if (popup.Age < 0 || !targets.TryGetValue(popup.Text, out RenderTarget2D target)) continue;
 
-                effect.Parameters["uTexelSize"].SetValue(new Vector2(1f / popup.Target.Width, 1f / popup.Target.Height));
+                effect.Parameters["uTexelSize"].SetValue(new Vector2(1f / target.Width, 1f / target.Height));
                 effect.Parameters["uFillLeft"].SetValue(popup.Palette.FillLeft.ToVector3());
                 effect.Parameters["uFillRight"].SetValue(popup.Palette.FillRight.ToVector3());
                 effect.Parameters["uOutline"].SetValue(popup.Palette.Outline.ToVector3());
                 effect.Parameters["uOpacity"].SetValue(Opacity(popup));
                 effect.CurrentTechnique.Passes[0].Apply();
 
-                spriteBatch.Draw(popup.Target, popup.Position - Main.screenPosition, null, Color.White, Rotation(popup), popup.Target.Size() / 2f, Scale(popup), SpriteEffects.None, 0f);
+                spriteBatch.Draw(target, popup.Position - Main.screenPosition, null, Color.White, Rotation(popup), target.Size() / 2f, Scale(popup), SpriteEffects.None, 0f);
             }
 
             spriteBatch.End();
@@ -169,7 +165,7 @@ namespace OvermorrowMod.Core.Elements
         private static float Rotation(Popup popup) => popup.Tilt + MathF.Sin(popup.Age * popup.WobbleSpeed + popup.WobblePhase) * 0.1f * MathF.Exp(-popup.Age / 25f);
 
         /// <summary>
-        /// Two damped springs: one pops the word in oversized and settles it, the other squashes and stretches it like jelly. It also shrinks while fading.
+        /// Overshooting pop-in plus a jelly squash, both settling over time.
         /// </summary>
         private static Vector2 Scale(Popup popup)
         {

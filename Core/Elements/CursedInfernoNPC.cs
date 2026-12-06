@@ -11,8 +11,7 @@ using Terraria.ModLoader;
 namespace OvermorrowMod.Core.Elements
 {
     /// <summary>
-    /// The reaction between Poison and Burn. It consumes the Poison meter, the Burn meter and the ignite, then deals their remaining damage with a bonus over <see cref="Duration"/> ticks.
-    /// It is not an element: it takes no element slot and never reacts. While burning, it spreads a share of its remaining damage to nearby enemies.
+    /// Poison + Burn reaction. Not an element itself, so it never takes a meter slot or reacts again.
     /// </summary>
     public class CursedInfernoNPC : GlobalNPC
     {
@@ -33,16 +32,14 @@ namespace OvermorrowMod.Core.Elements
 
         public bool Active => timeLeft > 0;
 
-        /// <summary>
-        /// Reacts when <paramref name="trigger"/> is a Burn burst on a Poisoned target, or a Poison trigger on a burning target. The reaction replaces that trigger's own burst, so a Burn burst adds the damage it would have dealt.
-        /// </summary>
-        /// <returns>True when the reaction happened and the trigger's own burst must be skipped.</returns>
+        /// <returns>True if it reacted. The trigger's own burst should be skipped then.</returns>
         public static bool TryReact(NPC npc, ElementType trigger)
         {
             ElementNPC elements = npc.GetGlobalNPC<ElementNPC>();
             BurningNPC burning = npc.GetGlobalNPC<BurningNPC>();
-            ElementMeter poison = elements.Meters.FirstOrDefault(meter => meter.Type == ElementType.Poison && meter.Triggered);
-            if (poison == null || (trigger != ElementType.Burn && !burning.Burning)) return false;
+            ElementMeter poison = elements.TriggeredMeter(ElementType.Poison);
+            bool reacts = trigger == ElementType.Burn || (trigger == ElementType.Poison && burning.Burning);
+            if (poison == null || !reacts) return false;
 
             float burnDamage = burning.Extinguish() + (trigger == ElementType.Burn ? BurnElement.TotalDamage : 0);
             float damage = (poison.Points + burnDamage) * ReactionBonus;
@@ -62,9 +59,6 @@ namespace OvermorrowMod.Core.Elements
             return true;
         }
 
-        /// <summary>
-        /// Adds <paramref name="damage"/> to the damage left to deal and restarts the duration.
-        /// </summary>
         public void Inflict(float damage)
         {
             damagePool += damage;

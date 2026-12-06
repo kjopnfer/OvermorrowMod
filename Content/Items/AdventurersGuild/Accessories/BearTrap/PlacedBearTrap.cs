@@ -64,14 +64,11 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
             Snap();
             SoundEngine.PlaySound(SoundID.Item37, Projectile.Center);
 
-            int rootTicks = target.GetGlobalNPC<BearTrapNPC>().Trap();
+            int stunTicks = target.GetGlobalNPC<BearTrapNPC>().Trap();
             if (target.ModNPC is OvermorrowNPC overmorrowNPC)
-                overmorrowNPC.Stun(rootTicks);
+                overmorrowNPC.Stun(stunTicks);
         }
 
-        /// <summary>
-        /// Shuts the trap without catching anything, so it fades away.
-        /// </summary>
         public void Discard()
         {
             Snap();
@@ -102,27 +99,24 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         }
     }
 
-    /// <summary>
-    /// Each trap on the same enemy roots it for half as long as the last, and it ignores traps until a while after breaking free.
-    /// </summary>
     public class BearTrapNPC : GlobalNPC
     {
-        private const int BaseRootTicks = 90;
-        private const int ImmunityAfterRoot = 180;
+        private const int BaseStunTicks = 90;
+        private const int ImmunityAfterStun = 180;
 
         public override bool InstancePerEntity => true;
 
-        private int timesTrapped;
+        private int nextStunTicks = BaseStunTicks;
         private int immuneTicks;
 
         public bool CanBeTrapped => immuneTicks <= 0;
 
         public int Trap()
         {
-            int rootTicks = BaseRootTicks >> timesTrapped;
-            timesTrapped++;
-            immuneTicks = rootTicks + ImmunityAfterRoot;
-            return rootTicks;
+            int stunTicks = nextStunTicks;
+            nextStunTicks /= 2;
+            immuneTicks = stunTicks + ImmunityAfterStun;
+            return stunTicks;
         }
 
         public override void PostAI(NPC npc)

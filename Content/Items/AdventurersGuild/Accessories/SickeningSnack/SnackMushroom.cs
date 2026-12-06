@@ -2,7 +2,6 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Core.Elements;
 using System;
-using System.Linq;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
@@ -12,8 +11,7 @@ using Terraria.ModLoader;
 namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 {
     /// <summary>
-    /// Grows on its host for <see cref="GrowTime"/> ticks, then bursts for a share of the host's Poison and removes that much Poison.
-    /// ai[1] is the angle from the host's center to the point on its hitbox edge where the mushroom is rooted. ai[2] is the angle the mushroom grows toward.
+    /// ai[0] is the host, ai[1] the angle to its root point on the host's edge, ai[2] the direction it grows.
     /// </summary>
     public class SnackMushroom : ModProjectile
     {
@@ -67,12 +65,10 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
                 dust.noGravity = true;
             }
 
-            ElementMeter poison = Host.active ? Host.GetGlobalNPC<ElementNPC>().Meters.FirstOrDefault(meter => meter.Type == ElementType.Poison && meter.Triggered) : null;
+            ElementMeter poison = Host.active ? Host.GetGlobalNPC<ElementNPC>().TriggeredMeter(ElementType.Poison) : null;
             if (poison == null) return;
 
-            int damage = Math.Max((int)MathF.Round(poison.Points * SickeningSnack.BurstShare, MidpointRounding.AwayFromZero), 1);
-            poison.Points -= damage;
-            ElementDefinition.Strike(Host, damage, ElementType.Poison);
+            ElementDefinition.Strike(Host, poison.TakeShare(SickeningSnack.BurstShare), ElementType.Poison);
             SoundEngine.PlaySound(SoundID.NPCDeath1, Projectile.Center);
         }
     }

@@ -43,9 +43,9 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
         /// <summary>
         /// A copy of this palette with <paramref name="walls"/>, <paramref name="objects"/> and
-        /// <paramref name="objectTypes"/> replacing the entries of the same keys.
+        /// <paramref name="objectTypes"/> replacing the entries of the same keys. A null argument keeps that map unchanged.
         /// </summary>
-        public DungeonPalette With(IReadOnlyDictionary<(byte R, byte G, byte B), TexPlaceFunction> walls, IReadOnlyDictionary<(byte R, byte G, byte B), TexPlaceFunction> objects, IReadOnlyDictionary<int, int> objectTypes)
+        public DungeonPalette With(IReadOnlyDictionary<(byte R, byte G, byte B), TexPlaceFunction> walls = null, IReadOnlyDictionary<(byte R, byte G, byte B), TexPlaceFunction> objects = null, IReadOnlyDictionary<int, int> objectTypes = null)
         {
             return new DungeonPalette(Merge(Walls, walls), Tiles, Merge(Objects, objects), Merge(ObjectTypes, objectTypes));
         }
@@ -53,6 +53,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         private static Dictionary<TKey, TValue> Merge<TKey, TValue>(IReadOnlyDictionary<TKey, TValue> source, IReadOnlyDictionary<TKey, TValue> overrides)
         {
             var merged = new Dictionary<TKey, TValue>(source);
+            if (overrides == null) return merged;
+
             foreach (var (color, place) in overrides)
                 merged[color] = place;
             return merged;

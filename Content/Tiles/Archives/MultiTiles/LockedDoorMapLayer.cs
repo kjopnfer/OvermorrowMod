@@ -10,10 +10,6 @@ using Terraria.UI;
 
 namespace OvermorrowMod.Content.Tiles.Archives
 {
-    /// <summary>
-    /// Marks every seen, still-locked <see cref="ArchiveDoor_TE"/> on the maps while the local player holds an <see cref="ArchiveKey"/>,
-    /// and every still-locked one, seen or not, while the local player wears the full Adventurer's set.
-    /// </summary>
     public class LockedDoorMapLayer : ModMapLayer
     {
         public override void Draw(ref MapOverlayDrawContext context, ref string text)

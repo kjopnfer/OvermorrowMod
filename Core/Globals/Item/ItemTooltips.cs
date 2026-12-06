@@ -80,7 +80,8 @@ namespace OvermorrowMod.Core.Globals
 
             // Add weapon type
             AddWeaponTypeTooltip(item, tooltips);
-            AddElementTooltips(item, tooltips);
+
+            AddElementsToDamageLine(item, tooltips);
 
             // Add tooltips from interface
             var interfaceTooltips = TooltipSystem.GetTooltipLines(item);
@@ -154,9 +155,6 @@ namespace OvermorrowMod.Core.Globals
             TooltipEntities.Add(TooltipEntity.CreateSetBonusTooltip(set.Title.Value, set.DisplayName.Value, bonus, [.. set.Pieces]));
         }
 
-        /// <summary>
-        /// A tier header followed by its bonus lines. Inactive tiers are gray, with highlight tags stripped since chat color tags don't nest.
-        /// </summary>
         private static IEnumerable<string> ArmorSetTier(LocalizedText bonus, int pieces, int worn)
         {
             bool active = worn >= pieces;
@@ -164,6 +162,7 @@ namespace OvermorrowMod.Core.Globals
             IEnumerable<string> lines = bonus.Value.Split('\n').Select(line => " + " + line);
             if (active) return lines.Prepend($"[c/F1FA8C:{header}]");
 
+            // Color tags can't nest, so strip the highlight tags before graying the line.
             return lines.Prepend(header).Select(line => $"[c/808080:{Regex.Replace(line, @"{\w+:(.+?)}", "$1")}]");
         }
 
@@ -173,7 +172,7 @@ namespace OvermorrowMod.Core.Globals
         private static bool IsCowboyArmor(int itemType) =>
             itemType == ItemID.CowboyHat || itemType == ItemID.CowboyJacket || itemType == ItemID.CowboyPants;
 
-        private void AddElementTooltips(Item item, List<TooltipLine> tooltips)
+        private static void AddElementsToDamageLine(Item item, List<TooltipLine> tooltips)
         {
             TooltipLine damage = tooltips.Find(line => line.Name == "Damage");
             if (damage == null) return;

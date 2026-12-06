@@ -1,6 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using OvermorrowMod.Core.Runs;
+using OvermorrowMod.Core.NPCs;
 using System;
 using System.Collections.Generic;
 using Terraria;
@@ -19,6 +19,13 @@ namespace OvermorrowMod.Core.Elements
         public bool Triggered;
 
         public ElementDefinition Definition => ElementDefinition.Of(Type);
+
+        public int TakeShare(float share)
+        {
+            int taken = Math.Max((int)MathF.Round(Points * share, MidpointRounding.AwayFromZero), 1);
+            Points -= taken;
+            return taken;
+        }
     }
 
     public class ElementNPC : GlobalNPC
@@ -39,28 +46,17 @@ namespace OvermorrowMod.Core.Elements
 
         public IReadOnlyList<ElementMeter> Meters => meters;
 
-        /// <summary>
-        /// How much each burst grows the target's threshold for that element, as a share of the base threshold.
-        /// </summary>
-        private static float ThresholdGrowth(NPC npc) => RunRecordPlayer.TierOf(npc) switch
+        public ElementMeter TriggeredMeter(ElementType type) => meters.Find(meter => meter.Type == type && meter.Triggered);
+
+        private static float ThresholdGrowth(NPC npc) => EnemyTiers.Of(npc) switch
         {
-            KillTier.Elite => 0.25f,
-            KillTier.Miniboss or KillTier.Boss => 0.5f,
+            EnemyTier.Elite => 0.25f,
+            EnemyTier.Miniboss or EnemyTier.Boss => 0.5f,
             _ => 0.1f,
         };
 
-        /// <summary>
-        /// The points that fill this target's meter for <paramref name="type"/>.
-        /// </summary>
         public float Threshold(NPC npc, ElementType type) => ElementDefinition.Of(type).BaseThreshold * Math.Min(1f + bursts[(int)type] * ThresholdGrowth(npc), MaxThresholdScale);
 
-        /// <summary>
-        /// Fills the meter for <paramref name="type"/>. A target already carrying <see cref="MaxElements"/> other elements ignores it.
-        /// </summary>
-        /// <param name="npc">The target.</param>
-        /// <param name="type">The element to fill.</param>
-        /// <param name="points">Points before random variation.</param>
-        /// <param name="owner">The player whose effects act on the meter.</param>
         public void AddPoints(NPC npc, ElementType type, float points, int owner)
         {
             ElementMeter meter = meters.Find(m => m.Type == type);
@@ -123,7 +119,7 @@ namespace OvermorrowMod.Core.Elements
         }
 
         /// <summary>
-        /// The fill color at each column is its position along the whole bar, so a fuller meter reaches further into the palette's right color.
+        /// The gradient spans the whole bar, not just the filled part.
         /// </summary>
         private static void DrawBar(SpriteBatch spriteBatch, int x, int y, float fill, ElementPalette palette)
         {

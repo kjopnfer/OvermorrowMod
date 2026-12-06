@@ -1,6 +1,6 @@
 using OvermorrowMod.Core.Items.ArmorSets;
 using OvermorrowMod.Core.Loot;
-using OvermorrowMod.Core.Runs;
+using OvermorrowMod.Core.NPCs;
 using OvermorrowMod.Core.WorldGeneration;
 using Terraria;
 using Terraria.ID;
@@ -31,7 +31,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Armor
             Player player = Main.LocalPlayer;
             if (!AdventurerSet.HasTwoPiece(player) || !npc.CanBeChasedBy(ignoreDontTakeDamage: true) || NPCID.Sets.CountsAsCritter[npc.type]) return;
 
-            if (RunRecordPlayer.TierOf(npc) is KillTier.Miniboss or KillTier.Boss)
+            if (EnemyTiers.IsMinibossOrBoss(npc))
                 player.GetModPlayer<RerollPlayer>().Rerolls++;
 
             int[] coins = Utils.CoinsSplit((long)(npc.value * AdventurerSet.BonusGoldMultiplier));

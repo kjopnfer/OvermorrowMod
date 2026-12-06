@@ -10,9 +10,6 @@ using Terraria.UI;
 
 namespace OvermorrowMod.Content.Items.AdventurersGuild.Armor
 {
-    /// <summary>
-    /// Marks every unopened <see cref="BigChest_TE"/> on the maps while the local player wears the full Adventurer's set.
-    /// </summary>
     public class TreasureChestMapLayer : ModMapLayer
     {
         public override void Draw(ref MapOverlayDrawContext context, ref string text)

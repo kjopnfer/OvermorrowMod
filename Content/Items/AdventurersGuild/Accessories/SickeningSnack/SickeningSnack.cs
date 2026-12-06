@@ -4,7 +4,6 @@ using OvermorrowMod.Common.Items;
 using OvermorrowMod.Core.Elements;
 using OvermorrowMod.Core.Items.Accessories;
 using OvermorrowMod.Core.Loot;
-using System.Linq;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -33,13 +32,16 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
     public class SickeningSnackNPC : GlobalNPC
     {
+        private const float RootArcOverhang = 0.3f;
+        private const float GrowAngleJitter = 0.35f;
+
         public override bool InstancePerEntity => true;
 
         private int sproutTimer;
 
         public override void PostAI(NPC npc)
         {
-            ElementMeter poison = npc.GetGlobalNPC<ElementNPC>().Meters.FirstOrDefault(meter => meter.Type == ElementType.Poison && meter.Triggered);
+            ElementMeter poison = npc.GetGlobalNPC<ElementNPC>().TriggeredMeter(ElementType.Poison);
             SickeningSnack snack = poison?.Owner == Main.myPlayer ? OvermorrowAccessory.GetInstance<SickeningSnack>(Main.LocalPlayer) : null;
             if (snack == null)
             {
@@ -50,8 +52,9 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
             if (++sproutTimer < SickeningSnack.SproutInterval) return;
 
             sproutTimer = 0;
-            float angle = Main.rand.NextFloat(-MathHelper.Pi - 0.3f, 0.3f);
-            Projectile.NewProjectile(Main.LocalPlayer.GetSource_Accessory(snack.Item), npc.Center, Vector2.Zero, ModContent.ProjectileType<SnackMushroom>(), 0, 0f, Main.myPlayer, npc.whoAmI, angle, angle + Main.rand.NextFloat(-0.35f, 0.35f));
+            float rootAngle = Main.rand.NextFloat(-MathHelper.Pi - RootArcOverhang, RootArcOverhang);
+            float growAngle = rootAngle + Main.rand.NextFloat(-GrowAngleJitter, GrowAngleJitter);
+            Projectile.NewProjectile(Main.LocalPlayer.GetSource_Accessory(snack.Item), npc.Center, Vector2.Zero, ModContent.ProjectileType<SnackMushroom>(), 0, 0f, Main.myPlayer, npc.whoAmI, rootAngle, growAngle);
         }
     }
 }

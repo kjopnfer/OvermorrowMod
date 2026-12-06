@@ -585,7 +585,7 @@ namespace OvermorrowMod.Core.Items
 
         #region Text Parsing Methods
 
-        public static Color KeywordColor(string keyword) => Enum.TryParse(keyword, out ElementType element) ? ElementDefinition.Of(element).Color : TooltipConfiguration.KeywordColor;
+        public static Color KeywordColor(string keyword) => Enum.TryParse(keyword, out ElementType element) ? ElementDefinition.Of(element).KeywordColor : TooltipConfiguration.KeywordColor;
 
         public static string ParseTooltipText(string text)
         {

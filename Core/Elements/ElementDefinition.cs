@@ -1,16 +1,14 @@
 using Microsoft.Xna.Framework;
-using OvermorrowMod.Core.Runs;
+using OvermorrowMod.Core.NPCs;
 using System;
+using System.Collections.Generic;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 
 namespace OvermorrowMod.Core.Elements
 {
-    /// <summary>
-    /// Colors shared by an element's popups, meters and damage numbers.
-    /// </summary>
-    /// <param name="DamageText">Damage number color. Must stay distinct from vanilla's orange hit numbers.</param>
+    /// <param name="DamageText">Keep distinct from vanilla's orange damage numbers.</param>
     public readonly record struct ElementPalette(Color FillLeft, Color FillRight, Color Outline, Color DamageText);
 
     public abstract class ElementDefinition
@@ -18,21 +16,23 @@ namespace OvermorrowMod.Core.Elements
         private const int DrainDelay = 180;
         private const float DrainPerTick = 10f / 60f;
 
-        private static readonly ElementDefinition[] Definitions = [new BurnElement(), new PoisonElement(), new NecroticElement()];
+        private static readonly Dictionary<ElementType, ElementDefinition> Definitions = new()
+        {
+            [ElementType.Burn] = new BurnElement(),
+            [ElementType.Poison] = new PoisonElement(),
+            [ElementType.Necrotic] = new NecroticElement(),
+        };
 
-        public static ElementDefinition Of(ElementType type) => Definitions[(int)type];
+        public static ElementDefinition Of(ElementType type) => Definitions[type];
 
-        public abstract Color Color { get; }
+        public abstract Color KeywordColor { get; }
 
         public abstract ElementPalette Palette { get; }
 
-        /// <summary>
-        /// Points that fill the meter and trigger <see cref="Burst"/>.
-        /// </summary>
         public abstract float BaseThreshold { get; }
 
         /// <summary>
-        /// False keeps the points after <see cref="Burst"/>. The meter is then triggered until it empties and cannot burst again.
+        /// When false the meter stays full after bursting and drains as a triggered meter.
         /// </summary>
         public virtual bool ClearsOnBurst => true;
 
@@ -42,7 +42,7 @@ namespace OvermorrowMod.Core.Elements
         public virtual float DisplayScale => 100f;
 
         /// <summary>
-        /// Runs every tick while the target carries this element. Points at or below zero remove the meter.
+        /// The meter is removed once its points reach 0.
         /// </summary>
         public virtual void Update(NPC npc, ElementMeter meter) { }
 
@@ -81,7 +81,7 @@ namespace OvermorrowMod.Core.Elements
 
         public const int TotalDamage = BurstDamage + IgniteDamagePerSecond * IgniteTime / 60;
 
-        public override Color Color => new(255, 140, 40);
+        public override Color KeywordColor => new(255, 140, 40);
 
         public override ElementPalette Palette => new(new Color(232, 72, 28), new Color(255, 177, 59), new Color(58, 16, 4), new Color(255, 222, 90));
 
@@ -98,15 +98,12 @@ namespace OvermorrowMod.Core.Elements
         }
     }
 
-    /// <summary>
-    /// Builds and drains like other meters until it triggers. Once triggered, each tick deals a share of the meter as damage and removes that much from the meter, so a fuller meter deals more and drains faster.
-    /// </summary>
     public class PoisonElement : ElementDefinition
     {
         private const int TickInterval = 60;
         private const float TickShare = 0.1f;
 
-        public override Color Color => new(120, 220, 60);
+        public override Color KeywordColor => new(120, 220, 60);
 
         public override ElementPalette Palette => new(new Color(52, 135, 40), new Color(140, 200, 55), new Color(12, 34, 10), new Color(115, 210, 50));
 
@@ -127,21 +124,16 @@ namespace OvermorrowMod.Core.Elements
             if (Main.rand.NextBool(10)) Dust.NewDust(npc.position, npc.width, npc.height, DustID.Poisoned);
             if (meter.Timer % TickInterval != 0) return;
 
-            int damage = Math.Max((int)MathF.Round(meter.Points * TickShare, MidpointRounding.AwayFromZero), 1);
-            meter.Points -= damage;
-            Strike(npc, damage, ElementType.Poison, dot: true);
+            Strike(npc, meter.TakeShare(TickShare), ElementType.Poison, dot: true);
         }
     }
 
-    /// <summary>
-    /// Bursts for a share of the target's max life, smaller on minibosses and bosses.
-    /// </summary>
     public class NecroticElement : ElementDefinition
     {
         private const float BurstLifeShare = 0.1f;
         private const float BossBurstLifeShare = 0.03f;
 
-        public override Color Color => new(170, 110, 255);
+        public override Color KeywordColor => new(170, 110, 255);
 
         public override ElementPalette Palette => new(new Color(107, 63, 191), new Color(197, 139, 255), new Color(30, 15, 58), new Color(205, 160, 255));
 
@@ -151,7 +143,7 @@ namespace OvermorrowMod.Core.Elements
 
         public override void Burst(NPC npc, ElementMeter meter)
         {
-            float share = RunRecordPlayer.TierOf(npc) is KillTier.Miniboss or KillTier.Boss ? BossBurstLifeShare : BurstLifeShare;
+            float share = EnemyTiers.IsMinibossOrBoss(npc) ? BossBurstLifeShare : BurstLifeShare;
             Strike(npc, (int)(npc.lifeMax * share), ElementType.Necrotic, dramatic: true);
             SoundEngine.PlaySound(SoundID.NPCDeath6, npc.Center);
             BurstDust(npc, DustID.Shadowflame);

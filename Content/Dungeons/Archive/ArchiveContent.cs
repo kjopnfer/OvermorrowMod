@@ -34,18 +34,14 @@ namespace OvermorrowMod.Content.Dungeons.Archive
 
         public override DungeonPalette Palette { get; }
 
-        /// <summary>
-        /// Placement points of the chandeliers this dungeon's rooms placed through the palette.
-        /// </summary>
         public List<Point> Chandeliers { get; } = new();
 
         public ArchiveContent()
         {
-            var objects = new Dictionary<(byte R, byte G, byte B), TexPlaceFunction>
+            Palette = new ArchivePalette().With(objects: new Dictionary<(byte R, byte G, byte B), TexPlaceFunction>
             {
                 [ArchivePalette.Chandelier] = TexPlaceAction.CustomPlaceObject(PlaceChandelier),
-            };
-            Palette = new ArchivePalette().With(new Dictionary<(byte R, byte G, byte B), TexPlaceFunction>(), objects, new Dictionary<int, int>());
+            });
         }
 
         private void PlaceChandelier(int x, int y)

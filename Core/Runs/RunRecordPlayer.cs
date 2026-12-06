@@ -25,18 +25,18 @@ namespace OvermorrowMod.Core.Runs
             Array.Clear(ItemsByRarity);
         }
 
-        public static KillTier? TierOf(NPC npc) => npc.ModNPC is ITieredEnemy tiered ? tiered.Tier switch
-        {
-            EnemyTier.Common => KillTier.Enemy,
-            EnemyTier.Elite => KillTier.Elite,
-            EnemyTier.Miniboss => KillTier.Miniboss,
-            EnemyTier.Boss => KillTier.Boss,
-            _ => null,
-        } : npc.boss ? KillTier.Boss : KillTier.Enemy;
-
         public void RecordKill(NPC npc)
         {
-            if (TierOf(npc) is KillTier kill) KillsByTier[(int)kill]++;
+            KillTier? tier = EnemyTiers.Of(npc) switch
+            {
+                EnemyTier.Common => KillTier.Enemy,
+                EnemyTier.Elite => KillTier.Elite,
+                EnemyTier.Miniboss => KillTier.Miniboss,
+                EnemyTier.Boss => KillTier.Boss,
+                _ => null,
+            };
+
+            if (tier is KillTier kill) KillsByTier[(int)kill]++;
         }
 
         public override void PostUpdate()

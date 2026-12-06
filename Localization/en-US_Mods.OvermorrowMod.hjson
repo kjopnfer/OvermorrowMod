@@ -464,8 +464,8 @@ TooltipEntities: {
 		DisplayName: Bear Trap
 
 		Description: {
-			Line0: + Roots the first grounded enemy to step on it
-			Line1: - Repeated roots on the same enemy are shorter
+			Line0: + Stuns any enemy that walks over it for 1.5 seconds
+			Line1: - Repeated triggers on the same enemy are shorter
 		}
 	}
 

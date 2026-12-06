@@ -172,6 +172,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         {
             int paintX = ctx.Origin.X - DungeonGrid.HorizontalPadding;
             int paintY = ctx.Origin.Y - DungeonGrid.VerticalPadding;
+            // Plain chandeliers so combat rooms never get haunted ones.
             var objects = new Dictionary<(byte R, byte G, byte B), TexPlaceFunction>(ctx.Palette.Objects)
             {
                 [ArchivePalette.Chandelier] = TexPlaceAction.PlaceObject(ModContent.TileType<WaxChandelier>()),

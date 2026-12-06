@@ -19,7 +19,7 @@ using Terraria.ModLoader;
 namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 {
     /// <summary>
-    /// An afterimage that retraces the owner's movement from <see cref="Delay"/> ticks behind, then replays every projectile the owner fired on the tick it was spawned.
+    /// Replays the owner's movement and shots from <see cref="Delay"/> ticks ago.
     /// </summary>
     public class MirageEcho : ModProjectile
     {
@@ -37,14 +37,8 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         private const float TrailOpacity = 0.35f;
         private const float TrailMinDistance = 4f;
 
-        /// <summary>
-        /// Zero alpha makes the halo copies blend additively.
-        /// </summary>
         private static readonly Color HaloColor = new(255, 225, 160, 0);
 
-        /// <summary>
-        /// Set only while an echo's player snapshot is being drawn; multiplies every layer's color.
-        /// </summary>
         public static Color? DrawColor { get; private set; }
 
         private readonly record struct Shot(int Type, Vector2 Offset, Vector2 Velocity, int Damage, float KnockBack, float Ai0, float Ai1, float Ai2, bool Arrow, bool PowerShot, ElementHit[] Elements);
@@ -59,7 +53,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         private ref float Counter => ref Projectile.ai[0];
 
         /// <summary>
-        /// Copies every field, so the copy keeps the player's equipment and dyes; reference fields such as the armor array stay shared.
+        /// Shallow copy. Arrays like armor and the ModPlayer instances are shared with the real player.
         /// </summary>
         private static readonly Func<object, object> ShallowCopy = (Func<object, object>)Delegate.CreateDelegate(typeof(Func<object, object>), typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic));
 
@@ -206,7 +200,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         private static Vector2 HaloOffset(int index, float time, float radius) => Vector2.UnitX.RotatedBy(MathHelper.TwoPi * index / HaloCopies + time) * radius;
 
         /// <summary>
-        /// Draws the snapshot in the given pose along with its bow. Expects the sprite batch to be ended, and leaves it ended.
+        /// Expects the sprite batch to be ended and leaves it ended.
         /// </summary>
         private void DrawFigure(MiragePose figure, Vector2 offset, Color color)
         {
@@ -302,7 +296,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
     }
 
     /// <summary>
-    /// Records the local player's pose after projectiles update, so poses include the arm positions held projectiles set.
+    /// Runs after projectiles so held bows have already posed the arms.
     /// </summary>
     public class MiragePoseRecorder : ModSystem
     {

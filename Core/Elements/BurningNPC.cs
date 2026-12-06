@@ -6,7 +6,7 @@ using Terraria.ModLoader;
 namespace OvermorrowMod.Core.Elements
 {
     /// <summary>
-    /// Damage over time from a Burn burst, dealt as direct strikes so buff immunities don't block it.
+    /// Direct strikes, not a debuff, so debuff immunity can't block it.
     /// </summary>
     public class BurningNPC : GlobalNPC
     {
@@ -25,9 +25,6 @@ namespace OvermorrowMod.Core.Elements
             damagePerTick = damagePerSecond * TickInterval / 60;
         }
 
-        /// <summary>
-        /// Ends the burn.
-        /// </summary>
         /// <returns>The damage the burn had left to deal.</returns>
         public int Extinguish()
         {

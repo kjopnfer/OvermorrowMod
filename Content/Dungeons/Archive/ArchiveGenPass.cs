@@ -6,13 +6,10 @@ using OvermorrowMod.Content.Tiles.Archives;
 using OvermorrowMod.Core.WorldGeneration.Procedural.Grid;
 using OvermorrowMod.Core.WorldGeneration.TestSubworld;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using Terraria;
-using Terraria.IO;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
-using Terraria.WorldBuilding;
 
 namespace OvermorrowMod.Content.Dungeons.Archive
 {
@@ -28,12 +25,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
         /// </summary>
         private const double FarShopChance = 0.5;
 
-        /// <summary>
-        /// Chance of the chandelier farthest from spawn being haunted. Closer chandeliers scale down linearly to none at spawn.
-        /// </summary>
         private const float MaxHauntedChance = 0.35f;
-
-        private List<ArchiveContent> _contents = new();
 
         public ArchiveGenPass(string name, double loadWeight, Func<GridRoom> onwardExit, Func<GridRoom> inkwellExit) : base(name, loadWeight, onwardExit, inkwellExit, () => new ArchiveContent())
         {
@@ -42,16 +34,10 @@ namespace OvermorrowMod.Content.Dungeons.Archive
         public override DungeonLayout CreateLayout(Random rand)
         {
             var layout = new DungeonLayout();
-            var spawnContent = new ArchiveContent { Small = true };
-            var westContent = new ArchiveContent { Small = true };
-            var waxheadContent = new ArchiveContent();
-            var inkwellContent = new ArchiveContent();
-            _contents = [spawnContent, westContent, waxheadContent, inkwellContent];
-
-            int spawn = layout.Add(spawnContent);
-            int west = layout.Add(westContent);
-            int waxhead = layout.Add(waxheadContent);
-            int inkwell = layout.Add(inkwellContent);
+            int spawn = layout.Add(new ArchiveContent { Small = true });
+            int west = layout.Add(new ArchiveContent { Small = true });
+            int waxhead = layout.Add(new ArchiveContent());
+            int inkwell = layout.Add(new ArchiveContent());
             layout.Connect(spawn, LayoutDirection.West, west);
             layout.Connect(spawn, LayoutDirection.East, waxhead);
             layout.Connect(spawn, LayoutDirection.SouthWest, inkwell);
@@ -68,15 +54,9 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             return layout;
         }
 
-        protected override void ApplyPass(GenerationProgress progress, GameConfiguration configuration)
+        protected override void PostBuild(DungeonLayout layout, Random rand)
         {
-            base.ApplyPass(progress, configuration);
-            HauntChandeliers();
-        }
-
-        private void HauntChandeliers()
-        {
-            var chandeliers = _contents.SelectMany(c => c.Chandeliers).ToList();
+            var chandeliers = layout.Contents.OfType<ArchiveContent>().SelectMany(content => content.Chandeliers).ToList();
             if (chandeliers.Count == 0) return;
 
             var spawn = new Vector2(Main.spawnTileX, Main.spawnTileY);
@@ -86,7 +66,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             foreach (var point in chandeliers)
             {
                 float chance = MaxHauntedChance * Vector2.Distance(point.ToVector2(), spawn) / farthest;
-                if (Main.rand.NextFloat() >= chance) continue;
+                if (rand.NextDouble() >= chance) continue;
 
                 int left = point.X - data.Origin.X;
                 int top = point.Y - data.Origin.Y;
