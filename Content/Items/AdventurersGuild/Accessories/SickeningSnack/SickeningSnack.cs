@@ -50,7 +50,8 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
             if (++sproutTimer < SickeningSnack.SproutInterval) return;
 
             sproutTimer = 0;
-            Projectile.NewProjectile(Main.LocalPlayer.GetSource_Accessory(snack.Item), npc.Center, Vector2.Zero, ModContent.ProjectileType<SnackMushroom>(), 0, 0f, Main.myPlayer, npc.whoAmI, Main.rand.NextFloat(0.2f, 0.8f), Main.rand.NextFloat(0.1f, 0.6f));
+            float angle = Main.rand.NextFloat(-MathHelper.Pi - 0.3f, 0.3f);
+            Projectile.NewProjectile(Main.LocalPlayer.GetSource_Accessory(snack.Item), npc.Center, Vector2.Zero, ModContent.ProjectileType<SnackMushroom>(), 0, 0f, Main.myPlayer, npc.whoAmI, angle, angle + Main.rand.NextFloat(-0.35f, 0.35f));
         }
     }
 }
