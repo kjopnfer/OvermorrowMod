@@ -34,19 +34,5 @@ namespace OvermorrowMod.Core.Elements
             copy.Add(this);
             return copy;
         }
-
-        /// <summary>
-        /// The element with the most points, which is the only one a hit applies. Null when no element has points.
-        /// </summary>
-        public ElementHit? Strongest()
-        {
-            int best = -1;
-            for (int i = 0; i < Count; i++)
-            {
-                if (points[i] > 0f && (best < 0 || points[i] > points[best])) best = i;
-            }
-
-            return best < 0 ? null : new ElementHit((ElementType)best, points[best]);
-        }
     }
 }

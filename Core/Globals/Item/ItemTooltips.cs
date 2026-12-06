@@ -6,7 +6,6 @@ using OvermorrowMod.Core.Elements;
 using OvermorrowMod.Core.Interfaces;
 using OvermorrowMod.Core.Items;
 using OvermorrowMod.Core.Items.ArmorSets;
-using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -179,11 +178,8 @@ namespace OvermorrowMod.Core.Globals
             TooltipLine damage = tooltips.Find(line => line.Name == "Damage");
             if (damage == null) return;
 
-            ElementPoints points = Main.LocalPlayer.GetModPlayer<ElementPlayer>().PointsFor(item);
-            foreach (ElementType type in Enum.GetValues<ElementType>())
-            {
-                if (points[type] > 0f) damage.Text += " / " + Language.GetTextValue(LocalizationPath.UI + "ElementDamage", (int)points[type], type);
-            }
+            foreach (ElementHit element in Main.LocalPlayer.GetModPlayer<ElementPlayer>().ElementsFor(item))
+                damage.Text += " / " + Language.GetTextValue(LocalizationPath.UI + "ElementDamage", (int)element.Points, element.Type);
         }
 
         private void AddWeaponTypeTooltip(Item item, List<TooltipLine> tooltips)

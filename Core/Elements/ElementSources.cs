@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.DataStructures;
@@ -38,6 +39,8 @@ namespace OvermorrowMod.Core.Elements
 
     public class ElementPlayer : ModPlayer
     {
+        public const int MaxWeaponElements = 2;
+
         private readonly record struct Bonus(ElementType Type, float Points, DamageClass Class);
 
         private readonly List<Bonus> bonuses = new();
@@ -49,6 +52,7 @@ namespace OvermorrowMod.Core.Elements
 
         /// <summary>
         /// Adds element points to every weapon of <paramref name="damageClass"/> until the end of the tick, or to every weapon when it is null.
+        /// Bonuses are offered to a weapon in the order they are added, which follows accessory slot order.
         /// </summary>
         public void AddBonus(ElementType type, float points, DamageClass damageClass = null) => bonuses.Add(new Bonus(type, points, damageClass));
 
@@ -58,43 +62,61 @@ namespace OvermorrowMod.Core.Elements
             PoisonToNecrotic = 0f;
         }
 
-        public ElementPoints PointsFor(Item item)
+        /// <summary>
+        /// The elements every hit with <paramref name="item"/> applies: its own elements first, then bonuses in order, up to <see cref="MaxWeaponElements"/>.
+        /// A bonus for an element the weapon already has stacks onto it.
+        /// </summary>
+        public ElementHit[] ElementsFor(Item item)
         {
-            ElementPoints points = item.GetGlobalItem<ElementItem>().Points.Copy();
-            foreach (Bonus bonus in bonuses)
+            List<ElementHit> elements = new();
+            ElementPoints own = item.GetGlobalItem<ElementItem>().Points;
+            foreach (ElementType type in Enum.GetValues<ElementType>())
             {
-                if (bonus.Class == null || item.CountsAsClass(bonus.Class)) points[bonus.Type] += bonus.Points;
+                if (own[type] > 0f) AddElement(elements, type, own[type]);
             }
 
-            return points;
+            foreach (Bonus bonus in bonuses)
+            {
+                if (bonus.Class == null || item.CountsAsClass(bonus.Class)) AddElement(elements, bonus.Type, bonus.Points);
+            }
+
+            return elements.ToArray();
         }
 
-        public override void OnHitNPCWithItem(Item item, NPC target, NPC.HitInfo hit, int damageDone) => Apply(target, PointsFor(item).Strongest());
-
-        public override void OnHitNPCWithProj(Projectile proj, NPC target, NPC.HitInfo hit, int damageDone) => Apply(target, proj.GetGlobalProjectile<ElementProjectile>().Hit);
-
-        private void Apply(NPC target, ElementHit? hit)
+        private static void AddElement(List<ElementHit> elements, ElementType type, float points)
         {
-            if (hit is ElementHit element) target.GetGlobalNPC<ElementNPC>().AddPoints(target, element.Type, element.Points, Player.whoAmI);
+            int index = elements.FindIndex(element => element.Type == type);
+            if (index >= 0) elements[index] = elements[index] with { Points = elements[index].Points + points };
+            else if (elements.Count < MaxWeaponElements) elements.Add(new ElementHit(type, points));
+        }
+
+        public override void OnHitNPCWithItem(Item item, NPC target, NPC.HitInfo hit, int damageDone) => Apply(target, ElementsFor(item));
+
+        public override void OnHitNPCWithProj(Projectile proj, NPC target, NPC.HitInfo hit, int damageDone) => Apply(target, proj.GetGlobalProjectile<ElementProjectile>().Elements);
+
+        private void Apply(NPC target, ElementHit[] elements)
+        {
+            foreach (ElementHit element in elements)
+                target.GetGlobalNPC<ElementNPC>().AddPoints(target, element.Type, element.Points, Player.whoAmI);
         }
     }
 
     /// <summary>
-    /// Snapshots the element a projectile applies when it spawns, from the item that fired it or the projectile that spawned it.
+    /// Snapshots the elements a projectile applies when it spawns, from the item that fired it or the projectile that spawned it.
     /// </summary>
     public class ElementProjectile : GlobalProjectile
     {
         public override bool InstancePerEntity => true;
 
-        public ElementHit? Hit;
+        public ElementHit[] Elements = [];
 
         public override void OnSpawn(Projectile projectile, IEntitySource source)
         {
-            Hit = source switch
+            Elements = source switch
             {
-                EntitySource_ItemUse { Item: Item item } when projectile.owner < Main.maxPlayers => Main.player[projectile.owner].GetModPlayer<ElementPlayer>().PointsFor(item).Strongest(),
-                EntitySource_Parent { Entity: Projectile parent } => parent.GetGlobalProjectile<ElementProjectile>().Hit,
-                _ => null,
+                EntitySource_ItemUse { Item: Item item } when projectile.owner < Main.maxPlayers => Main.player[projectile.owner].GetModPlayer<ElementPlayer>().ElementsFor(item),
+                EntitySource_Parent { Entity: Projectile parent } => parent.GetGlobalProjectile<ElementProjectile>().Elements,
+                _ => [],
             };
         }
     }

@@ -47,7 +47,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         /// </summary>
         public static Color? DrawColor { get; private set; }
 
-        private readonly record struct Shot(int Type, Vector2 Offset, Vector2 Velocity, int Damage, float KnockBack, float Ai0, float Ai1, float Ai2, bool Arrow, bool PowerShot, ElementHit? Element);
+        private readonly record struct Shot(int Type, Vector2 Offset, Vector2 Velocity, int Damage, float KnockBack, float Ai0, float Ai1, float Ai2, bool Arrow, bool PowerShot, ElementHit[] Elements);
 
         public override string Texture => AssetDirectory.Empty;
 
@@ -154,7 +154,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
                 var tracker = p.GetGlobalProjectile<MirageTracker>();
                 if (tracker.SpawnTick != shotTick || tracker.IsMirageCopy) continue;
 
-                shots.Add(new Shot(p.type, p.Center - Projectile.Center, p.velocity, p.damage, p.knockBack, p.ai[0], p.ai[1], p.ai[2], p.arrow, p.GetGlobalProjectile<GlobalProjectiles>().IsPowerShot, p.GetGlobalProjectile<ElementProjectile>().Hit));
+                shots.Add(new Shot(p.type, p.Center - Projectile.Center, p.velocity, p.damage, p.knockBack, p.ai[0], p.ai[1], p.ai[2], p.arrow, p.GetGlobalProjectile<GlobalProjectiles>().IsPowerShot, p.GetGlobalProjectile<ElementProjectile>().Elements));
             }
         }
 
@@ -166,7 +166,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
                 copy.arrow = shot.Arrow;
                 copy.GetGlobalProjectile<MirageTracker>().IsMirageCopy = true;
                 copy.GetGlobalProjectile<GlobalProjectiles>().IsPowerShot = shot.PowerShot;
-                copy.GetGlobalProjectile<ElementProjectile>().Hit = shot.Element;
+                copy.GetGlobalProjectile<ElementProjectile>().Elements = shot.Elements;
             }
         }
 
