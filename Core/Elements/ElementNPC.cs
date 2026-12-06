@@ -16,6 +16,7 @@ namespace OvermorrowMod.Core.Elements
         public int TicksSinceHit;
         public int Timer;
         public int Owner;
+        public bool Triggered;
 
         public ElementDefinition Definition => ElementDefinition.Of(Type);
     }
@@ -49,13 +50,9 @@ namespace OvermorrowMod.Core.Elements
         };
 
         /// <summary>
-        /// The points that fill this target's meter for <paramref name="type"/>, or null when that meter never fills.
+        /// The points that fill this target's meter for <paramref name="type"/>.
         /// </summary>
-        public float? Threshold(NPC npc, ElementType type)
-        {
-            if (ElementDefinition.Of(type).BaseThreshold is not float baseThreshold) return null;
-            return baseThreshold * Math.Min(1f + bursts[(int)type] * ThresholdGrowth(npc), MaxThresholdScale);
-        }
+        public float Threshold(NPC npc, ElementType type) => ElementDefinition.Of(type).BaseThreshold * Math.Min(1f + bursts[(int)type] * ThresholdGrowth(npc), MaxThresholdScale);
 
         /// <summary>
         /// Fills the meter for <paramref name="type"/>. A target already carrying <see cref="MaxElements"/> other elements ignores it.
@@ -73,20 +70,27 @@ namespace OvermorrowMod.Core.Elements
 
                 meter = new ElementMeter { Type = type };
                 meters.Add(meter);
-                if (meter.Definition.BaseThreshold == null) ElementPopups.Spawn(npc, type, false);
             }
 
             meter.Points += points * Main.rand.NextFloat(1f - PointVariation, 1f + PointVariation);
             meter.Owner = owner;
             meter.TicksSinceHit = 0;
 
-            if (Threshold(npc, type) is float threshold && meter.Points >= threshold)
+            if (meter.Triggered || meter.Points < Threshold(npc, type)) return;
+
+            bursts[(int)type]++;
+            if (meter.Definition.ClearsOnBurst)
             {
-                bursts[(int)type]++;
                 meter.Points = 0f;
-                ElementPopups.Spawn(npc, type, true);
-                meter.Definition.Burst(npc, meter);
             }
+            else
+            {
+                meter.Triggered = true;
+                meter.Timer = 0;
+            }
+
+            ElementPopups.Spawn(npc, type);
+            meter.Definition.Burst(npc, meter);
         }
 
         public override void PostAI(NPC npc)
@@ -106,7 +110,7 @@ namespace OvermorrowMod.Core.Elements
             for (int i = 0; i < meters.Count; i++)
             {
                 ElementMeter meter = meters[i];
-                float fill = MathHelper.Clamp(meter.Points / (Threshold(npc, meter.Type) ?? meter.Definition.DisplayScale), 0f, 1f);
+                float fill = MathHelper.Clamp(meter.Points / (meter.Triggered ? meter.Definition.DisplayScale : Threshold(npc, meter.Type)), 0f, 1f);
 
                 int x = (int)(npc.Center.X - screenPos.X) - BarWidth / 2;
                 int y = (int)(npc.position.Y + npc.gfxOffY - screenPos.Y) - BarOffset - i * (BarHeight + BarGap);

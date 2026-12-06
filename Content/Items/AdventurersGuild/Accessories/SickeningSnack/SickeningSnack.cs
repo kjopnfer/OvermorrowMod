@@ -39,7 +39,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
         public override void PostAI(NPC npc)
         {
-            ElementMeter poison = npc.GetGlobalNPC<ElementNPC>().Meters.FirstOrDefault(meter => meter.Type == ElementType.Poison);
+            ElementMeter poison = npc.GetGlobalNPC<ElementNPC>().Meters.FirstOrDefault(meter => meter.Type == ElementType.Poison && meter.Triggered);
             SickeningSnack snack = poison?.Owner == Main.myPlayer ? OvermorrowAccessory.GetInstance<SickeningSnack>(Main.LocalPlayer) : null;
             if (snack == null)
             {

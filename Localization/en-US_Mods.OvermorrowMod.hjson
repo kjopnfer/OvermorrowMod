@@ -544,7 +544,7 @@ Keywords: {
 
 	Poison: {
 		DisplayName: Poison
-		Description: Fills a meter. Deals 10% of it as damage each second, using it up
+		Description: Fills a small meter. When full, the target is poisoned and takes 10% of the meter as damage each second, using it up
 	}
 
 	Necrotic: {
@@ -948,7 +948,7 @@ Items: {
 		Tooltip:
 			'''
 			Ranged weapons gain {Increase:2} {Keyword:Poison}
-			Enemies with {Keyword:Poison} sprout mushrooms that burst for 20% of it
+			Poisoned enemies sprout mushrooms that deal 20% of their current {Keyword:Poison} as damage
 			'''
 	}
 

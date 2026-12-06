@@ -23,12 +23,12 @@ namespace OvermorrowMod.Core.Elements
         private const float StackSpacing = 26f;
         private const float StackRange = 80f;
         private const int MaxStartDelay = 5;
+        private const int Lifetime = 80;
 
         private class Popup
         {
             public string Text;
             public ElementPalette Palette;
-            public bool Burst;
             public Vector2 Position;
             public Vector2 Velocity;
             public float Tilt;
@@ -40,8 +40,6 @@ namespace OvermorrowMod.Core.Elements
             public float JellyStrength;
             public int Age;
             public RenderTarget2D Target;
-
-            public int Lifetime => Burst ? 80 : 55;
         }
 
         private static readonly List<Popup> popups = new();
@@ -65,12 +63,11 @@ namespace OvermorrowMod.Core.Elements
             shader = null;
         }
 
-        public static void Spawn(NPC npc, ElementType type, bool burst)
+        public static void Spawn(NPC npc, ElementType type)
         {
             if (Main.dedServ) return;
 
-            Vector2 anchor = burst ? npc.Center : npc.Top;
-            Vector2 position = anchor + new Vector2(Main.rand.NextFloat(-14f, 14f), Main.rand.NextFloat(-26f, -14f));
+            Vector2 position = npc.Center + new Vector2(Main.rand.NextFloat(-14f, 14f), Main.rand.NextFloat(-26f, -14f));
             foreach (Popup other in popups)
             {
                 if (Vector2.Distance(other.Position, position) < StackRange) other.Position.Y -= StackSpacing;
@@ -80,9 +77,8 @@ namespace OvermorrowMod.Core.Elements
             {
                 Text = Language.GetTextValue(LocalizationPath.UI + "ElementPopup." + type),
                 Palette = ElementDefinition.Of(type).Palette,
-                Burst = burst,
                 Position = position,
-                Velocity = new Vector2(Main.rand.NextFloat(-0.8f, 0.8f), burst ? -3.5f : -2.5f),
+                Velocity = new Vector2(Main.rand.NextFloat(-0.8f, 0.8f), -3.5f),
                 Tilt = Main.rand.NextFloat(-0.15f, 0.15f),
                 WobblePhase = Main.rand.NextFloat(MathHelper.TwoPi),
                 WobbleSpeed = Main.rand.NextFloat(0.22f, 0.38f),
@@ -106,7 +102,7 @@ namespace OvermorrowMod.Core.Elements
 
             popups.RemoveAll(popup =>
             {
-                if (popup.Age < popup.Lifetime) return false;
+                if (popup.Age < Lifetime) return false;
 
                 popup.Target?.Dispose();
                 return true;
@@ -166,7 +162,7 @@ namespace OvermorrowMod.Core.Elements
             return true;
         }
 
-        private static float Opacity(Popup popup) => Math.Min((popup.Lifetime - popup.Age) / (float)FadeTime, 1f);
+        private static float Opacity(Popup popup) => Math.Min((Lifetime - popup.Age) / (float)FadeTime, 1f);
 
         private static float Rotation(Popup popup) => popup.Tilt + MathF.Sin(popup.Age * popup.WobbleSpeed + popup.WobblePhase) * 0.1f * MathF.Exp(-popup.Age / 25f);
 
@@ -175,7 +171,7 @@ namespace OvermorrowMod.Core.Elements
         /// </summary>
         private static Vector2 Scale(Popup popup)
         {
-            float size = (popup.Burst ? 0.75f : 0.5f) * popup.Size * MathHelper.Lerp(0.7f, 1f, Opacity(popup));
+            float size = 0.75f * popup.Size * MathHelper.Lerp(0.7f, 1f, Opacity(popup));
             float pop = 1f + 0.6f * MathF.Exp(-popup.Age / 6f) * MathF.Cos(popup.Age * popup.PopSpeed);
             float jelly = popup.JellyStrength * MathF.Exp(-popup.Age / 8f) * MathF.Sin(popup.Age * popup.JellySpeed);
             return size * pop * new Vector2(1f + jelly, 1f - jelly);

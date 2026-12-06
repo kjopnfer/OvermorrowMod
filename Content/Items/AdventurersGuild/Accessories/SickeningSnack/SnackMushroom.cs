@@ -67,7 +67,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
                 dust.noGravity = true;
             }
 
-            ElementMeter poison = Host.active ? Host.GetGlobalNPC<ElementNPC>().Meters.FirstOrDefault(meter => meter.Type == ElementType.Poison) : null;
+            ElementMeter poison = Host.active ? Host.GetGlobalNPC<ElementNPC>().Meters.FirstOrDefault(meter => meter.Type == ElementType.Poison && meter.Triggered) : null;
             if (poison == null) return;
 
             int damage = Math.Max((int)MathF.Round(poison.Points * SickeningSnack.BurstShare, MidpointRounding.AwayFromZero), 1);

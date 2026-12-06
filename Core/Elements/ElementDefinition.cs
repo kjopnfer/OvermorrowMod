@@ -27,12 +27,17 @@ namespace OvermorrowMod.Core.Elements
         public abstract ElementPalette Palette { get; }
 
         /// <summary>
-        /// Points that fill the meter and trigger <see cref="Burst"/>. Null for meters that never fill.
+        /// Points that fill the meter and trigger <see cref="Burst"/>.
         /// </summary>
-        public virtual float? BaseThreshold => null;
+        public abstract float BaseThreshold { get; }
 
         /// <summary>
-        /// Points shown as a full bar for meters without a threshold.
+        /// False keeps the points after <see cref="Burst"/>. The meter is then triggered until it empties and cannot burst again.
+        /// </summary>
+        public virtual bool ClearsOnBurst => true;
+
+        /// <summary>
+        /// Points shown as a full bar on a triggered meter.
         /// </summary>
         public virtual float DisplayScale => 100f;
 
@@ -76,7 +81,7 @@ namespace OvermorrowMod.Core.Elements
 
         public override ElementPalette Palette => new(new Color(232, 72, 28), new Color(255, 177, 59), new Color(58, 16, 4), new Color(255, 222, 90));
 
-        public override float? BaseThreshold => 100f;
+        public override float BaseThreshold => 100f;
 
         public override void Update(NPC npc, ElementMeter meter) => DrainWhenIdle(meter);
 
@@ -90,7 +95,7 @@ namespace OvermorrowMod.Core.Elements
     }
 
     /// <summary>
-    /// Each tick deals a share of the meter as damage and removes that much from the meter, so a fuller meter deals more and drains faster.
+    /// Builds and drains like other meters until it triggers. Once triggered, each tick deals a share of the meter as damage and removes that much from the meter, so a fuller meter deals more and drains faster.
     /// </summary>
     public class PoisonElement : ElementDefinition
     {
@@ -103,8 +108,20 @@ namespace OvermorrowMod.Core.Elements
 
         public override ElementPalette Palette => new(new Color(52, 135, 40), new Color(140, 200, 55), new Color(12, 34, 10), new Color(115, 210, 50));
 
+        public override float BaseThreshold => 30f;
+
+        public override bool ClearsOnBurst => false;
+
+        public override void Burst(NPC npc, ElementMeter meter) => BurstDust(npc, DustID.Poisoned);
+
         public override void Update(NPC npc, ElementMeter meter)
         {
+            if (!meter.Triggered)
+            {
+                DrainWhenIdle(meter);
+                return;
+            }
+
             if (Main.rand.NextBool(10)) Dust.NewDust(npc.position, npc.width, npc.height, DustID.Poisoned);
             if (meter.Timer % TickInterval != 0) return;
 
@@ -131,7 +148,7 @@ namespace OvermorrowMod.Core.Elements
 
         public override ElementPalette Palette => new(new Color(107, 63, 191), new Color(197, 139, 255), new Color(30, 15, 58), new Color(205, 160, 255));
 
-        public override float? BaseThreshold => 200f;
+        public override float BaseThreshold => 200f;
 
         public override void Update(NPC npc, ElementMeter meter) => DrainWhenIdle(meter);
 
