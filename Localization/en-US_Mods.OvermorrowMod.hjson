@@ -940,7 +940,7 @@ Items: {
 		Tooltip:
 			'''
 			Melee and ranged weapons gain {Increase:3} {Keyword:Poison}
-			{Keyword:Poison} lowers enemy defense by {Increase:5%} every 3 seconds, up to {Increase:25%}
+			Melee and ranged weapons gain {Increase:5} armor penetration
 			'''
 	}
 
