@@ -9,7 +9,7 @@ UI: {
 	ReloadBindHint: Reload key unbound: bind one in Controls
 	PlaceTrapHint: Press {0} to place a trap
 	UnboundKey: "[unbound]"
-	ElementDamage: "{0} {{Keyword:{1}}} damage"
+	ElementDamage: "{0} {{Keyword:{1}}}"
 
 	RewardSelection: {
 		Title: Choose One
@@ -533,12 +533,12 @@ LoadingTips: {
 Keywords: {
 	Burn: {
 		DisplayName: Burn
-		Description: Hits fill the target's Burn meter. A full meter bursts for damage, and each burst makes that target's meter larger. The meter drains if not refilled
+		Description: Fills a meter. Bursts for damage when full. Drains over time
 	}
 
 	Poison: {
 		DisplayName: Poison
-		Description: Hits add to the target's Poison meter. Every second it deals 10% of the meter as damage and loses that much, so more Poison deals more damage and drains faster
+		Description: Fills a meter. Deals 10% of it as damage each second, using it up
 	}
 
 	Collectible: {
