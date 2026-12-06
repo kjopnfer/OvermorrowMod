@@ -937,6 +937,15 @@ Items: {
 			'''
 	}
 
+	SickeningSnack: {
+		DisplayName: Sickening Snack
+		Tooltip:
+			'''
+			Ranged weapons gain {Increase:2} {Keyword:Poison}
+			Enemies with {Keyword:Poison} sprout mushrooms that burst for 20% of it
+			'''
+	}
+
 	AdventurerHat: {
 		DisplayName: Adventurer's Hat
 		Tooltip:
@@ -1309,6 +1318,7 @@ Bestiary: {
 Projectiles: {
 	MirageEcho.DisplayName: Mirage
 	PlacedBearTrap.DisplayName: Bear Trap
+	SnackMushroom.DisplayName: Mushroom
 	PlaneProjectile.DisplayName: Plane Projectile
 	ChairBolt.DisplayName: Chair Bolt
 	PlantAura.DisplayName: Plant Aura
