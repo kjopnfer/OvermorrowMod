@@ -43,11 +43,11 @@ namespace OvermorrowMod.Core.Elements
 
         public virtual void Burst(NPC npc, ElementMeter meter) { }
 
-        public static void Strike(NPC npc, int damage, ElementType type, bool dot = false)
+        public static void Strike(NPC npc, int damage, ElementType type, bool dot = false, bool dramatic = false)
         {
             damage = Math.Max(damage, 1);
             npc.StrikeNPC(new NPC.HitInfo { Damage = damage, HitDirection = 0, HideCombatText = true });
-            CombatText.NewText(npc.Hitbox, Of(type).Palette.DamageText, damage, dot: dot);
+            CombatText.NewText(npc.Hitbox, Of(type).Palette.DamageText, damage, dramatic, dot);
         }
 
         protected static void DrainWhenIdle(ElementMeter meter)
@@ -82,7 +82,7 @@ namespace OvermorrowMod.Core.Elements
 
         public override void Burst(NPC npc, ElementMeter meter)
         {
-            Strike(npc, BurstDamage, ElementType.Burn);
+            Strike(npc, BurstDamage, ElementType.Burn, dramatic: true);
             npc.GetGlobalNPC<BurningNPC>().Ignite(IgniteTime, IgniteDamagePerSecond);
             SoundEngine.PlaySound(SoundID.Item20, npc.Center);
             BurstDust(npc, DustID.Torch);
@@ -101,7 +101,7 @@ namespace OvermorrowMod.Core.Elements
 
         public override Color Color => new(120, 220, 60);
 
-        public override ElementPalette Palette => new(new Color(62, 155, 47), new Color(181, 224, 74), new Color(16, 42, 12), new Color(165, 235, 80));
+        public override ElementPalette Palette => new(new Color(52, 135, 40), new Color(140, 200, 55), new Color(12, 34, 10), new Color(115, 210, 50));
 
         public override void Update(NPC npc, ElementMeter meter)
         {
@@ -138,7 +138,7 @@ namespace OvermorrowMod.Core.Elements
         public override void Burst(NPC npc, ElementMeter meter)
         {
             float share = RunRecordPlayer.TierOf(npc) is KillTier.Miniboss or KillTier.Boss ? BossBurstLifeShare : BurstLifeShare;
-            Strike(npc, (int)(npc.lifeMax * share), ElementType.Necrotic);
+            Strike(npc, (int)(npc.lifeMax * share), ElementType.Necrotic, dramatic: true);
             SoundEngine.PlaySound(SoundID.NPCDeath6, npc.Center);
             BurstDust(npc, DustID.Shadowflame);
         }

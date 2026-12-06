@@ -69,7 +69,8 @@ namespace OvermorrowMod.Core.Elements
         {
             if (Main.dedServ) return;
 
-            Vector2 position = npc.Top + new Vector2(Main.rand.NextFloat(-14f, 14f), Main.rand.NextFloat(-26f, -14f));
+            Vector2 anchor = burst ? npc.Center : npc.Top;
+            Vector2 position = anchor + new Vector2(Main.rand.NextFloat(-14f, 14f), Main.rand.NextFloat(-26f, -14f));
             foreach (Popup other in popups)
             {
                 if (Vector2.Distance(other.Position, position) < StackRange) other.Position.Y -= StackSpacing;
