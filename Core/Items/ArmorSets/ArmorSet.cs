@@ -13,6 +13,7 @@ namespace OvermorrowMod.Core.Items.ArmorSets
         public string LocalizationCategory => "ArmorSets";
 
         public LocalizedText DisplayName => this.GetLocalization(nameof(DisplayName));
+        public LocalizedText Title => this.GetLocalization(nameof(Title));
         public LocalizedText TwoPieceBonus => this.GetLocalization(nameof(TwoPieceBonus));
         public LocalizedText ThreePieceBonus => this.GetLocalization(nameof(ThreePieceBonus));
 

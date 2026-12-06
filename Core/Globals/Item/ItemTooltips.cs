@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
@@ -146,26 +147,25 @@ namespace OvermorrowMod.Core.Globals
             ArmorSet set = ArmorSet.Of(item.type);
             if (set == null) return;
 
-            var setPlayer = Main.LocalPlayer.GetModPlayer<ArmorSetPlayer>();
-            int worn = setPlayer.PiecesWorn(set);
-
+            int worn = Main.LocalPlayer.GetModPlayer<ArmorSetPlayer>().PiecesWorn(set);
             tooltips.Add(new TooltipLine(Mod, "ArmorSetName", $"[c/FFA500:{set.DisplayName.Value} ({worn}/{set.Pieces.Length})]"));
-            foreach (int piece in set.Pieces)
-            {
-                string color = setPlayer.IsWearing(piece) ? "FFFF8F" : "808080";
-                tooltips.Add(new TooltipLine(Mod, "ArmorSetPiece", $"[c/{color}:  {Lang.GetItemNameValue(piece)}]"));
-            }
 
-            AddArmorSetTier(tooltips, set.TwoPieceBonus, 2, worn);
-            AddArmorSetTier(tooltips, set.ThreePieceBonus, 3, worn);
+            string[] bonus = [.. ArmorSetTier(set.TwoPieceBonus, 2, worn), .. ArmorSetTier(set.ThreePieceBonus, 3, worn)];
+            TooltipEntities.RemoveAll(entity => entity is SetBonusTooltip);
+            TooltipEntities.Add(TooltipEntity.CreateSetBonusTooltip(set.Title.Value, set.DisplayName.Value, bonus, [.. set.Pieces]));
         }
 
-        private void AddArmorSetTier(List<TooltipLine> tooltips, LocalizedText bonus, int pieces, int worn)
+        /// <summary>
+        /// A tier header followed by its bonus lines. Inactive tiers are gray, with highlight tags stripped since chat color tags don't nest.
+        /// </summary>
+        private static IEnumerable<string> ArmorSetTier(LocalizedText bonus, int pieces, int worn)
         {
-            string color = worn >= pieces ? "58D68D" : "808080";
+            bool active = worn >= pieces;
             string header = Language.GetTextValue(LocalizationPath.UI + "ArmorSetTier", pieces);
-            foreach (string line in (header + "\n" + bonus.Value).Split('\n'))
-                tooltips.Add(new TooltipLine(Mod, "ArmorSetBonus", $"[c/{color}:{line}]"));
+            IEnumerable<string> lines = bonus.Value.Split('\n').Select(line => " + " + line);
+            if (active) return lines.Prepend($"[c/F1FA8C:{header}]");
+
+            return lines.Prepend(header).Select(line => $"[c/808080:{Regex.Replace(line, @"{\w+:(.+?)}", "$1")}]");
         }
 
         private static bool IsWoodArmor(int itemType) =>

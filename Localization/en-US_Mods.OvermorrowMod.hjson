@@ -1212,13 +1212,14 @@ Items: {
 ArmorSets: {
 	AdventurerSet: {
 		DisplayName: Adventurer's Set
+		Title: Treasure Hunter
 		TwoPieceBonus:
 			'''
-			- Enemies drop 15% more coins
-			- Monkey Stones you pick up have a 25% chance to give one extra
-			- Gain a reroll for each miniboss or boss defeated
+			{Increase:15%} more coins from enemies
+			{Increase:25%} chance for an extra Monkey Stone
+			Gain a reroll per miniboss or boss killed
 			'''
-		ThreePieceBonus: - Treasure doors and unopened chests are shown on the map
+		ThreePieceBonus: Chests and treasure doors show on the map
 	}
 }
 

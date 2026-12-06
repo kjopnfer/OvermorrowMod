@@ -131,7 +131,7 @@ namespace OvermorrowMod.Core.Items
             foreach (string descriptionLine in setBonus.Description)
             {
                 string parsedLine = ParseTooltipObjects(descriptionLine);
-                descriptionHeight += ChatManager.GetStringSize(FontAssets.MouseText.Value, parsedLine, Vector2.One * 0.95f).Y;
+                descriptionHeight += ChatManager.GetStringSize(FontAssets.MouseText.Value, parsedLine, Vector2.One * 0.95f, TooltipConfiguration.CONTAINER_WIDTH - 40).Y;
             }
 
             float setItemsHeight = setBonusTitleLength.Y + 8;
@@ -187,9 +187,9 @@ namespace OvermorrowMod.Core.Items
                 var snippets = ChatManager.ParseMessage(parsedLine, Color.White);
                 ChatManager.DrawColorCodedStringWithShadow(spriteBatch, FontAssets.MouseText.Value, parsedLine,
                     new Vector2(containerPosition.X, containerPosition.Y + currentDescriptionY), Color.White, 0f, Vector2.Zero,
-                    Vector2.One * 0.95f);
+                    Vector2.One * 0.95f, TooltipConfiguration.CONTAINER_WIDTH - 40);
 
-                currentDescriptionY += ChatManager.GetStringSize(FontAssets.MouseText.Value, parsedLine, Vector2.One * 0.95f).Y;
+                currentDescriptionY += ChatManager.GetStringSize(FontAssets.MouseText.Value, parsedLine, Vector2.One * 0.95f, TooltipConfiguration.CONTAINER_WIDTH - 40).Y;
             }
 
             var setItemsStartY = currentDescriptionY;
