@@ -1,12 +1,10 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using OvermorrowMod.Common;
 using OvermorrowMod.Core.Runs;
 using System;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.GameContent;
-using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Core.Elements
@@ -75,7 +73,7 @@ namespace OvermorrowMod.Core.Elements
 
                 meter = new ElementMeter { Type = type };
                 meters.Add(meter);
-                ShowText(npc, type, false);
+                if (meter.Definition.BaseThreshold == null) ElementPopups.Spawn(npc, type, false);
             }
 
             meter.Points += points * Main.rand.NextFloat(1f - PointVariation, 1f + PointVariation);
@@ -86,15 +84,9 @@ namespace OvermorrowMod.Core.Elements
             {
                 bursts[(int)type]++;
                 meter.Points = 0f;
-                ShowText(npc, type, true);
+                ElementPopups.Spawn(npc, type, true);
                 meter.Definition.Burst(npc, meter);
             }
-        }
-
-        private static void ShowText(NPC npc, ElementType type, bool burst)
-        {
-            string name = Language.GetTextValue(LocalizationPath.Keywords + type + ".DisplayName").ToUpper();
-            CombatText.NewText(npc.Hitbox, ElementDefinition.Of(type).Color, burst ? name + "!" : name, burst);
         }
 
         public override void PostAI(NPC npc)

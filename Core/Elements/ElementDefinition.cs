@@ -7,6 +7,8 @@ using Terraria.ID;
 
 namespace OvermorrowMod.Core.Elements
 {
+    public readonly record struct ElementPalette(Color FillLeft, Color FillRight, Color Outline);
+
     public abstract class ElementDefinition
     {
         private const int DrainDelay = 180;
@@ -17,6 +19,8 @@ namespace OvermorrowMod.Core.Elements
         public static ElementDefinition Of(ElementType type) => Definitions[(int)type];
 
         public abstract Color Color { get; }
+
+        public abstract ElementPalette Palette { get; }
 
         /// <summary>
         /// Points that fill the meter and trigger <see cref="Burst"/>. Null for meters that never fill.
@@ -59,6 +63,8 @@ namespace OvermorrowMod.Core.Elements
 
         public override Color Color => new(255, 140, 40);
 
+        public override ElementPalette Palette => new(new Color(232, 72, 28), new Color(255, 177, 59), new Color(58, 16, 4));
+
         public override float? BaseThreshold => 100f;
 
         public override void Update(NPC npc, ElementMeter meter) => DrainWhenIdle(meter);
@@ -82,6 +88,8 @@ namespace OvermorrowMod.Core.Elements
         private const float TickShare = 0.1f;
 
         public override Color Color => new(120, 220, 60);
+
+        public override ElementPalette Palette => new(new Color(62, 155, 47), new Color(181, 224, 74), new Color(16, 42, 12));
 
         public override void Update(NPC npc, ElementMeter meter)
         {
@@ -108,6 +116,8 @@ namespace OvermorrowMod.Core.Elements
         private const float BossBurstLifeShare = 0.03f;
 
         public override Color Color => new(170, 110, 255);
+
+        public override ElementPalette Palette => new(new Color(107, 63, 191), new Color(197, 139, 255), new Color(30, 15, 58));
 
         public override float? BaseThreshold => 200f;
 
