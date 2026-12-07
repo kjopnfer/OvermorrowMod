@@ -45,14 +45,20 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
             return contentFactory == null ? new ArchiveGenPass("Loading", 1, onward, inkwell) : new TestGenPass("Loading", 1, onward, inkwell, contentFactory);
         }
 
-        public override void OnLoad()
+        public override void OnLoad() => SetMidnight();
+
+        private static void SetMidnight()
         {
+            Main.dayTime = false;
+            Main.time = Main.nightLength / 2;
         }
 
         public static bool GhostSpawned;
 
         public override void Update()
         {
+            SetMidnight();
+
             if (!RunDeathPlayer.LocalDead) SubworldTimer.Tick();
 
             if (SubworldTimer.IsExpired && !GhostSpawned && !CombatOrchestrator.AnyFightRunning() && !Main.LocalPlayer.GetModPlayer<RunSavePlayer>().RestorePending && Main.netMode != NetmodeID.MultiplayerClient)
