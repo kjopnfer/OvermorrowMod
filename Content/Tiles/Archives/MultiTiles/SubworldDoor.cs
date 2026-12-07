@@ -97,6 +97,7 @@ namespace OvermorrowMod.Content.Tiles.Archives
         private int FrameCounter = 0;
         public int DoorFrame = 1;
         public Vector2 DoorPosition => Position.ToWorldCoordinates(16, 16);
+        public Rectangle TileArea => new Rectangle(Position.X, Position.Y - 14, 12, 15);
 
         public override void SaveData(TagCompound tag)
         {

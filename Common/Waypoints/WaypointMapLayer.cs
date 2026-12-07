@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using OvermorrowMod.Common.MapMarkers;
 using OvermorrowMod.Core.WorldGeneration;
 using Terraria;
 using Terraria.DataStructures;
@@ -21,10 +22,10 @@ namespace OvermorrowMod.Common.Waypoints
 
             foreach (var te in TileEntity.ByID.Values)
             {
-                if (te is not Waypoint_TE waypoint || !waypoint.IsLit) continue;
+                if (te is not Waypoint_TE waypoint || !(waypoint.IsLit || MapReveal.IsSeen(waypoint))) continue;
 
                 bool isTarget = WaypointTravel.IsTarget(waypoint);
-                Color color = isTarget && blinkDim ? Color.LightGray : Color.White;
+                Color color = !waypoint.IsLit ? Color.Gray : isTarget && blinkDim ? Color.LightGray : Color.White;
                 Rectangle area = waypoint.TileArea;
                 Vector2 position = new Vector2(area.X + area.Width / 2f, area.Y);
 
