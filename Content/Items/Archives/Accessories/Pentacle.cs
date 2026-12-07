@@ -2,11 +2,13 @@ using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Items;
 using OvermorrowMod.Core.Items.Accessories;
+using OvermorrowMod.Core.Loot;
+using OvermorrowMod.Core.Loot.Pools;
 using Terraria;
-using Terraria.ID;
 
 namespace OvermorrowMod.Content.Items.Archives.Accessories
 {
+    [Loot<ArchivePool>(ItemType.Generic, Rarity.Legendary)]
     public class Pentacle : OvermorrowAccessory
     {
         // A Pentacle under a Pentacle doesn't chain.
@@ -44,7 +46,6 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
         {
             Item.width = 44;
             Item.height = 32;
-            Item.rare = ItemRarityID.Orange;
             Item.value = Item.sellPrice(gold: 2);
         }
 
