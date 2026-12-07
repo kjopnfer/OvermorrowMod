@@ -19,9 +19,12 @@ namespace OvermorrowMod.Common.Items
         private static readonly Regex TaggedStatPlaceholder = new(@"\{(\w+):\{([A-Za-z]\w*)\}\}");
         public static readonly Regex StatPlaceholder = new(@"\{([A-Za-z]\w*)\}");
 
+        public const int FirstAccessorySlot = 3;
+        public const int LastAccessorySlot = 9;
+
         public float Multiplier { get; set; } = 1f;
 
-        public IReadOnlyDictionary<string, Stat> Stats => StatsOf(GetType());
+        private IReadOnlyDictionary<string, Stat> Stats => StatsOf(GetType());
 
         public static IReadOnlyDictionary<string, Stat> StatsOf(Type type)
         {
@@ -45,27 +48,21 @@ namespace OvermorrowMod.Common.Items
         private bool IsBoosted(Stat stat) => !stat.IsFixed && Multiplier != 1f;
 
         /// <summary>
-        /// Replaces each {StatName} with its scaled value. A stat wrapped in a highlight tag such as {Increase:{StatName}} takes the enchanted color while boosted.
+        /// While boosted, {Tag:{StatName}} drops its tag for the enchanted color.
         /// </summary>
         public string FillStats(string text)
         {
-            text = TaggedStatPlaceholder.Replace(text, match =>
-            {
-                if (!Stats.TryGetValue(match.Groups[2].Value, out Stat stat))
-                    return match.Value;
+            text = TaggedStatPlaceholder.Replace(text, match => FillStat(match, match.Groups[2].Value, value => $"{{{match.Groups[1].Value}:{value}}}"));
+            return StatPlaceholder.Replace(text, match => FillStat(match, match.Groups[1].Value, value => value));
+        }
 
-                string value = stat.Format(Multiplier);
-                return IsBoosted(stat) ? Enchanted(value) : $"{{{match.Groups[1].Value}:{value}}}";
-            });
+        private string FillStat(Match match, string name, Func<string, string> unboosted)
+        {
+            if (!Stats.TryGetValue(name, out Stat stat))
+                return match.Value;
 
-            return StatPlaceholder.Replace(text, match =>
-            {
-                if (!Stats.TryGetValue(match.Groups[1].Value, out Stat stat))
-                    return match.Value;
-
-                string value = stat.Format(Multiplier);
-                return IsBoosted(stat) ? Enchanted(value) : value;
-            });
+            string value = stat.Format(Multiplier);
+            return IsBoosted(stat) ? Enchanted(value) : unboosted(value);
         }
 
         private static string Enchanted(string value) => $"[c/{TooltipConfiguration.EnchantedColor.Hex3()}:{value}]";
@@ -128,8 +125,7 @@ namespace OvermorrowMod.Common.Items
         /// </summary>
         public static T GetInstance<T>(Player player) where T : OvermorrowAccessory
         {
-            // Check normal accessory slots (3-9)
-            for (int i = 3; i <= 9; i++)
+            for (int i = FirstAccessorySlot; i <= LastAccessorySlot; i++)
             {
                 if (player.armor[i].ModItem is T instance && player.armor[i].type == ModContent.ItemType<T>())
                     return instance;

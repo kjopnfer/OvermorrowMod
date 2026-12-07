@@ -7,7 +7,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 {
     public class Pentacle : OvermorrowAccessory
     {
-        // Fixed, so a Pentacle under a Pentacle doesn't chain.
+        // A Pentacle under a Pentacle doesn't chain.
         public static readonly Stat EnchantBonus = Stat.Percent(50).Fixed();
 
         public override string Texture => "Terraria/Images/Item_" + ItemID.CelestialSigil;

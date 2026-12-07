@@ -14,8 +14,9 @@ namespace OvermorrowMod.Core.Items.Accessories
         private readonly float baseValue;
         private readonly Unit unit;
 
+        private bool lowerIsBetter;
+
         public bool IsFixed { get; private set; }
-        public bool LowerIsBetter { get; private set; }
 
         private Stat(float baseValue, Unit unit)
         {
@@ -35,7 +36,7 @@ namespace OvermorrowMod.Core.Items.Accessories
 
         public Stat Lower()
         {
-            LowerIsBetter = true;
+            lowerIsBetter = true;
             return this;
         }
 
@@ -43,9 +44,8 @@ namespace OvermorrowMod.Core.Items.Accessories
         {
             float value = baseValue;
             if (!IsFixed)
-                value = LowerIsBetter ? value / multiplier : value * multiplier;
+                value = lowerIsBetter ? value / multiplier : value * multiplier;
 
-            // Rounded here so the effect uses exactly the number the tooltip shows.
             return unit switch
             {
                 Unit.Whole => MathF.Round(value, MidpointRounding.AwayFromZero),

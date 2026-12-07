@@ -14,9 +14,6 @@ namespace OvermorrowMod.Core.Items.Accessories
         private HashSet<Type> _lastFrameAccessories = new();
         private readonly List<OvermorrowAccessory> enchanted = new();
 
-        private const int FirstAccessorySlot = 3;
-        private const int LastAccessorySlot = 9;
-
         public override void ResetEffects()
         {
             // Store what was active last frame before clearing
@@ -31,7 +28,7 @@ namespace OvermorrowMod.Core.Items.Accessories
                 accessory.Multiplier = 1f;
             enchanted.Clear();
 
-            for (int slot = FirstAccessorySlot + 1; slot <= LastAccessorySlot; slot++)
+            for (int slot = OvermorrowAccessory.FirstAccessorySlot + 1; slot <= OvermorrowAccessory.LastAccessorySlot; slot++)
             {
                 if (Player.armor[slot].ModItem is not Pentacle pentacle || !Player.IsItemSlotUnlockedAndUsable(slot))
                     continue;
