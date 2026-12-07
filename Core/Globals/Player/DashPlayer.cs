@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Content.Buffs;
+using OvermorrowMod.Content.NPCs.Archives;
 using OvermorrowMod.Core.WorldGeneration;
 using System;
 using Terraria;
@@ -14,7 +15,8 @@ namespace OvermorrowMod.Core.Globals
         private const float DashSpeed = 14f;
         private const float SlideDecay = 0.75f;
         public const int MaxCharges = 2;
-        private const int RechargeTicks = 45;
+        private const int RechargeTicks = 90;
+        private const int DodgeTicks = 20;
 
         /// <summary>
         /// Index order of <see cref="Player.doubleTapCardinalTimer"/>.
@@ -27,6 +29,7 @@ namespace OvermorrowMod.Core.Globals
         private int charges = MaxCharges;
         private int rechargeTicksLeft;
         private int tapDirection;
+        private int dodgeTicksLeft;
 
         private bool Dashing => dashTicksLeft > 0 || sliding;
 
@@ -40,6 +43,10 @@ namespace OvermorrowMod.Core.Globals
         public override void OnEnterWorld() => ResetDash();
 
         public override void UpdateDead() => ResetDash();
+
+        public override bool CanBeHitByNPC(NPC npc, ref int cooldownSlot) => dodgeTicksLeft == 0 || npc.type == ModContent.NPCType<GhostCrawler>() || npc.type == ModContent.NPCType<GhostHead>();
+
+        public override bool CanBeHitByProjectile(Projectile proj) => dodgeTicksLeft == 0;
 
         public override void PostUpdateEquips()
         {
@@ -72,6 +79,8 @@ namespace OvermorrowMod.Core.Globals
         {
             if (RunState.InRun) Player.AddBuff(ModContent.BuffType<DashBuff>(), 2);
 
+            if (dodgeTicksLeft > 0) dodgeTicksLeft--;
+
             if (Dashing && Player.velocity.X == 0f) EndDash();
 
             if (!Dashing && rechargeTicksLeft > 0 && --rechargeTicksLeft == 0) charges = MaxCharges;
@@ -84,6 +93,7 @@ namespace OvermorrowMod.Core.Globals
             charges--;
             dashDirection = tapDirection;
             dashTicksLeft = DashTicks;
+            dodgeTicksLeft = DodgeTicks;
             sliding = false;
             Player.timeSinceLastDashStarted = 0;
             SpawnStartDust();
@@ -135,6 +145,7 @@ namespace OvermorrowMod.Core.Globals
             charges = MaxCharges;
             rechargeTicksLeft = 0;
             tapDirection = 0;
+            dodgeTicksLeft = 0;
         }
 
         private void SpawnStartDust()
