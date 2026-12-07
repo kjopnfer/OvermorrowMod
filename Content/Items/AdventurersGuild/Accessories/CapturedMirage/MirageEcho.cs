@@ -27,7 +27,6 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         private const int Cooldown = 90;
         private const int FadeInTime = 15;
         private const int FadeTime = 20;
-        private const float DamageShare = 0.1f;
         private const float MaxOpacity = 0.85f;
         private const int HaloCopies = 6;
         private const float HaloRadius = 2.5f;
@@ -48,6 +47,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         private Player snapshot;
         private MiragePose? pose;
         private uint shotTick;
+        private float damageShare;
         private readonly List<Shot> shots = new();
 
         private ref float Counter => ref Projectile.ai[0];
@@ -59,7 +59,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
         public static bool CanSpawn(Player player) => player.ownedProjectileCounts[ModContent.ProjectileType<MirageEcho>()] == 0 && player.GetModPlayer<MirageEchoPlayer>().Cooldown == 0;
 
-        public static void Spawn(Player player, IEntitySource source)
+        public static void Spawn(Player player, IEntitySource source, float damageShare)
         {
             SoundEngine.PlaySound(SoundID.NPCHit5, player.Center);
 
@@ -70,6 +70,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
             echo.snapshot.heldProj = -1;
             echo.snapshot.immuneAlpha = 0;
             echo.shotTick = Main.GameUpdateCount;
+            echo.damageShare = damageShare;
         }
 
         public override bool ShouldUpdatePosition() => false;
@@ -156,7 +157,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         {
             foreach (Shot shot in shots)
             {
-                Projectile copy = Projectile.NewProjectileDirect(Projectile.GetSource_FromThis(), Projectile.Center + shot.Offset, shot.Velocity, shot.Type, (int)(shot.Damage * DamageShare), shot.KnockBack, Projectile.owner, shot.Ai0, shot.Ai1, shot.Ai2);
+                Projectile copy = Projectile.NewProjectileDirect(Projectile.GetSource_FromThis(), Projectile.Center + shot.Offset, shot.Velocity, shot.Type, (int)(shot.Damage * damageShare), shot.KnockBack, Projectile.owner, shot.Ai0, shot.Ai1, shot.Ai2);
                 copy.arrow = shot.Arrow;
                 copy.GetGlobalProjectile<MirageTracker>().IsMirageCopy = true;
                 copy.GetGlobalProjectile<GlobalProjectiles>().IsPowerShot = shot.PowerShot;

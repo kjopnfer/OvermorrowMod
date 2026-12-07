@@ -12,6 +12,9 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
     [Loot(ItemType.Summon, Rarity.Rare)]
     public class BondingNecklace : OvermorrowAccessory
     {
+        private static readonly Stat MinionSlots = Stat.Flat(1);
+        private static readonly Stat HealthPerMinion = Stat.Flat(2);
+
         public override string Texture => AssetDirectory.GuildItems + Name;
 
         protected override void SafeSetDefaults()
@@ -24,7 +27,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
         protected override void UpdateAccessoryEffects(Player player)
         {
-            player.maxMinions += 1;
+            player.maxMinions += ValueInt(MinionSlots);
 
             int minionCount = 0;
             foreach (Projectile p in Main.ActiveProjectiles)
@@ -32,7 +35,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
                 if (p.owner == player.whoAmI && p.minion)
                     minionCount++;
             }
-            player.statLifeMax2 += minionCount * 2;
+            player.statLifeMax2 += minionCount * ValueInt(HealthPerMinion);
         }
 
         protected override void SetAccessoryEffects(AccessoryDefinition definition) { }

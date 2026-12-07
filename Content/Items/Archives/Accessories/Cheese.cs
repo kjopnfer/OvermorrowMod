@@ -10,6 +10,8 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
 {
     public class Cheese : OvermorrowAccessory
     {
+        private static readonly Stat AggroReduction = Stat.Flat(10);
+
         public override string Texture => AssetDirectory.ArchiveItems + Name;
         protected override void SafeSetDefaults()
         {
@@ -21,8 +23,9 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
 
         protected override void UpdateAccessoryEffects(Player player)
         {
-            player.aggro -= ModUtils.TilesToPixels(10);
-            player.GetModPlayer<GlobalPlayer>().AlertBonus = ModUtils.TilesToPixels(10);
+            int aggroReduction = ModUtils.TilesToPixels(ValueInt(AggroReduction));
+            player.aggro -= aggroReduction;
+            player.GetModPlayer<GlobalPlayer>().AlertBonus = aggroReduction;
             player.GetModPlayer<GlobalPlayer>().AggroLossBonus = 0.5f;
         }
 

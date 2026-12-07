@@ -1,4 +1,6 @@
 using OvermorrowMod.Common;
+using OvermorrowMod.Common.Items;
+using OvermorrowMod.Content.Items.Archives.Accessories;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -16,7 +18,7 @@ namespace OvermorrowMod.Content.Buffs
         {
             if (player.HasBuff<WarriorsResolve>())
             {
-                player.moveSpeed *= 1.25f; // 25% movement speed increase
+                player.moveSpeed *= 1f + (OvermorrowAccessory.GetInstance<WarriorsEpic>(player)?.Value(WarriorsEpic.MoveSpeed) ?? 0f);
             }
         }
     }

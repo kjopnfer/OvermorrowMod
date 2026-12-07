@@ -484,8 +484,8 @@ TooltipEntities: {
 
 		Description: {
 			Line0: + Your next Melee hit gains 100% crit chance
-			Line1: + Gain 25% increased movement speed
-			Line2: + Restore 40 health on the next enemy you kill
+			Line1: + Gain {MoveSpeed} increased movement speed
+			Line2: + Restore {KillHeal} health on the next enemy you kill
 		}
 	}
 }
@@ -771,7 +771,7 @@ Items: {
 			'''
 			Enemies are less likely to target you
 			{Keyword:Awakened}: 
-			- Decreases enemy aggro range by 10 tiles
+			- Decreases enemy aggro range by {AggroReduction} tiles
 			- Enemies lose interest in you faster
 			'''
 		Flavor: Finally, we can cheese the boss.
@@ -797,10 +797,10 @@ Items: {
 		DisplayName: Warriors Epic
 		Tooltip:
 			'''
-			{Keyword:Vigor}: Gain 15% increased Melee damage
+			{Keyword:Vigor}: Gain {MeleeDamage} increased Melee damage
 			{Keyword:DeathsDoor}:
-			- Gain <Buff:Warriors Resolve> for 10 seconds
-			- This buff cannot be triggered for 30 seconds after activation
+			- Gain <Buff:Warriors Resolve> for {ResolveDuration}
+			- This buff cannot be triggered for {Cooldown} after activation
 			'''
 		Flavor: A lifetime of battles bound in parchment and hide
 	}
@@ -862,9 +862,9 @@ Items: {
 		DisplayName: Art Of Ballistics 3rd Edition
 		Tooltip:
 			'''
-			Gain 4% Ranged critical strike chance
-			Ranged projectiles gain 2 penetration (excludes infinite pierce)
-			{Keyword:Strike}: Gain an additional 15% crit chance and 5% damage for each target hit by that projectile
+			Gain {CritBonus}% Ranged critical strike chance
+			Ranged projectiles gain {Penetration} penetration (excludes infinite pierce)
+			{Keyword:Strike}: Gain an additional {CritPerHit}% crit chance and {DamagePerHit} damage for each target hit by that projectile
 			'''
 		Flavor: Chapter 11: Cascading Damage Theory
 	}
@@ -912,8 +912,8 @@ Items: {
 		DisplayName: Necklace of Bonding
 		Tooltip:
 			'''
-			Increases your max number of minions by 1
-			Gain 2 maximum health for each minion you control
+			Increases your max number of minions by {MinionSlots}
+			Gain {HealthPerMinion} maximum health for each minion you control
 			'''
 		Flavor: F is for friends who do stuff together.
 	}
@@ -932,7 +932,7 @@ Items: {
 
 	CapturedMirage: {
 		DisplayName: Captured Mirage
-		Tooltip: "{Keyword:Focus}: 50% chance to leave a fragile mirage that repeats your shot at 10% damage"
+		Tooltip: "{Keyword:Focus}: {MirageChance} chance to leave a fragile mirage that repeats your shot at {EchoDamage} damage"
 	}
 
 	BearTrap: {
@@ -944,8 +944,8 @@ Items: {
 		DisplayName: Snakebite
 		Tooltip:
 			'''
-			Melee and ranged weapons gain {Increase:3} {Keyword:Poison}
-			Melee and ranged weapons gain {Increase:5} armor penetration
+			Melee and ranged weapons gain {Increase:{PoisonPoints}} {Keyword:Poison}
+			Melee and ranged weapons gain {Increase:{ArmorPenetration}} armor penetration
 			'''
 	}
 

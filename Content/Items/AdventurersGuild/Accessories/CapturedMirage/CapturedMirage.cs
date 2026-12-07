@@ -17,6 +17,9 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
     [Loot(ItemType.Ranged, Rarity.Epic)]
     public class CapturedMirage : OvermorrowAccessory
     {
+        private static readonly Stat MirageChance = Stat.Percent(50);
+        private static readonly Stat EchoDamage = Stat.Percent(10);
+
         public override string Texture => AssetDirectory.GuildItems + Name;
 
         public static int MirageShader => GameShaders.Armor.GetShaderIdFromItemId(ItemID.MirageDye);
@@ -31,8 +34,12 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         protected override void SetAccessoryEffects(AccessoryDefinition definition)
         {
             definition.AddFocusEffect(
-                condition: (player, bow) => MirageEcho.CanSpawn(player) && Main.rand.NextBool(2),
-                effect: (player, bow) => MirageEcho.Spawn(player, player.GetSource_Accessory(GetInstance<CapturedMirage>(player)?.Item))
+                condition: (player, bow) => MirageEcho.CanSpawn(player) && Main.rand.NextFloat() < GetInstance<CapturedMirage>(player).Value(MirageChance),
+                effect: (player, bow) =>
+                {
+                    var instance = GetInstance<CapturedMirage>(player);
+                    MirageEcho.Spawn(player, player.GetSource_Accessory(instance.Item), instance.Value(EchoDamage));
+                }
             );
         }
 

@@ -214,7 +214,7 @@ namespace OvermorrowMod.Core.Items
                 descriptionHeight += wrappedSize.Y;
             }
 
-            string damageText = (projectileTooltip.ProjectileDamage * 100) + "%";
+            string damageText = projectileTooltip.Damage + projectileTooltip.DamageClass.DisplayName;
             var damageSize = ChatManager.GetStringSize(FontAssets.MouseText.Value, damageText, Vector2.One * 1.25f);
             var damageTypeSize = ChatManager.GetStringSize(FontAssets.MouseText.Value, "Damage", Vector2.One * 0.8f);
             float projectileStatsHeight = Math.Max(damageSize.Y, damageTypeSize.Y);
@@ -429,7 +429,7 @@ namespace OvermorrowMod.Core.Items
         private static void DrawProjectileStats(SpriteBatch spriteBatch, ProjectileTooltip projectileTooltip, Vector2 containerPosition, float height)
         {
             var damageClass = projectileTooltip.DamageClass.DisplayName;
-            string damageText = (projectileTooltip.ProjectileDamage) + $"{damageClass}";
+            string damageText = projectileTooltip.Damage + $"{damageClass}";
             var damageSize = ChatManager.GetStringSize(FontAssets.MouseText.Value, damageText, Vector2.One * 1.25f);
             var damageTypeSize = ChatManager.GetStringSize(FontAssets.MouseText.Value, "Damage", Vector2.One * 0.8f);
 
