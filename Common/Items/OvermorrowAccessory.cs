@@ -1,4 +1,5 @@
 using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Content.Items.Archives.Accessories;
 using OvermorrowMod.Core.Items;
 using OvermorrowMod.Core.Items.Accessories;
 using System;
@@ -22,7 +23,24 @@ namespace OvermorrowMod.Common.Items
         public const int FirstAccessorySlot = 3;
         public const int LastAccessorySlot = 9;
 
-        public float Multiplier { get; set; } = 1f;
+        private int ownerIndex = -1;
+        private int equippedSlot;
+
+        // Checked against the owner's slots on every read, so moving an item or its Pentacle counts even while paused.
+        public float Multiplier => TryGetEquippedSlot(out Player owner, out int slot) && Pentacle.IsSlotEnchanted(owner, slot) ? Pentacle.EnchantMultiplier : 1f;
+
+        internal void MarkEquipped(int owner, int slot)
+        {
+            ownerIndex = owner;
+            equippedSlot = slot;
+        }
+
+        protected bool TryGetEquippedSlot(out Player owner, out int slot)
+        {
+            owner = ownerIndex >= 0 ? Main.player[ownerIndex] : null;
+            slot = equippedSlot;
+            return owner != null && owner.armor[slot].type == Type;
+        }
 
         private IReadOnlyDictionary<string, Stat> Stats => StatsOf(GetType());
 
