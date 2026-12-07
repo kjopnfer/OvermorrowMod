@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Content.Buffs;
+using OvermorrowMod.Content.NPCs.Archives;
 using OvermorrowMod.Core.WorldGeneration;
 using System;
 using Terraria;
@@ -14,7 +15,7 @@ namespace OvermorrowMod.Core.Globals
         private const float DashSpeed = 14f;
         private const float SlideDecay = 0.75f;
         public const int MaxCharges = 2;
-        private const int RechargeTicks = 45;
+        private const int RechargeTicks = 90;
 
         /// <summary>
         /// Index order of <see cref="Player.doubleTapCardinalTimer"/>.
@@ -40,6 +41,10 @@ namespace OvermorrowMod.Core.Globals
         public override void OnEnterWorld() => ResetDash();
 
         public override void UpdateDead() => ResetDash();
+
+        public override bool CanBeHitByNPC(NPC npc, ref int cooldownSlot) => dashTicksLeft == 0 || npc.type == ModContent.NPCType<GhostCrawler>() || npc.type == ModContent.NPCType<GhostHead>();
+
+        public override bool CanBeHitByProjectile(Projectile proj) => dashTicksLeft == 0;
 
         public override void PostUpdateEquips()
         {
