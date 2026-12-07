@@ -315,6 +315,15 @@ Buffs: {
 			'''
 	}
 
+	StarryEyes: {
+		DisplayName: Starry Eyes
+		Description:
+			'''
+			50% increased magic damage and attack speed
+			50% increased mana cost
+			'''
+	}
+
 	ChaliceHealth: {
 		DisplayName: Super Health Regeneration
 		Description: Massively increased health regeneration
@@ -428,6 +437,16 @@ TooltipEntities: {
 		Description: {
 			Line0: + {Keyword:Strike}: Your next {Type:True Melee} hit gains doubled damage and 100% crit chance
 			Line1: + Take {DamageReduction} less damage. On {Keyword:Strike}, clear this buff.
+		}
+	}
+
+	StarryEyes: {
+		DisplayName: Starry Eyes
+
+		Description: {
+			Line0: + {Increase:50%} increased magic damage and attack speed
+			Line1: - {Decrease:50%} increased mana cost
+			Line2: + Does not expire until you cast a spell
 		}
 	}
 
@@ -633,6 +652,11 @@ Keywords: {
 		Description: Triggers on hitting an enemy
 	}
 
+	Tranquil: {
+		DisplayName: Tranquil
+		Description: Activates when above a certain mana threshold
+	}
+
 	Vigor: {
 		DisplayName: Vigor
 		Description: Activates while above 80% health
@@ -652,6 +676,11 @@ Items: {
 			5% increased ranged damage
 			{Keyword:Vigor}: Bows have a chance to fire an additional <Projectile:Quill Arrow>
 			'''
+	}
+
+	StargazersCap: {
+		DisplayName: Stargazer's Cap
+		Tooltip: "{Keyword:Tranquil}: After 1 second at max mana, gain <Buff:Starry Eyes>"
 	}
 
 	RelicArmor: {
@@ -1250,11 +1279,11 @@ ArmorSets: {
 		Title: Treasure Hunter
 		TwoPieceBonus:
 			'''
-			{Increase:15%} more coins from enemies
-			{Increase:25%} chance for an extra Monkey Stone
-			Gain a reroll per miniboss or boss killed
+			Gain {Increase:15%} more coins from enemies
+			Enemies have a {Increase:25%} chance to drop an extra Monkey Stone
+			Whenever you kill a miniboss or boss, gain a Reroll
 			'''
-		ThreePieceBonus: Chests and treasure doors show on the map
+		ThreePieceBonus: Unopened chests and treasure doors show on the map
 	}
 }
 
