@@ -31,6 +31,8 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
         private ref float Counter => ref Projectile.ai[1];
 
+        public int StunTicks;
+
         public bool Snapped => State == TrapState.Snapped;
 
         public override bool ShouldUpdatePosition() => false;
@@ -64,7 +66,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
             Snap();
             SoundEngine.PlaySound(SoundID.Item37, Projectile.Center);
 
-            int stunTicks = target.GetGlobalNPC<BearTrapNPC>().Trap();
+            int stunTicks = target.GetGlobalNPC<BearTrapNPC>().Trap(StunTicks);
             if (target.ModNPC is OvermorrowNPC overmorrowNPC)
                 overmorrowNPC.Stun(stunTicks);
         }
@@ -101,20 +103,19 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
     public class BearTrapNPC : GlobalNPC
     {
-        private const int BaseStunTicks = 90;
         private const int ImmunityAfterStun = 180;
 
         public override bool InstancePerEntity => true;
 
-        private int nextStunTicks = BaseStunTicks;
+        private float nextStunShare = 1f;
         private int immuneTicks;
 
         public bool CanBeTrapped => immuneTicks <= 0;
 
-        public int Trap()
+        public int Trap(int baseStunTicks)
         {
-            int stunTicks = nextStunTicks;
-            nextStunTicks /= 2;
+            int stunTicks = (int)(baseStunTicks * nextStunShare);
+            nextStunShare /= 2f;
             immuneTicks = stunTicks + ImmunityAfterStun;
             return stunTicks;
         }

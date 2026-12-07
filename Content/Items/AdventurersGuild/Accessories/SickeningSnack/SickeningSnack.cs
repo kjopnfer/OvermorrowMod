@@ -12,9 +12,9 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
     [Loot(ItemType.Ranged, Rarity.Rare)]
     public class SickeningSnack : OvermorrowAccessory
     {
-        public const float PoisonPoints = 2f;
+        private static readonly Stat PoisonPoints = Stat.Flat(2);
+        internal static readonly Stat BurstShare = Stat.Percent(20);
         public const int SproutInterval = 90;
-        public const float BurstShare = 0.2f;
 
         public override string Texture => AssetDirectory.GuildItems + Name;
 
@@ -27,7 +27,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
         protected override void SetAccessoryEffects(AccessoryDefinition definition) { }
 
-        protected override void UpdateAccessoryEffects(Player player) => player.GetModPlayer<ElementPlayer>().AddBonus(ElementType.Poison, PoisonPoints, DamageClass.Ranged);
+        protected override void UpdateAccessoryEffects(Player player) => player.GetModPlayer<ElementPlayer>().AddBonus(ElementType.Poison, Value(PoisonPoints), DamageClass.Ranged);
     }
 
     public class SickeningSnackNPC : GlobalNPC
@@ -54,7 +54,8 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
             sproutTimer = 0;
             float rootAngle = Main.rand.NextFloat(-MathHelper.Pi - RootArcOverhang, RootArcOverhang);
             float growAngle = rootAngle + Main.rand.NextFloat(-GrowAngleJitter, GrowAngleJitter);
-            Projectile.NewProjectile(Main.LocalPlayer.GetSource_Accessory(snack.Item), npc.Center, Vector2.Zero, ModContent.ProjectileType<SnackMushroom>(), 0, 0f, Main.myPlayer, npc.whoAmI, rootAngle, growAngle);
+            Projectile mushroom = Projectile.NewProjectileDirect(Main.LocalPlayer.GetSource_Accessory(snack.Item), npc.Center, Vector2.Zero, ModContent.ProjectileType<SnackMushroom>(), 0, 0f, Main.myPlayer, npc.whoAmI, rootAngle, growAngle);
+            ((SnackMushroom)mushroom.ModProjectile).BurstShare = snack.Value(SickeningSnack.BurstShare);
         }
     }
 }

@@ -7,6 +7,7 @@ using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.Interfaces;
 using OvermorrowMod.Core.Items.Accessories;
 using OvermorrowMod.Core.Items.Bows;
+using System;
 using Terraria;
 using Terraria.ID;
 using OvermorrowMod.Core.Loot;
@@ -21,7 +22,8 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
         public int ConsecutiveHits { get; private set; } = 0;
         public const int MaxStacks = 5;
-        public const float BonusPerStack = 0.05f;
+        private static readonly Stat BonusPerStack = Stat.Percent(5);
+        private static readonly Stat MaxBonus = Stat.Percent(25);
         protected override void SafeSetDefaults()
         {
             Item.width = 32;
@@ -85,8 +87,8 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
             var instance = GetInstance<PracticeTarget>(player);
             if (instance != null && instance.ConsecutiveHits > 0)
             {
-                float speedBonus = 1f + (instance.ConsecutiveHits * BonusPerStack);
-                stats.ChargeSpeed *= speedBonus;
+                float speedBonus = MathF.Min(instance.ConsecutiveHits * instance.Value(BonusPerStack), instance.Value(MaxBonus));
+                stats.ChargeSpeed *= 1f + speedBonus;
             }
         }
 

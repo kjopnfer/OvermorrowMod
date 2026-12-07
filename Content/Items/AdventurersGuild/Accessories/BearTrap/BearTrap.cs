@@ -21,10 +21,11 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
     [Loot(ItemType.Generic, Rarity.Rare)]
     public class BearTrap : OvermorrowAccessory, ITooltipEntities
     {
-        public const int TrapDamage = 30;
-        private const int MaxHeld = 3;
+        private static readonly Stat TrapDamage = Stat.Flat(30);
+        private static readonly Stat MaxHeld = Stat.Flat(3);
+        private static readonly Stat GainInterval = Stat.Seconds(2).Lower();
+        private static readonly Stat StunDuration = Stat.Seconds(1.5f);
         private const int MaxPlaced = 3;
-        private const int GainInterval = 120;
         private const float MinSpacing = 64f;
 
         public override string Texture => AssetDirectory.GuildItems + Name;
@@ -39,7 +40,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
                 new ProjectileTooltip(ModContent.Request<Texture2D>(Texture).Value,
                     Language.GetTextValue(path + ".DisplayName"),
                     [Language.GetTextValue(path + ".Description.Line0"), Language.GetTextValue(path + ".Description.Line1")],
-                    TrapDamage,
+                    "{TrapDamage}",
                     ProjectileTooltipType.Trap,
                     DamageClass.Generic),
             ];
@@ -75,7 +76,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
         private void GainTrap(Player player)
         {
-            if (held >= MaxHeld || ++gainCounter < GainInterval) return;
+            if (held >= ValueInt(MaxHeld) || ++gainCounter < Ticks(GainInterval)) return;
 
             gainCounter = 0;
             held++;
@@ -93,8 +94,9 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
             held--;
             int trapType = ModContent.ProjectileType<PlacedBearTrap>();
-            int damage = (int)player.GetTotalDamage(DamageClass.Generic).ApplyTo(TrapDamage);
-            Projectile.NewProjectile(player.GetSource_Accessory(Item), player.Bottom - new Vector2(0, PlacedBearTrap.Height / 2f), Vector2.Zero, trapType, damage, 0f, player.whoAmI);
+            int damage = (int)player.GetTotalDamage(DamageClass.Generic).ApplyTo(Value(TrapDamage));
+            Projectile trap = Projectile.NewProjectileDirect(player.GetSource_Accessory(Item), player.Bottom - new Vector2(0, PlacedBearTrap.Height / 2f), Vector2.Zero, trapType, damage, 0f, player.whoAmI);
+            ((PlacedBearTrap)trap.ModProjectile).StunTicks = Ticks(StunDuration);
             SoundEngine.PlaySound(SoundID.Dig, player.Bottom);
         }
     }

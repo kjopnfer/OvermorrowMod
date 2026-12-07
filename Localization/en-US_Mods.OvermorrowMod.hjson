@@ -427,7 +427,7 @@ TooltipEntities: {
 
 		Description: {
 			Line0: + {Keyword:Strike}: Your next {Type:True Melee} hit gains doubled damage and 100% crit chance
-			Line1: + Take 15% less damage. On {Keyword:Strike}, clear this buff.
+			Line1: + Take {DamageReduction} less damage. On {Keyword:Strike}, clear this buff.
 		}
 	}
 
@@ -464,7 +464,7 @@ TooltipEntities: {
 		DisplayName: Bear Trap
 
 		Description: {
-			Line0: + Stuns any enemy that walks over it for 1.5 seconds
+			Line0: + Stuns any enemy that walks over it for {StunDuration}
 			Line1: - Repeated triggers on the same enemy are shorter
 		}
 	}
@@ -890,8 +890,8 @@ Items: {
 		Tooltip:
 			'''
 			{Keyword:Strike}:
-			- Each consecutive {Type:Arrow} hit increases your {Type:Bow} draw speed by 5%
-			- Draw speed bonus stacks up to a maximum of 25%
+			- Each consecutive {Type:Arrow} hit increases your {Type:Bow} draw speed by {BonusPerStack}
+			- Draw speed bonus stacks up to a maximum of {MaxBonus}
 			On missed shot, reset your draw speed bonus
 			'''
 		Flavor: I guess they never miss.
@@ -925,7 +925,7 @@ Items: {
 			{Keyword:Prepared}:
 			- Gain <Buff:Sharpened Intent>
 			- This buff does not expire while {Keyword:Prepared} is active
-			Take 15% less damage while you have <Buff:Sharpened Intent>
+			Take {DamageReduction} less damage while you have <Buff:Sharpened Intent>
 			'''
 		Flavor: A novice knows how to swing a blade, a master knows when to.
 	}
@@ -937,7 +937,7 @@ Items: {
 
 	BearTrap: {
 		DisplayName: Trapper's Armaments
-		Tooltip: "{Keyword:Prepared}: Gain a <Projectile:Bear Trap> every 2 seconds, up to 3"
+		Tooltip: "{Keyword:Prepared}: Gain a <Projectile:Bear Trap> every {GainInterval}, up to {MaxHeld}"
 	}
 
 	Snakebite: {
@@ -953,8 +953,8 @@ Items: {
 		DisplayName: Sickening Snack
 		Tooltip:
 			'''
-			Ranged weapons gain {Increase:2} {Keyword:Poison}
-			Poisoned enemies sprout mushrooms that deal 20% of their current {Keyword:Poison} as damage
+			Ranged weapons gain {Increase:{PoisonPoints}} {Keyword:Poison}
+			Poisoned enemies sprout mushrooms that deal {BurstShare} of their current {Keyword:Poison} as damage
 			'''
 	}
 
