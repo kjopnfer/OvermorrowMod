@@ -1,5 +1,5 @@
 using OvermorrowMod.Common.Items;
-using OvermorrowMod.Content.Items.AdventurersGuild.Accessories;
+using OvermorrowMod.Content.Items.Archives.Accessories;
 using System;
 using System.Collections.Generic;
 using Terraria;

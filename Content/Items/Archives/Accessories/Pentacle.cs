@@ -1,20 +1,21 @@
+using OvermorrowMod.Common;
 using OvermorrowMod.Common.Items;
 using OvermorrowMod.Core.Items.Accessories;
 using Terraria;
 using Terraria.ID;
 
-namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
+namespace OvermorrowMod.Content.Items.Archives.Accessories
 {
     public class Pentacle : OvermorrowAccessory
     {
         // A Pentacle under a Pentacle doesn't chain.
         public static readonly Stat EnchantBonus = Stat.Percent(50).Fixed();
 
-        public override string Texture => "Terraria/Images/Item_" + ItemID.CelestialSigil;
+        public override string Texture => AssetDirectory.ArchiveItems + Name;
 
         protected override void SafeSetDefaults()
         {
-            Item.width = 32;
+            Item.width = 44;
             Item.height = 32;
             Item.rare = ItemRarityID.Orange;
             Item.value = Item.sellPrice(gold: 2);

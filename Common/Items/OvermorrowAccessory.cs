@@ -45,7 +45,9 @@ namespace OvermorrowMod.Common.Items
 
         public int Ticks(Stat stat) => ModUtils.SecondsToTicks(Value(stat));
 
-        private bool IsBoosted(Stat stat) => !stat.IsFixed && Multiplier != 1f;
+        public bool IsEnchanted => Multiplier != 1f;
+
+        private bool IsBoosted(Stat stat) => !stat.IsFixed && IsEnchanted;
 
         /// <summary>
         /// While boosted, {Tag:{StatName}} drops its tag for the enchanted color.
