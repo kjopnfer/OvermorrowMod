@@ -1,6 +1,11 @@
+using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Core.Items;
 using OvermorrowMod.Core.Items.Accessories;
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text.RegularExpressions;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -9,6 +14,61 @@ namespace OvermorrowMod.Common.Items
     public abstract class OvermorrowAccessory : ModItem
     {
         private static Dictionary<Type, AccessoryDefinition> _definitions = new();
+        private static readonly Dictionary<Type, IReadOnlyDictionary<string, Stat>> statsByType = new();
+
+        private static readonly Regex TaggedStatPlaceholder = new(@"\{(\w+):\{([A-Za-z]\w*)\}\}");
+        public static readonly Regex StatPlaceholder = new(@"\{([A-Za-z]\w*)\}");
+
+        public float Multiplier { get; set; } = 1f;
+
+        public IReadOnlyDictionary<string, Stat> Stats => StatsOf(GetType());
+
+        public static IReadOnlyDictionary<string, Stat> StatsOf(Type type)
+        {
+            if (!statsByType.TryGetValue(type, out var stats))
+            {
+                stats = type.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+                    .Where(field => field.FieldType == typeof(Stat))
+                    .ToDictionary(field => field.Name, field => (Stat)field.GetValue(null));
+                statsByType[type] = stats;
+            }
+
+            return stats;
+        }
+
+        public float Value(Stat stat) => stat.Scaled(Multiplier);
+
+        public int ValueInt(Stat stat) => (int)Value(stat);
+
+        public int Ticks(Stat stat) => ModUtils.SecondsToTicks(Value(stat));
+
+        private bool IsBoosted(Stat stat) => !stat.IsFixed && Multiplier != 1f;
+
+        /// <summary>
+        /// Replaces each {StatName} with its scaled value. A stat wrapped in a highlight tag such as {Increase:{StatName}} takes the enchanted color while boosted.
+        /// </summary>
+        public string FillStats(string text)
+        {
+            text = TaggedStatPlaceholder.Replace(text, match =>
+            {
+                if (!Stats.TryGetValue(match.Groups[2].Value, out Stat stat))
+                    return match.Value;
+
+                string value = stat.Format(Multiplier);
+                return IsBoosted(stat) ? Enchanted(value) : $"{{{match.Groups[1].Value}:{value}}}";
+            });
+
+            return StatPlaceholder.Replace(text, match =>
+            {
+                if (!Stats.TryGetValue(match.Groups[1].Value, out Stat stat))
+                    return match.Value;
+
+                string value = stat.Format(Multiplier);
+                return IsBoosted(stat) ? Enchanted(value) : value;
+            });
+        }
+
+        private static string Enchanted(string value) => $"[c/{TooltipConfiguration.EnchantedColor.Hex3()}:{value}]";
 
         public sealed override void SetDefaults()
         {

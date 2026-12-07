@@ -297,7 +297,7 @@ namespace OvermorrowMod.Core.Items
                 descriptionHeight += wrappedSize.Y;
             }
 
-            string durationText = buffTooltip.BuffTime + " seconds";
+            string durationText = buffTooltip.Duration;
             var durationSize = ChatManager.GetStringSize(FontAssets.MouseText.Value, durationText, Vector2.One * 1.25f);
             var timeTypeSize = ChatManager.GetStringSize(FontAssets.MouseText.Value, "Time", Vector2.One * 0.8f);
             float buffStatsHeight = Math.Max(durationSize.Y, timeTypeSize.Y);
@@ -450,7 +450,7 @@ namespace OvermorrowMod.Core.Items
 
         private static void DrawBuffStats(SpriteBatch spriteBatch, BuffTooltip buffTooltip, Vector2 containerPosition, float height)
         {
-            string durationText = buffTooltip.BuffTime + " seconds";
+            string durationText = buffTooltip.Duration;
             var durationSize = ChatManager.GetStringSize(FontAssets.MouseText.Value, durationText, Vector2.One * 1.25f);
             var timeTypeSize = ChatManager.GetStringSize(FontAssets.MouseText.Value, "Time", Vector2.One * 0.8f);
 

@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
+using OvermorrowMod.Common.Items;
 using OvermorrowMod.Common.Tooltips;
 using OvermorrowMod.Core.Elements;
 using OvermorrowMod.Core.Interfaces;
@@ -46,7 +47,11 @@ namespace OvermorrowMod.Core.Globals
             if (!TooltipSystem.IsTooltipKeyPressed)
                 return base.PreDrawTooltip(item, lines, ref x, ref y);
 
-            var orderedTooltips = TooltipEntities.OrderBy(obj => obj.Priority).ToList();
+            IEnumerable<TooltipEntity> entities = TooltipEntities;
+            if (item.ModItem is OvermorrowAccessory accessory)
+                entities = entities.Select(entity => entity.Fill(accessory.FillStats));
+
+            var orderedTooltips = entities.OrderBy(obj => obj.Priority).ToList();
             string widest = lines.OrderBy(n => ChatManager.GetStringSize(FontAssets.MouseText.Value, n.Text, Vector2.One).X).Last().Text;
 
             // Use TooltipRenderer for all drawing logic
@@ -133,6 +138,12 @@ namespace OvermorrowMod.Core.Globals
             {
                 if (!TooltipSystem.IsTooltipKeyPressed)
                     tooltips.Add(new TooltipLine(Mod, "TooltipKey", "<Key:Hold SHIFT for more info>"));
+            }
+
+            if (item.ModItem is OvermorrowAccessory accessory)
+            {
+                foreach (TooltipLine line in tooltips)
+                    line.Text = accessory.FillStats(line.Text);
             }
 
             // Process keywords and parse text

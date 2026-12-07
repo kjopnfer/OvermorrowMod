@@ -1,4 +1,5 @@
 using OvermorrowMod.Common.Items;
+using OvermorrowMod.Content.Items.AdventurersGuild.Accessories;
 using System;
 using System.Collections.Generic;
 using Terraria;
@@ -11,14 +12,37 @@ namespace OvermorrowMod.Core.Items.Accessories
     {
         private HashSet<Type> _activeAccessories = new();
         private HashSet<Type> _lastFrameAccessories = new();
+        private readonly List<OvermorrowAccessory> enchanted = new();
 
-        
+        private const int FirstAccessorySlot = 3;
+        private const int LastAccessorySlot = 9;
 
         public override void ResetEffects()
         {
             // Store what was active last frame before clearing
             _lastFrameAccessories = new HashSet<Type>(_activeAccessories);
             ClearActiveAccessories();
+            ApplyEnchantments();
+        }
+
+        private void ApplyEnchantments()
+        {
+            foreach (OvermorrowAccessory accessory in enchanted)
+                accessory.Multiplier = 1f;
+            enchanted.Clear();
+
+            for (int slot = FirstAccessorySlot + 1; slot <= LastAccessorySlot; slot++)
+            {
+                if (Player.armor[slot].ModItem is not Pentacle pentacle || !Player.IsItemSlotUnlockedAndUsable(slot))
+                    continue;
+
+                int above = slot - 1;
+                if (Player.armor[above].ModItem is not OvermorrowAccessory target || !Player.IsItemSlotUnlockedAndUsable(above))
+                    continue;
+
+                target.Multiplier *= 1f + pentacle.Value(Pentacle.EnchantBonus);
+                enchanted.Add(target);
+            }
         }
 
         /// <summary>
