@@ -27,14 +27,14 @@ namespace OvermorrowMod.Core.Runs
 
         public void RecordKill(NPC npc)
         {
-            KillTier? tier = npc.ModNPC is ITieredEnemy tiered ? tiered.Tier switch
+            KillTier? tier = EnemyTiers.Of(npc) switch
             {
                 EnemyTier.Common => KillTier.Enemy,
                 EnemyTier.Elite => KillTier.Elite,
                 EnemyTier.Miniboss => KillTier.Miniboss,
                 EnemyTier.Boss => KillTier.Boss,
                 _ => null,
-            } : npc.boss ? KillTier.Boss : KillTier.Enemy;
+            };
 
             if (tier is KillTier kill) KillsByTier[(int)kill]++;
         }

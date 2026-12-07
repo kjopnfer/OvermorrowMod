@@ -61,15 +61,20 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
             try
             {
                 var sw = System.Diagnostics.Stopwatch.StartNew();
-                CreateLayout(rand).Build(new Point(centerX, centerY), rand);
+                var layout = CreateLayout(rand);
+                layout.Build(new Point(centerX, centerY), rand);
 
                 sw.Stop();
                 Terraria.ModLoader.Logging.PublicLogger.Info($"OvermorrowDungeon layout built in {sw.ElapsedMilliseconds} ms");
+
+                PostBuild(layout, rand);
             }
             finally
             {
                 Common.TextureMapping.TexGen.ClearCache();
             }
         }
+
+        protected virtual void PostBuild(DungeonLayout layout, Random rand) { }
     }
 }

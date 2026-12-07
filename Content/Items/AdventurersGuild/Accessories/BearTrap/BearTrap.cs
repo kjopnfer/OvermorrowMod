@@ -1,0 +1,109 @@
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using OvermorrowMod.Common;
+using OvermorrowMod.Common.Input;
+using OvermorrowMod.Common.Items;
+using OvermorrowMod.Common.Tooltips;
+using OvermorrowMod.Core.Interfaces;
+using OvermorrowMod.Core.Items.Accessories;
+using OvermorrowMod.Core.Loot;
+using System.Collections.Generic;
+using System.Linq;
+using Terraria;
+using Terraria.Audio;
+using Terraria.GameInput;
+using Terraria.ID;
+using Terraria.Localization;
+using Terraria.ModLoader;
+
+namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
+{
+    [Loot(ItemType.Generic, Rarity.Rare)]
+    public class BearTrap : OvermorrowAccessory, ITooltipEntities
+    {
+        public const int TrapDamage = 30;
+        private const int MaxHeld = 3;
+        private const int MaxPlaced = 3;
+        private const int GainInterval = 120;
+        private const float MinSpacing = 64f;
+
+        public override string Texture => AssetDirectory.GuildItems + Name;
+
+        private int gainCounter;
+        private int held;
+
+        public List<TooltipEntity> TooltipObjects()
+        {
+            var path = LocalizationPath.TooltipEntities + nameof(PlacedBearTrap);
+            return [
+                new ProjectileTooltip(ModContent.Request<Texture2D>(Texture).Value,
+                    Language.GetTextValue(path + ".DisplayName"),
+                    [Language.GetTextValue(path + ".Description.Line0"), Language.GetTextValue(path + ".Description.Line1")],
+                    TrapDamage,
+                    ProjectileTooltipType.Trap,
+                    DamageClass.Generic),
+            ];
+        }
+
+        protected override void SafeSetDefaults()
+        {
+            Item.width = 32;
+            Item.height = 28;
+            Item.value = Item.sellPrice(gold: 1, silver: 50);
+        }
+
+        protected override void SetAccessoryEffects(AccessoryDefinition definition)
+        {
+            definition.AddPreparedEffect(
+                condition: (player) => true,
+                effect: (player) => GetInstance<BearTrap>(player)?.GainTrap(player)
+            );
+        }
+
+        public override void ResetVariables()
+        {
+            gainCounter = 0;
+            held = 0;
+        }
+
+        public override void ModifyTooltips(List<TooltipLine> tooltips)
+        {
+            string key = OvermorrowKeybinds.PlaceTrapKey?.GetAssignedKeys().FirstOrDefault() ?? Language.GetTextValue(LocalizationPath.UI + "UnboundKey");
+            int index = tooltips.FindLastIndex(line => line.Mod == "Terraria" && line.Name.StartsWith("Tooltip"));
+            tooltips.Insert(index + 1, new TooltipLine(Mod, "PlaceTrapHint", Language.GetTextValue(LocalizationPath.UI + "PlaceTrapHint", key)));
+        }
+
+        private void GainTrap(Player player)
+        {
+            if (held >= MaxHeld || ++gainCounter < GainInterval) return;
+
+            gainCounter = 0;
+            held++;
+            SoundEngine.PlaySound(SoundID.Unlock, player.Center);
+        }
+
+        public void TryPlaceTrap(Player player)
+        {
+            if (held == 0 || player.velocity.Y != 0f) return;
+
+            var traps = Main.projectile.Where(p => p.active && p.owner == player.whoAmI && p.ModProjectile is PlacedBearTrap { Snapped: false }).ToList();
+            if (traps.Any(p => p.Center.Distance(player.Bottom) < MinSpacing)) return;
+
+            if (traps.Count >= MaxPlaced) ((PlacedBearTrap)traps.MinBy(p => p.timeLeft).ModProjectile).Discard();
+
+            held--;
+            int trapType = ModContent.ProjectileType<PlacedBearTrap>();
+            int damage = (int)player.GetTotalDamage(DamageClass.Generic).ApplyTo(TrapDamage);
+            Projectile.NewProjectile(player.GetSource_Accessory(Item), player.Bottom - new Vector2(0, PlacedBearTrap.Height / 2f), Vector2.Zero, trapType, damage, 0f, player.whoAmI);
+            SoundEngine.PlaySound(SoundID.Dig, player.Bottom);
+        }
+    }
+
+    public class BearTrapPlayer : ModPlayer
+    {
+        public override void ProcessTriggers(TriggersSet triggersSet)
+        {
+            if (OvermorrowKeybinds.PlaceTrapKey?.JustPressed == true) OvermorrowAccessory.GetInstance<BearTrap>(Player)?.TryPlaceTrap(Player);
+        }
+    }
+}

@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Content.Items.Archives.Armor;
 using System;
 using System.Collections.Generic;
 using Terraria;
@@ -123,6 +124,12 @@ namespace OvermorrowMod.Content.Projectiles.Archives
             if (launched)
             {
                 LaunchAI();
+                return;
+            }
+
+            if (!player.GetModPlayer<RelicArmorPlayer>().relicArmorEquipped)
+            {
+                Projectile.Kill();
                 return;
             }
 

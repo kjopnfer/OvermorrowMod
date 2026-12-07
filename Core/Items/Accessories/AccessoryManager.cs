@@ -56,8 +56,8 @@ namespace OvermorrowMod.Core.Items.Accessories
             AccessoryKeywords.OnQuickslot += (player, item) =>
                 TriggerKeywordEffects(AccessoryKeywordTypes.Quickslot, player, item);
 
-            AccessoryKeywords.OnRespite += (player) =>
-                TriggerKeywordEffects(AccessoryKeywordTypes.Respite, player);
+            AccessoryKeywords.OnPrepared += (player) =>
+                TriggerKeywordEffects(AccessoryKeywordTypes.Prepared, player);
 
             AccessoryKeywords.OnSecondary += (player, item) =>
                 TriggerKeywordEffects(AccessoryKeywordTypes.Secondary, player, item);

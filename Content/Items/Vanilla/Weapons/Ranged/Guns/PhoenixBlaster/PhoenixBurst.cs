@@ -4,6 +4,7 @@ using OvermorrowMod.Common;
 using OvermorrowMod.Common.Particles;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Particles;
+using OvermorrowMod.Core.Elements;
 using OvermorrowMod.Core.Particles;
 using ReLogic.Content;
 using Terraria;
@@ -16,6 +17,8 @@ namespace OvermorrowMod.Content.Items.Vanilla.Weapons.Ranged
 {
     public class PhoenixBurst : ModProjectile
     {
+        private const float BurnPoints = 40f;
+
         public override string Texture => AssetDirectory.Empty;
         public override void SetStaticDefaults()
         {
@@ -69,9 +72,10 @@ namespace OvermorrowMod.Content.Items.Vanilla.Weapons.Ranged
 
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
+            target.GetGlobalNPC<ElementNPC>().AddPoints(target, ElementType.Burn, BurnPoints, Projectile.owner);
+
             if (!target.HasBuff<PhoenixMarkBuff>())
             {
-                target.AddBuff(BuffID.OnFire, 360);
                 target.AddBuff(ModContent.BuffType<PhoenixMarkBuff>(), 360);
                 Projectile.NewProjectile(null, target.Center, Vector2.Zero, ModContent.ProjectileType<PhoenixMark>(), 0, 0f, Projectile.owner, target.whoAmI);
             }

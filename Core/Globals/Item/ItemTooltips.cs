@@ -2,11 +2,14 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Tooltips;
+using OvermorrowMod.Core.Elements;
 using OvermorrowMod.Core.Interfaces;
 using OvermorrowMod.Core.Items;
+using OvermorrowMod.Core.Items.ArmorSets;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
@@ -78,6 +81,8 @@ namespace OvermorrowMod.Core.Globals
             // Add weapon type
             AddWeaponTypeTooltip(item, tooltips);
 
+            AddElementsToDamageLine(item, tooltips);
+
             // Add tooltips from interface
             var interfaceTooltips = TooltipSystem.GetTooltipLines(item);
             foreach (var tooltipText in interfaceTooltips)
@@ -107,6 +112,8 @@ namespace OvermorrowMod.Core.Globals
                 tooltips.Add(new TooltipLine(Mod, $"Tooltip{i}", tooltipLine.Text));
             }
 
+            AddArmorSetTooltip(item, tooltips);
+
             // Draw flavor text
             var flavorKey = LocalizationPath.Items + name + ".Flavor";
             //Main.NewText(Language.GetTextValue(flavorKey));
@@ -135,11 +142,44 @@ namespace OvermorrowMod.Core.Globals
             base.ModifyTooltips(item, tooltips);
         }
 
+        private void AddArmorSetTooltip(Item item, List<TooltipLine> tooltips)
+        {
+            ArmorSet set = ArmorSet.Of(item.type);
+            if (set == null) return;
+
+            int worn = Main.LocalPlayer.GetModPlayer<ArmorSetPlayer>().PiecesWorn(set);
+            tooltips.Add(new TooltipLine(Mod, "ArmorSetName", $"[c/FFA500:{set.DisplayName.Value} ({worn}/{set.Pieces.Length})]"));
+
+            string[] bonus = [.. ArmorSetTier(set.TwoPieceBonus, 2, worn), .. ArmorSetTier(set.ThreePieceBonus, 3, worn)];
+            TooltipEntities.RemoveAll(entity => entity is SetBonusTooltip);
+            TooltipEntities.Add(TooltipEntity.CreateSetBonusTooltip(set.Title.Value, set.DisplayName.Value, bonus, [.. set.Pieces]));
+        }
+
+        private static IEnumerable<string> ArmorSetTier(LocalizedText bonus, int pieces, int worn)
+        {
+            bool active = worn >= pieces;
+            string header = Language.GetTextValue(LocalizationPath.UI + "ArmorSetTier", pieces);
+            IEnumerable<string> lines = bonus.Value.Split('\n').Select(line => " + " + line);
+            if (active) return lines.Prepend($"[c/F1FA8C:{header}]");
+
+            // Color tags can't nest.
+            return lines.Prepend(header).Select(line => $"[c/808080:{Regex.Replace(line, @"{\w+:(.+?)}", "$1")}]");
+        }
+
         private static bool IsWoodArmor(int itemType) =>
             itemType == ItemID.WoodHelmet || itemType == ItemID.WoodBreastplate || itemType == ItemID.WoodGreaves;
 
         private static bool IsCowboyArmor(int itemType) =>
             itemType == ItemID.CowboyHat || itemType == ItemID.CowboyJacket || itemType == ItemID.CowboyPants;
+
+        private static void AddElementsToDamageLine(Item item, List<TooltipLine> tooltips)
+        {
+            TooltipLine damage = tooltips.Find(line => line.Name == "Damage");
+            if (damage == null) return;
+
+            foreach (ElementHit element in Main.LocalPlayer.GetModPlayer<ElementPlayer>().ElementsFor(item))
+                damage.Text += " / " + Language.GetTextValue(LocalizationPath.UI + "ElementDamage", (int)element.Points, element.Type);
+        }
 
         private void AddWeaponTypeTooltip(Item item, List<TooltipLine> tooltips)
         {

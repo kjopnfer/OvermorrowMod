@@ -118,6 +118,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         private readonly List<(int Node, LayoutDirection Dir, Func<GridRoom> Factory)> _exits = new();
         private int _rootId = -1;
 
+        public IEnumerable<DungeonContent> Contents => _nodes.Select(node => node.Content);
+
         /// <summary>Adds a dungeon and returns its handle.</summary>
         public int Add(DungeonContent content)
         {

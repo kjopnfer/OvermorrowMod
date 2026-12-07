@@ -70,16 +70,35 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private float maxFallSpeed = 16f;
         private float gravity = 0.8f;
-        private float retractSpeed = 4f;
-
-        private float swingFrequency = 0.1f;
-        private float initialSwingAmplitude = 0f;
-        private float swingDamping = 0.65f;
 
         private float currentFallSpeed = 0f;
-        private float targetRotation = 0f;
         private float maxTiltAngle = MathHelper.ToRadians(10f);
         private float tiltDirection = 1f;
+
+        private const float RestChainLength = 54f;
+        private const float LiftAcceleration = 0.05f;
+        private const float LiftDeceleration = 0.04f;
+        private const float MaxLiftSpeed = 3f;
+        private const float MinLiftSpeed = 0.6f;
+        private const float SwingGravity = 0.5f;
+        private const float SwingDamping = 0.99f;
+        private const float LiftSwingKick = 0.003f;
+        private const float TiltStiffness = 0.012f;
+        private const float GroundTiltDamping = 0.85f;
+        private const float HangingTiltDamping = 0.95f;
+        private const float LiftTiltKick = 0.01f;
+        private const float BobStiffness = 0.2f;
+        private const float BobDamping = 0.8f;
+        private const float BobKick = 2f;
+
+        private float liftDepth;
+        private float liftSpeed;
+        private float swingAngle;
+        private float swingVelocity;
+        private float tilt;
+        private float tiltVelocity;
+        private float bobOffset;
+        private float bobVelocity;
 
         private int detectionRange = 200;
         public override bool CanHitNPC(NPC target)
@@ -159,6 +178,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             if (AIState == 0)
             {
+                HangFromChain();
+
                 if (Cooldown > 0)
                 {
                     Cooldown--;
@@ -176,6 +197,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
                             PitchVariance = 0.6f
                         });
 
+                        swingAngle = swingVelocity = tilt = tiltVelocity = bobOffset = bobVelocity = 0f;
+                        NPC.rotation = 0f;
                         AIState = 1;
                         AICounter = 0;
                     }
@@ -185,12 +208,12 @@ namespace OvermorrowMod.Content.NPCs.Archives
             {
                 float wiggleIntensity = 2f;
                 float wiggleX = (float)Math.Sin(AICounter * 0.5f) * wiggleIntensity;
+                NPC.velocity = Vector2.Zero;
                 NPC.Center = originalPosition + new Vector2(wiggleX, 0);
 
                 if (AICounter >= 15)
                 {
                     tiltDirection = Main.rand.NextBool() ? 1f : -1f;
-                    initialSwingAmplitude = maxTiltAngle;
                     AIState = 2;
                     AICounter = 0;
                 }
@@ -239,6 +262,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
                     SpawnImpactParticles();
                     NPC.Bottom = new Vector2(NPC.Center.X, bottomCenter.Y * 16);
+                    liftDepth = NPC.Center.Y - originalPosition.Y;
+                    tilt = NPC.rotation;
+                    tiltVelocity = 0f;
                     AIState = 3;
                     AICounter = 0;
                     NPC.velocity.Y = 0;
@@ -247,40 +273,61 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
             else if (AIState == 3)
             {
+                UpdateTilt(GroundTiltDamping);
+                NPC.rotation = tilt;
+
                 if (AICounter >= 120)
                 {
+                    liftSpeed = 0f;
+                    swingVelocity = Main.rand.NextFloat(-1f, 1f) * LiftSwingKick;
+                    tiltVelocity += tiltDirection * LiftTiltKick;
                     AIState = 4;
                     AICounter = 0;
                 }
             }
             else if (AIState == 4)
             {
-                if (Vector2.Distance(NPC.Center, originalPosition) > 10f)
+                liftSpeed = Math.Min(liftSpeed + LiftAcceleration, MaxLiftSpeed);
+                liftSpeed = Math.Min(liftSpeed, Math.Max(MathF.Sqrt(2f * LiftDeceleration * liftDepth), MinLiftSpeed));
+                liftDepth -= liftSpeed;
+
+                if (liftDepth <= 0f)
                 {
-                    Vector2 direction = Vector2.Normalize(originalPosition - NPC.Center);
-                    float baseSpeed = retractSpeed;
-
-                    float retractProgress = 1f - (Vector2.Distance(NPC.Center, originalPosition) / Vector2.Distance(NPC.Center, originalPosition));
-                    retractProgress = MathHelper.Clamp(retractProgress, 0f, 1f);
-
-                    float currentSwingAmplitude = initialSwingAmplitude * (float)Math.Pow(swingDamping, AICounter * 0.1f);
-                    float swingOffset = (float)Math.Sin(AICounter * swingFrequency) * currentSwingAmplitude * tiltDirection;
-
-                    NPC.rotation = swingOffset;
-
-                    Vector2 horizontalSwing = new Vector2((float)Math.Sin(AICounter * swingFrequency) * currentSwingAmplitude * tiltDirection * 80f, 0);
-                    NPC.velocity = direction * baseSpeed + horizontalSwing * 0.2f;
-                }
-                else
-                {
-                    NPC.Center = originalPosition;
-                    NPC.velocity = Vector2.Zero;
-                    NPC.rotation = 0f;
+                    liftDepth = 0f;
+                    bobVelocity = -liftSpeed * BobKick;
                     AIState = 0;
                     AICounter = 0;
                     Cooldown = 120f;
                 }
+
+                HangFromChain();
             }
+        }
+
+        private void UpdateTilt(float damping)
+        {
+            tiltVelocity -= tilt * TiltStiffness;
+            tiltVelocity *= damping;
+            tilt += tiltVelocity;
+        }
+
+        private void HangFromChain()
+        {
+            float length = RestChainLength + liftDepth;
+            swingVelocity -= SwingGravity / length * MathF.Sin(swingAngle);
+            swingVelocity *= SwingDamping;
+            swingAngle += swingVelocity;
+
+            UpdateTilt(HangingTiltDamping);
+
+            bobVelocity -= bobOffset * BobStiffness;
+            bobVelocity *= BobDamping;
+            bobOffset += bobVelocity;
+
+            Vector2 pivot = originalPosition - Vector2.UnitY * RestChainLength;
+            Vector2 target = pivot + new Vector2(MathF.Sin(swingAngle), MathF.Cos(swingAngle)) * length + Vector2.UnitY * bobOffset;
+            NPC.velocity = target - NPC.Center;
+            NPC.rotation = swingAngle + tilt;
         }
 
         private void SpawnImpactParticles()

@@ -2,10 +2,21 @@ Keybinds: {
 	Reload.DisplayName: Reload
 	ParticleDebugSpawn.DisplayName: Particle Debug Spawn
 	ParticleEditorToggle.DisplayName: Particle Editor Toggle
+	PlaceTrap.DisplayName: Place Bear Trap
 }
 
 UI: {
 	ReloadBindHint: Reload key unbound: bind one in Controls
+	PlaceTrapHint: Press {0} to place a trap
+	UnboundKey: "[unbound]"
+	ElementDamage: "{0} {{Keyword:{1}}}"
+
+	ElementPopup: {
+		Burn: ON FIRE!
+		Poison: POISONED!
+		Necrotic: WITHERED!
+		CursedInferno: CURSED INFERNO!
+	}
 
 	RewardSelection: {
 		Title: Choose One
@@ -34,6 +45,7 @@ UI: {
 	}
 
 	MonkeyStones.Label: Stones
+	ArmorSetTier: ({0}) Set:
 
 	RunStats: {
 		Stats: Stats
@@ -298,6 +310,7 @@ Buffs: {
 		Description:
 			'''
 			Your next True Melee hit gains doubled damage and 100% crit chance
+			Take 15% less damage
 			On Strike, clear this buff
 			'''
 	}
@@ -414,7 +427,7 @@ TooltipEntities: {
 
 		Description: {
 			Line0: + {Keyword:Strike}: Your next {Type:True Melee} hit gains doubled damage and 100% crit chance
-			Line1: + On {Keyword:Strike}, clear this buff. You cannot regain this buff for 5 seconds.
+			Line1: + Take 15% less damage. On {Keyword:Strike}, clear this buff.
 		}
 	}
 
@@ -444,6 +457,15 @@ TooltipEntities: {
 			Line1: + Deals damage to all enemies within the circle, including the target
 			Line2: + Releases bursts of plasma while active
 			Line3: - Only one can be active per Player
+		}
+	}
+
+	PlacedBearTrap: {
+		DisplayName: Bear Trap
+
+		Description: {
+			Line0: + Stuns any enemy that walks over it for 1.5 seconds
+			Line1: - Repeated triggers on the same enemy are shorter
 		}
 	}
 
@@ -516,6 +538,21 @@ LoadingTips: {
 }
 
 Keywords: {
+	Burn: {
+		DisplayName: Burn
+		Description: Fills a meter. When full, deals damage and sets the target on fire. Drains over time
+	}
+
+	Poison: {
+		DisplayName: Poison
+		Description: Fills a small meter. When full, the target is poisoned and takes 10% of the meter as damage each second, using it up
+	}
+
+	Necrotic: {
+		DisplayName: Necrotic
+		Description: Fills a large meter. Bursts for 10% of max life when full. Weaker on bosses
+	}
+
 	Collectible: {
 		DisplayName: Collectible
 		Description: A consumable that grants an effect for the current run.
@@ -571,9 +608,9 @@ Keywords: {
 		Description: Activates while this item is in your hotbar
 	}
 
-	Respite: {
-		DisplayName: Respite
-		Description: Triggers after 5 seconds without dealing or taking damage
+	Prepared: {
+		DisplayName: Prepared
+		Description: Activates after 5 seconds without dealing or taking damage, until you deal or take damage
 	}
 
 	Retaliate: {
@@ -708,7 +745,7 @@ Items: {
 		DisplayName: Phoenix Blaster
 		Tooltip:
 			'''
-			{Keyword:Reload}: Release a burst of flame, inflicting <Debuff:Phoenix Mark>
+			{Keyword:Reload}: Release a burst of flame that adds 40 {Keyword:Burn} and inflicts <Debuff:Phoenix Mark>
 			{Keyword:Misfire}: Damage yourself, inflicting <Debuff:On Fire!>
 			'''
 	}
@@ -880,12 +917,76 @@ Items: {
 		DisplayName: Simple Scabbard
 		Tooltip:
 			'''
-			{Keyword:Respite}:
+			{Keyword:Prepared}:
 			- Gain <Buff:Sharpened Intent>
-			- If you did not have <Buff:Sharpened Intent> before, restore 20 health
-			- This buff does not expire while {Keyword:Respite} is active
+			- This buff does not expire while {Keyword:Prepared} is active
+			Take 15% less damage while you have <Buff:Sharpened Intent>
 			'''
 		Flavor: A novice knows how to swing a blade, a master knows when to.
+	}
+
+	CapturedMirage: {
+		DisplayName: Captured Mirage
+		Tooltip: "{Keyword:Focus}: 50% chance to leave a fragile mirage that repeats your shot at 10% damage"
+	}
+
+	BearTrap: {
+		DisplayName: Trapper's Armaments
+		Tooltip: "{Keyword:Prepared}: Gain a <Projectile:Bear Trap> every 2 seconds, up to 3"
+	}
+
+	Snakebite: {
+		DisplayName: Snakebite
+		Tooltip:
+			'''
+			Melee and ranged weapons gain {Increase:3} {Keyword:Poison}
+			Melee and ranged weapons gain {Increase:5} armor penetration
+			'''
+	}
+
+	SickeningSnack: {
+		DisplayName: Sickening Snack
+		Tooltip:
+			'''
+			Ranged weapons gain {Increase:2} {Keyword:Poison}
+			Poisoned enemies sprout mushrooms that deal 20% of their current {Keyword:Poison} as damage
+			'''
+	}
+
+	AdventurerHat: {
+		DisplayName: Adventurer's Hat
+		Tooltip:
+			'''
+			3% increased damage
+			3% increased critical strike chance
+			Increases maximum life by 15
+			Increases maximum mana by 20
+			20% chance to not consume ammo
+			'''
+	}
+
+	AdventurerArmor: {
+		DisplayName: Adventurer's Armor
+		Tooltip:
+			'''
+			3% increased damage
+			3% increased critical strike chance
+			Increases maximum life by 15
+			Increases your max number of minions by 1
+			5% increased melee speed
+			'''
+	}
+
+	AdventurerBoots: {
+		DisplayName: Adventurer's Boots
+		Tooltip:
+			'''
+			3% increased damage
+			3% increased critical strike chance
+			Increases maximum life by 15
+			8% increased movement speed
+			Negates fall damage
+			'''
 	}
 
 	OrnateChalice: {
@@ -1138,6 +1239,20 @@ Items: {
 	}
 }
 
+ArmorSets: {
+	AdventurerSet: {
+		DisplayName: Adventurer's Set
+		Title: Treasure Hunter
+		TwoPieceBonus:
+			'''
+			{Increase:15%} more coins from enemies
+			{Increase:25%} chance for an extra Monkey Stone
+			Gain a reroll per miniboss or boss killed
+			'''
+		ThreePieceBonus: Chests and treasure doors show on the map
+	}
+}
+
 NPCs: {
 	ArchiveRat.DisplayName: Rat Rogue
 	WaxBearer.DisplayName: Wax Bearer
@@ -1208,6 +1323,9 @@ Bestiary: {
 }
 
 Projectiles: {
+	MirageEcho.DisplayName: Mirage
+	PlacedBearTrap.DisplayName: Bear Trap
+	SnackMushroom.DisplayName: Mushroom
 	PlaneProjectile.DisplayName: Plane Projectile
 	ChairBolt.DisplayName: Chair Bolt
 	PlantAura.DisplayName: Plant Aura

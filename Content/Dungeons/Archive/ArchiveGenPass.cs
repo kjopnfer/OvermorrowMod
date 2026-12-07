@@ -1,7 +1,15 @@
+using Microsoft.Xna.Framework;
+using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Dungeons.Archive.Cells;
+using OvermorrowMod.Content.Spawners;
+using OvermorrowMod.Content.Tiles.Archives;
 using OvermorrowMod.Core.WorldGeneration.Procedural.Grid;
 using OvermorrowMod.Core.WorldGeneration.TestSubworld;
 using System;
+using System.Linq;
+using Terraria;
+using Terraria.ModLoader;
+using Terraria.ObjectData;
 
 namespace OvermorrowMod.Content.Dungeons.Archive
 {
@@ -16,6 +24,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive
         /// Chance of a second shop, in Waxhead. The first is always in spawn or the west dungeon.
         /// </summary>
         private const double FarShopChance = 0.5;
+
+        private const float MaxHauntedChance = 0.35f;
 
         public ArchiveGenPass(string name, double loadWeight, Func<GridRoom> onwardExit, Func<GridRoom> inkwellExit) : base(name, loadWeight, onwardExit, inkwellExit, () => new ArchiveContent())
         {
@@ -42,6 +52,30 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             if (rand.NextDouble() < FarShopChance) layout.AddRoom(waxhead, () => new ShopRoom());
             layout.SetRoot(spawn);
             return layout;
+        }
+
+        protected override void PostBuild(DungeonLayout layout, Random rand)
+        {
+            var chandeliers = layout.Contents.OfType<ArchiveContent>().SelectMany(content => content.Chandeliers).ToList();
+            if (chandeliers.Count == 0) return;
+
+            var spawn = new Vector2(Main.spawnTileX, Main.spawnTileY);
+            float farthest = chandeliers.Max(p => Vector2.Distance(p.ToVector2(), spawn));
+            var data = TileObjectData.GetTileData(ModContent.TileType<WaxChandelier>(), 0);
+
+            foreach (var point in chandeliers)
+            {
+                float chance = MaxHauntedChance * Vector2.Distance(point.ToVector2(), spawn) / farthest;
+                if (rand.NextDouble() >= chance) continue;
+
+                int left = point.X - data.Origin.X;
+                int top = point.Y - data.Origin.Y;
+                for (int x = left; x < left + data.Width; x++)
+                    for (int y = top; y < top + data.Height; y++)
+                        WorldGenUtils.ClearTile(x, y);
+
+                ModContent.GetInstance<HauntedChandelierSpawner>().Place(point.X, point.Y);
+            }
         }
     }
 }

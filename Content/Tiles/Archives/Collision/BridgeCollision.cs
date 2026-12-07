@@ -17,7 +17,7 @@ namespace OvermorrowMod.Content.Tiles.Archives
                 var thirdEndpoint = NPC.TopLeft + new Vector2(54, 0) + offset;
                 var fourthEndpoint = thirdEndpoint + new Vector2(54, 0).RotatedBy(MathHelper.ToRadians(-30));
 
-                var fifthEndpoint = fourthEndpoint + new Vector2(48, 0);
+                var fifthEndpoint = fourthEndpoint + new Vector2(64, 0);
                 var sixthEndpoint = fifthEndpoint + new Vector2(64, 0).RotatedBy(MathHelper.ToRadians(30));
                 colliders = new CollisionSurface[] {
                     new CollisionSurface(NPC.TopLeft + offset, NPC.TopRight + offset, new int[] { CollisionID.Solid, CollisionID.Solid, 0, 0 }, true),

@@ -22,6 +22,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive
         public static readonly (byte R, byte G, byte B) CozyChairLeft = (208, 61, 125);
         public static readonly (byte R, byte G, byte B) CozyChairRight = (237, 86, 227);
 
+        public static readonly (byte R, byte G, byte B) Chandelier = (153, 229, 80);
+
         public ArchivePalette() : base(BuildWalls(), BuildTiles(), BuildObjects()) { }
 
         private static Dictionary<(byte R, byte G, byte B), TexPlaceFunction> BuildWalls() => new()
@@ -52,7 +54,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [(148, 109, 65)] = TexPlaceAction.PlaceObject(ModContent.TileType<WaxCandleholder>()),
             [(135, 28, 66)] = TexPlaceAction.PlaceObject(ModContent.TileType<WoodenArch>()),
             [(199, 158, 59)] = TexPlaceAction.PlaceObject(ModContent.TileType<ArchiveBanner>()),
-            [(69, 40, 60)] = TexPlaceAction.PlaceObject(ModContent.TileType<BanquetTable>()),
+            [(69, 40, 60)] = TexPlaceAction.PlaceObject(ModContent.TileType<BanquetTable>(), styleRange: 2),
             [(159, 131, 65)] = TexPlaceAction.PlaceObject(ModContent.TileType<WaxCandelabra>()),
             [(75, 105, 47)] = TexPlaceAction.PlaceObject(ModContent.TileType<BookPileTable>()),
             [(159, 183, 204)] = TexPlaceAction.PlaceObject(ModContent.TileType<Bismarck>()),
@@ -60,10 +62,10 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [(180, 58, 0)] = TexPlaceAction.PlaceObject(ModContent.TileType<Fireplace>()),
             [CozyChairLeft] = TexPlaceAction.PlaceObject(ModContent.TileType<CozyChair>()),
             [CozyChairRight] = TexPlaceAction.PlaceObject(ModContent.TileType<CozyChair>(), direction: 1),
-            [(153, 229, 80)] = TexPlaceAction.PlaceObject(ModContent.TileType<WaxChandelier>()),
+            [Chandelier] = TexPlaceAction.PlaceObject(ModContent.TileType<WaxChandelier>()),
             [(237, 157, 102)] = TexPlaceAction.PlaceObject(ModContent.TileType<WaxSconceEven>()),
             [(237, 152, 93)] = TexPlaceAction.PlaceObject(ModContent.TileType<WaxSconce>()),
-            [(0, 255, 255)] = TexPlaceAction.PlaceObject(ModContent.TileType<TallWindow>()),
+            [(0, 255, 255)] = TexPlaceAction.PlaceObject(ModContent.TileType<ArchiveWindow>()),
             [(251, 242, 54)] = TexPlaceAction.PlaceObject(ModContent.TileType<ArchivePotSmall>()),
             [(215, 186, 87)] = TexPlaceAction.PlaceObject(ModContent.TileType<FatVase>()),
             [(171, 107, 152)] = TexPlaceAction.PlaceObject(ModContent.TileType<HallwayPillar>()),

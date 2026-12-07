@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Tooltips;
+using OvermorrowMod.Core.Elements;
 using OvermorrowMod.Core.NPCs;
 using System;
 using System.Collections.Generic;
@@ -23,7 +24,6 @@ namespace OvermorrowMod.Core.Items
             { "Type", "FAD5A5" },
             { "Increase", "58D68D" },
             { "Decrease", "ff5555" },
-            { "Keyword", "ff79c6" },
         };
 
         private static readonly Dictionary<string, string> ObjectHighlights = new Dictionary<string, string>
@@ -131,7 +131,7 @@ namespace OvermorrowMod.Core.Items
             foreach (string descriptionLine in setBonus.Description)
             {
                 string parsedLine = ParseTooltipObjects(descriptionLine);
-                descriptionHeight += ChatManager.GetStringSize(FontAssets.MouseText.Value, parsedLine, Vector2.One * 0.95f).Y;
+                descriptionHeight += ChatManager.GetStringSize(FontAssets.MouseText.Value, parsedLine, Vector2.One * 0.95f, TooltipConfiguration.CONTAINER_WIDTH - 40).Y;
             }
 
             float setItemsHeight = setBonusTitleLength.Y + 8;
@@ -187,9 +187,9 @@ namespace OvermorrowMod.Core.Items
                 var snippets = ChatManager.ParseMessage(parsedLine, Color.White);
                 ChatManager.DrawColorCodedStringWithShadow(spriteBatch, FontAssets.MouseText.Value, parsedLine,
                     new Vector2(containerPosition.X, containerPosition.Y + currentDescriptionY), Color.White, 0f, Vector2.Zero,
-                    Vector2.One * 0.95f);
+                    Vector2.One * 0.95f, TooltipConfiguration.CONTAINER_WIDTH - 40);
 
-                currentDescriptionY += ChatManager.GetStringSize(FontAssets.MouseText.Value, parsedLine, Vector2.One * 0.95f).Y;
+                currentDescriptionY += ChatManager.GetStringSize(FontAssets.MouseText.Value, parsedLine, Vector2.One * 0.95f, TooltipConfiguration.CONTAINER_WIDTH - 40).Y;
             }
 
             var setItemsStartY = currentDescriptionY;
@@ -379,7 +379,7 @@ namespace OvermorrowMod.Core.Items
                 TooltipConfiguration.PrimaryBackgroundColor * 0.925f);
 
             ChatManager.DrawColorCodedStringWithShadow(spriteBatch, FontAssets.MouseText.Value, title,
-                position + new Vector2(titleSize.X, 24), TooltipConfiguration.KeywordColor, 0f, titleSize, Vector2.One);
+                position + new Vector2(titleSize.X, 24), KeywordColor(keyword), 0f, titleSize, Vector2.One);
 
             var snippets = ChatManager.ParseMessage(TooltipParser.GetKeyword(keyword), Color.White).ToArray();
             ChatManager.DrawColorCodedStringWithShadow(spriteBatch, FontAssets.MouseText.Value, snippets,
@@ -585,8 +585,11 @@ namespace OvermorrowMod.Core.Items
 
         #region Text Parsing Methods
 
+        public static Color KeywordColor(string keyword) => Enum.TryParse(keyword, out ElementType element) ? ElementDefinition.Of(element).KeywordColor : TooltipConfiguration.KeywordColor;
+
         public static string ParseTooltipText(string text)
         {
+            text = Regex.Replace(text, @"{Keyword:(.+?)}", match => $"[c/{KeywordColor(match.Groups[1].Value).Hex3()}:{match.Groups[1].Value}]");
             string convertedText = text;
 
             foreach (var highlight in TextHighlights)

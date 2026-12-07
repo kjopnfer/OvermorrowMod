@@ -19,7 +19,7 @@ namespace OvermorrowMod.Core.Items.Accessories
     public class ReloadKeyword : AccessoryKeyword { }
     public class MisfireKeyword : AccessoryKeyword { }
     public class QuickslotKeyword : AccessoryKeyword { }
-    public class RespiteKeyword : AccessoryKeyword { }
+    public class PreparedKeyword : AccessoryKeyword { }
     public class SecondaryKeyword : AccessoryKeyword { }
     public class TrueMeleeKeyword : AccessoryKeyword { }
 
@@ -44,7 +44,7 @@ namespace OvermorrowMod.Core.Items.Accessories
         public static event Action<Player, bool> OnReload;
         public static event Action<Player> OnMisfire;
         public static event Action<Player, Item> OnQuickslot;
-        public static event Action<Player> OnRespite;
+        public static event Action<Player> OnPrepared;
         public static event Action<Player, Item> OnSecondary;
         //public static event Action<Player, Item, Projectile, NPC, NPC.HitModifiers> OnTrueMelee;
 
@@ -72,7 +72,7 @@ namespace OvermorrowMod.Core.Items.Accessories
         public static void TriggerReload(Player player, bool wasSuccessful) => OnReload?.Invoke(player, wasSuccessful);
         public static void TriggerMisfire(Player player) => OnMisfire?.Invoke(player);
         public static void TriggerQuickslot(Player player, Item item) => OnQuickslot?.Invoke(player, item);
-        public static void TriggerRespite(Player player) => OnRespite?.Invoke(player);
+        public static void TriggerPrepared(Player player) => OnPrepared?.Invoke(player);
         public static void TriggerSecondary(Player player, Item item) => OnSecondary?.Invoke(player, item);
         //public static void TriggerTrueMelee(Player player, Item item, Projectile projectile, NPC target, NPC.HitModifiers modifiers) =>OnTrueMelee?.Invoke(player, item, projectile, target, modifiers);
         public static void TriggerTrueMelee(Player player, Item item, Projectile projectile, NPC target, ref NPC.HitModifiers modifiers) => OnTrueMelee?.Invoke(player, item, projectile, target, ref modifiers);
@@ -97,7 +97,7 @@ namespace OvermorrowMod.Core.Items.Accessories
         public static readonly Type Reload = typeof(ReloadKeyword);
         public static readonly Type Misfire = typeof(MisfireKeyword);
         public static readonly Type Quickslot = typeof(QuickslotKeyword);
-        public static readonly Type Respite = typeof(RespiteKeyword);
+        public static readonly Type Prepared = typeof(PreparedKeyword);
         public static readonly Type Secondary = typeof(SecondaryKeyword);
         public static readonly Type TrueMelee = typeof(TrueMeleeKeyword);
 

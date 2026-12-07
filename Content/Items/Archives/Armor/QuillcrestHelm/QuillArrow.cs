@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using OvermorrowMod.Common;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
@@ -10,7 +11,7 @@ namespace OvermorrowMod.Content.Items.Archives.Armor
 {
     public class QuillArrow : ModProjectile
     {
-        public override string Texture => "Terraria/Images/Projectile_" + ProjectileID.WoodenArrowFriendly;
+        public override string Texture => AssetDirectory.ArchiveProjectiles + Name;
 
         private const int MaxBounces = 3;
 
@@ -53,7 +54,7 @@ namespace OvermorrowMod.Content.Items.Archives.Armor
         {
             Texture2D texture = TextureAssets.Projectile[Projectile.type].Value;
             Vector2 drawPosition = Projectile.Center - Main.screenPosition;
-            Main.EntitySpriteDraw(texture, drawPosition, null, Color.Black, Projectile.rotation, texture.Size() / 2f, Projectile.scale, SpriteEffects.None, 0);
+            Main.EntitySpriteDraw(texture, drawPosition, null, lightColor, Projectile.rotation, texture.Size() / 2f, Projectile.scale, SpriteEffects.None, 0);
             return false;
         }
     }

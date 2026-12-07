@@ -32,7 +32,23 @@ namespace OvermorrowMod.Content.Dungeons.Archive
         public override int FillTile => ModContent.TileType<CastleBrick>();
         public override int LiningTile => ModContent.TileType<ArchiveWood>();
 
-        public override DungeonPalette Palette { get; } = new ArchivePalette();
+        public override DungeonPalette Palette { get; }
+
+        public List<Point> Chandeliers { get; } = new();
+
+        public ArchiveContent()
+        {
+            Palette = new ArchivePalette().With(objects: new Dictionary<(byte R, byte G, byte B), TexPlaceFunction>
+            {
+                [ArchivePalette.Chandelier] = TexPlaceAction.CustomPlaceObject(PlaceChandelier),
+            });
+        }
+
+        private void PlaceChandelier(int x, int y)
+        {
+            if (WorldGen.PlaceObject(x, y, ModContent.TileType<WaxChandelier>(), true))
+                Chandeliers.Add(new Point(x, y));
+        }
 
         private readonly Dictionary<int, DungeonPalette> _zonePalettes = new();
 

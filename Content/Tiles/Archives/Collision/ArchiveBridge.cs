@@ -12,6 +12,10 @@ namespace OvermorrowMod.Content.Tiles.Archives
 {
     public class ArchiveBridge : CustomTileCollision
     {
+        public const int Width = 18;
+        public const int Height = 9;
+        public const int DeckRow = 4;
+
         public override string Texture => AssetDirectory.ArchiveTiles + Name;
         public override bool CanExplode(int i, int j) => false;
         public override void SetStaticDefaults()
@@ -19,12 +23,12 @@ namespace OvermorrowMod.Content.Tiles.Archives
             Main.tileFrameImportant[Type] = true;
             Main.tileNoAttach[Type] = true;
 
-            TileObjectData.newTile.Width = 17;
-            TileObjectData.newTile.Height = 10;
+            TileObjectData.newTile.Width = Width;
+            TileObjectData.newTile.Height = Height;
             TileObjectData.newTile.CoordinateHeights = Enumerable.Repeat(16, TileObjectData.newTile.Height).ToArray();
 
             TileObjectData.newTile.UsesCustomCanPlace = true;
-            TileObjectData.newTile.Origin = new Point16(0, 4);
+            TileObjectData.newTile.Origin = new Point16(0, DeckRow);
 
             TileObjectData.newTile.AnchorLeft = new AnchorData(AnchorType.SolidTile | AnchorType.SolidSide, 1, 5);
             TileObjectData.newTile.AnchorRight = new AnchorData(AnchorType.SolidTile | AnchorType.SolidSide, 1, 5);
@@ -42,7 +46,7 @@ namespace OvermorrowMod.Content.Tiles.Archives
             Tile tile = Framing.GetTileSafely(i, j);
             if (tile.TileFrameX == 0 && tile.TileFrameY == 0)
             {
-                SpawnCollisionHandler<BridgeCollision>(i, j, 17, 10, ModContent.NPCType<BridgeCollision>());
+                SpawnCollisionHandler<BridgeCollision>(i, j, Width, Height, ModContent.NPCType<BridgeCollision>());
             }
         }
     }

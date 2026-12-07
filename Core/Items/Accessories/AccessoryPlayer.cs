@@ -129,7 +129,7 @@ namespace OvermorrowMod.Core.Items.Accessories
 
         public override void DrawEffects(PlayerDrawSet drawInfo, ref float r, ref float g, ref float b, ref float a, ref bool fullBright)
         {
-            if (drawInfo.shadow == 0)
+            if (drawInfo.shadow == 0 && drawInfo.drawPlayer == Player)
             {
                 Content.Items.Archives.Accessories.WarriorsEpic.DrawEffects(Player, drawInfo, ref r, ref g, ref b, ref a, ref fullBright);
             }
