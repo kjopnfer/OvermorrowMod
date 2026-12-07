@@ -5,9 +5,6 @@ using Terraria.ModLoader;
 
 namespace OvermorrowMod.Core.Elements
 {
-    /// <summary>
-    /// Direct strikes, not a debuff, so debuff immunity can't block it.
-    /// </summary>
     public class BurningNPC : GlobalNPC
     {
         private const int TickInterval = 20;

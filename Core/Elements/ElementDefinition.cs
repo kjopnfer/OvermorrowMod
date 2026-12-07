@@ -8,7 +8,6 @@ using Terraria.ID;
 
 namespace OvermorrowMod.Core.Elements
 {
-    /// <param name="DamageText">Keep distinct from vanilla's orange damage numbers.</param>
     public readonly record struct ElementPalette(Color FillLeft, Color FillRight, Color Outline, Color DamageText);
 
     public abstract class ElementDefinition

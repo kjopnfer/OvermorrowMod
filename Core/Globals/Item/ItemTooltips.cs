@@ -162,7 +162,7 @@ namespace OvermorrowMod.Core.Globals
             IEnumerable<string> lines = bonus.Value.Split('\n').Select(line => " + " + line);
             if (active) return lines.Prepend($"[c/F1FA8C:{header}]");
 
-            // Color tags can't nest, so strip the highlight tags before graying the line.
+            // Color tags can't nest.
             return lines.Prepend(header).Select(line => $"[c/808080:{Regex.Replace(line, @"{\w+:(.+?)}", "$1")}]");
         }
 

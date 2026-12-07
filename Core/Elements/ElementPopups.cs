@@ -13,9 +13,6 @@ using Terraria.UI;
 
 namespace OvermorrowMod.Core.Elements
 {
-    /// <summary>
-    /// Each word is rendered once to a cached target and drawn through the ElementText shader.
-    /// </summary>
     public class ElementPopups : ModSystem
     {
         private const int Padding = 12;

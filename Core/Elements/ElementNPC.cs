@@ -118,9 +118,6 @@ namespace OvermorrowMod.Core.Elements
             }
         }
 
-        /// <summary>
-        /// The gradient spans the whole bar, not just the filled part.
-        /// </summary>
         private static void DrawBar(SpriteBatch spriteBatch, int x, int y, float fill, ElementPalette palette)
         {
             Texture2D pixel = TextureAssets.MagicPixel.Value;

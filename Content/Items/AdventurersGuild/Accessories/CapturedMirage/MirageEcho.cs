@@ -296,7 +296,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
     }
 
     /// <summary>
-    /// Runs after projectiles so held bows have already posed the arms.
+    /// Must run after held bows set the arm positions.
     /// </summary>
     public class MiragePoseRecorder : ModSystem
     {

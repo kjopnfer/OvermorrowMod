@@ -10,9 +10,6 @@ using Terraria.ModLoader;
 
 namespace OvermorrowMod.Core.Elements
 {
-    /// <summary>
-    /// Poison + Burn reaction. Not an element itself, so it never takes a meter slot or reacts again.
-    /// </summary>
     public class CursedInfernoNPC : GlobalNPC
     {
         private const float ReactionBonus = 1.5f;
@@ -32,7 +29,7 @@ namespace OvermorrowMod.Core.Elements
 
         public bool Active => timeLeft > 0;
 
-        /// <returns>True if it reacted. The trigger's own burst should be skipped then.</returns>
+        /// <returns>True if it reacted, in which case skip the trigger's own burst.</returns>
         public static bool TryReact(NPC npc, ElementType trigger)
         {
             ElementNPC elements = npc.GetGlobalNPC<ElementNPC>();
