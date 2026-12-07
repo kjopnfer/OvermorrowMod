@@ -30,7 +30,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                 new ProjectileTooltip(ModContent.Request<Texture2D>(AssetDirectory.Tooltips + "TaintedAthame").Value,
                     title,
                     [line, line2, line3],
-                    50f,
+                    "{AthameDamage}",
                     ProjectileTooltipType.Projectile,
                     DamageClass.Melee),
             };
@@ -44,6 +44,11 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
             Item.rare = ItemRarityID.Green;
             Item.value = Item.sellPrice(0, gold: 1, silver: 50, copper: 0);
         }
+
+        private static readonly Stat Cooldown = Stat.Seconds(5).Lower();
+        private static readonly Stat AthameDamage = Stat.Flat(50);
+        private static readonly Stat RequiredHits = Stat.Flat(2).Lower();
+        private static readonly Stat SelfDamage = Stat.Flat(30).Lower();
 
         public int AthameDelay { get; private set; } = 0;
         protected override void UpdateAccessoryEffects(Player player)
@@ -60,10 +65,14 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                 },
                 effect: (player, npc, info) =>
                 {
-                    GetInstance<HauntedAthame>(player).AthameDelay = ModUtils.SecondsToTicks(5);
+                    var instance = GetInstance<HauntedAthame>(player);
+                    instance.AthameDelay = instance.Ticks(Cooldown);
 
                     var item = ItemLoader.GetItem(ModContent.ItemType<HauntedAthame>()).Item;
-                    Projectile.NewProjectile(player.GetSource_Accessory_OnHurt(item, info.DamageSource), player.Center, Vector2.Zero, ModContent.ProjectileType<TaintedAthame>(), 50, 2f, player.whoAmI);
+                    Projectile athame = Projectile.NewProjectileDirect(player.GetSource_Accessory_OnHurt(item, info.DamageSource), player.Center, Vector2.Zero, ModContent.ProjectileType<TaintedAthame>(), instance.ValueInt(AthameDamage), 2f, player.whoAmI);
+                    var tainted = (TaintedAthame)athame.ModProjectile;
+                    tainted.RequiredHits = instance.ValueInt(RequiredHits);
+                    tainted.SelfDamage = instance.ValueInt(SelfDamage);
                 }
             );
         }

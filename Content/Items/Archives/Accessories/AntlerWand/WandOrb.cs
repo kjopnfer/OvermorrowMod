@@ -43,6 +43,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
         public override bool? CanDamage() => AICounter > _homingDelay;
 
         private readonly int _homingDelay = 15;
+        public int HealOnHit;
         public ref float AICounter => ref Projectile.ai[0];
         public override void AI()
         {
@@ -105,7 +106,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
             });
 
             Player player = Main.player[Projectile.owner];
-            player.Heal(1);
+            player.Heal(HealOnHit);
 
             Color color = new(60, 255, 220);
             Texture2D texture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05").Value;

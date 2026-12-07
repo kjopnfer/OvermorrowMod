@@ -1,5 +1,7 @@
 using OvermorrowMod.Common;
+using OvermorrowMod.Common.Items;
 using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Content.Items.Archives.Accessories;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -15,7 +17,7 @@ namespace OvermorrowMod.Content.Buffs
 
         public override void Update(Player player, ref int buffIndex)
         {
-            player.AddManaRegenPerSecond(16);
+            player.AddManaRegenPerSecond(OvermorrowAccessory.GetInstance<OrnateChalice>(player)?.ValueInt(OrnateChalice.RegenPerSecond) ?? 0);
         }
     }
 
@@ -29,7 +31,7 @@ namespace OvermorrowMod.Content.Buffs
 
         public override void Update(Player player, ref int buffIndex)
         {
-            player.AddHealthRegenPerSecond(16);
+            player.AddHealthRegenPerSecond(OvermorrowAccessory.GetInstance<OrnateChalice>(player)?.ValueInt(OrnateChalice.RegenPerSecond) ?? 0);
         }
     }
 }

@@ -45,10 +45,16 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
 
             return new List<TooltipEntity>
             {
-                new BuffTooltip(shadowbrandTexture, shadowbrandTitle, shadowbrandLines, 10, BuffTooltipType.Debuff),
-                new ProjectileTooltip(blackEchoesTexture, blackEchoesTitle, blackEchoesLines, 16f, ProjectileTooltipType.Projectile, DamageClass.Summon)
+                new BuffTooltip(shadowbrandTexture, shadowbrandTitle, shadowbrandLines, "{BrandDuration}", BuffTooltipType.Debuff),
+                new ProjectileTooltip(blackEchoesTexture, blackEchoesTitle, blackEchoesLines, "{EchoDamage}", ProjectileTooltipType.Projectile, DamageClass.Summon)
             };
         }
+
+        private static readonly Stat BrandChance = Stat.Percent(20);
+        private static readonly Stat BrandDuration = Stat.Seconds(10);
+        internal static readonly Stat TagDamage = Stat.Flat(5);
+        internal static readonly Stat EchoCount = Stat.Flat(2);
+        internal static readonly Stat EchoDamage = Stat.Flat(16);
 
         public override string Texture => AssetDirectory.ArchiveItems + Name;
 
@@ -68,8 +74,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                     if (projectile.DamageType != DamageClass.SummonMeleeSpeed)
                         return false;
 
-                    // 20% chance
-                    if (Main.rand.NextFloat() > 0.20f)
+                    if (Main.rand.NextFloat() > GetInstance<BlackPage>(player).Value(BrandChance))
                         return false;
 
                     return true;
@@ -80,7 +85,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                     if (!npc.HasBuff(debuff))
                         Projectile.NewProjectile(projectile.GetSource_OnHit(npc), npc.Center, Vector2.Zero, ModContent.ProjectileType<ShadowGrasp>(), 16, 0f, player.whoAmI, 0f, npc.whoAmI);
 
-                    npc.AddBuff(debuff, ModUtils.SecondsToTicks(10));
+                    npc.AddBuff(debuff, GetInstance<BlackPage>(player).Ticks(BrandDuration));
 
                     var modNPC = npc.GetGlobalNPC<GlobalNPCs>();
                     modNPC.ShadowBrandOwner = player;

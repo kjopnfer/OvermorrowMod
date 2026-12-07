@@ -30,11 +30,17 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                 new ProjectileTooltip(ModContent.Request<Texture2D>(AssetDirectory.Tooltips + "FaeOrb").Value,
                     title,
                     [line, line2],
-                    20f,
+                    "{OrbDamage}",
                     ProjectileTooltipType.Projectile,
                     DamageClass.Summon),
             ];
         }
+
+        private static readonly Stat MinionSlots = Stat.Flat(2);
+        private static readonly Stat HealthLoss = Stat.Flat(60).Lower();
+        private static readonly Stat OrbInterval = Stat.Seconds(5).Lower();
+        private static readonly Stat OrbDamage = Stat.Flat(20);
+        private static readonly Stat OrbHeal = Stat.Flat(1);
 
         public override string Texture => AssetDirectory.ArchiveItems + Name;
         protected override void SafeSetDefaults()
@@ -48,14 +54,14 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
         public int WandDelay { get; private set; } = ModUtils.SecondsToTicks(2);
         protected override void UpdateAccessoryEffects(Player player)
         {
-            player.maxMinions += 2;
-            player.statLifeMax2 -= 60;
+            player.maxMinions += ValueInt(MinionSlots);
+            player.statLifeMax2 -= ValueInt(HealthLoss);
 
             if (WandDelay > 0)
                 WandDelay--;
             else
             {
-                WandDelay = ModUtils.SecondsToTicks(5);
+                WandDelay = Ticks(OrbInterval);
 
                 // if near any enemies:
                 if (ModUtils.HasNearbyNPCs(player.Center, ModUtils.TilesToPixels(48)))
@@ -82,7 +88,8 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
 
                 Vector2 velocity = spawnOffset.SafeNormalize(Vector2.Zero) * 8f;
 
-                Projectile.NewProjectile(player.GetSource_Accessory(Item), spawnPosition, velocity, ModContent.ProjectileType<WandOrb>(), 20, 2f, player.whoAmI);
+                Projectile orb = Projectile.NewProjectileDirect(player.GetSource_Accessory(Item), spawnPosition, velocity, ModContent.ProjectileType<WandOrb>(), ValueInt(OrbDamage), 2f, player.whoAmI);
+                ((WandOrb)orb.ModProjectile).HealOnHit = ValueInt(OrbHeal);
             }
         }
 

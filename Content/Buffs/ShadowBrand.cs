@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
+using OvermorrowMod.Common.Items;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Items.Archives.Accessories;
 using OvermorrowMod.Content.Particles;
@@ -15,7 +16,6 @@ namespace OvermorrowMod.Content.Buffs
 {
     public class ShadowBrand : ModBuff
     {
-        public static readonly int TagDamage = 5;
 
         public override string Texture => AssetDirectory.Buffs + Name;
 
@@ -63,14 +63,17 @@ namespace OvermorrowMod.Content.Buffs
             ShadowGrasp.SpawnSmoke(npc.Center);
             var modNPC = npc.GetGlobalNPC<GlobalNPCs>();
             var owner = modNPC.ShadowBrandOwner;
+            var blackPage = OvermorrowAccessory.GetInstance<BlackPage>(owner);
+            if (blackPage == null) return;
 
             owner.AddBuff(ModContent.BuffType<BlackEchoes>(), ModUtils.SecondsToTicks(10));
-            for (int i = 0; i < 2; i++)
+            int echoCount = blackPage.ValueInt(BlackPage.EchoCount);
+            for (int i = 0; i < echoCount; i++)
             {
-                float xDirection = (i == 0) ? -3f : 3f;
+                float xDirection = i % 2 == 0 ? -3f : 3f;
                 Vector2 velocity = new Vector2(xDirection, -Main.rand.Next(2, 3));
 
-                Projectile.NewProjectile(npc.GetSource_Death(), npc.Center, velocity, ModContent.ProjectileType<BlackEcho>(), 16, 1f, owner.whoAmI, ai0: (int)BlackEcho.AIStates.Spawned);
+                Projectile.NewProjectile(npc.GetSource_Death(), npc.Center, velocity, ModContent.ProjectileType<BlackEcho>(), blackPage.ValueInt(BlackPage.EchoDamage), 1f, owner.whoAmI, ai0: (int)BlackEcho.AIStates.Spawned);
             }
         }
     }

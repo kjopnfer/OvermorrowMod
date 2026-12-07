@@ -36,6 +36,8 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
 
         public ref float AICounter => ref Projectile.ai[0];
         public ref float SpinDirection => ref Projectile.ai[1];
+        public int RequiredHits;
+        public int SelfDamage;
         public override void AI()
         {
             Projectile.damage = 50;
@@ -152,7 +154,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
 
         public override void OnKill(int timeLeft)
         {
-            if (UniqueHits.Count < 2)
+            if (UniqueHits.Count < RequiredHits)
             {
                 Player player = Main.player[Projectile.owner];
                 Color color = new(137, 15, 78);
@@ -175,7 +177,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                     ParticleManager.CreateParticleDirect(lightSpark, player.Center + randomOffset, randomVelocity, color, 1f, randomScale, 0f, useAdditiveBlending: false);
                 }
 
-                player.Hurt(PlayerDeathReason.ByProjectile(player.whoAmI, Projectile.whoAmI), 30, Projectile.direction);
+                player.Hurt(PlayerDeathReason.ByProjectile(player.whoAmI, Projectile.whoAmI), SelfDamage, Projectile.direction);
             }
         }
 
