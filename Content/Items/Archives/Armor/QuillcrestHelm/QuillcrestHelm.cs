@@ -17,7 +17,7 @@ using Terraria.ModLoader;
 namespace OvermorrowMod.Content.Items.Archives.Armor
 {
     [AutoloadEquip(EquipType.Head)]
-    [Loot<ArchivePool>(ItemType.Ranged, Rarity.Rare)]
+    [Loot<ArchivePool>(ItemType.Ranged, Rarity.Common)]
     public class QuillcrestHelm : ModItem, IBowModifier, ITooltipEntities
     {
         private const float ProcChance = 0.25f;
