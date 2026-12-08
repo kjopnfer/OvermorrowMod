@@ -47,7 +47,7 @@ namespace OvermorrowMod.Core.Globals
         public override bool PreDrawTooltip(Item item, ReadOnlyCollection<TooltipLine> lines, ref int x, ref int y)
         {
             if (Main.SettingsEnabled_OpaqueBoxBehindTooltips && LootRarityItem.TryGetRarity(item.rare, out Rarity rarity))
-                LootNameText.DrawRim(Main.spriteBatch, TooltipBox(lines, x, y), rarity);
+                LootTooltipRim.Draw(Main.spriteBatch, TooltipBox(lines, x, y), rarity);
 
             if (!TooltipSystem.IsTooltipKeyPressed)
                 return base.PreDrawTooltip(item, lines, ref x, ref y);

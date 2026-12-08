@@ -4,7 +4,6 @@ using Mono.Cecil.Cil;
 using MonoMod.Cil;
 using OvermorrowMod.Common;
 using ReLogic.Graphics;
-using ReLogic.Text;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,6 +20,7 @@ namespace OvermorrowMod.Core.Loot
         private const float OutlineSpread = 2f;
         private const float OutlineTint = 0.15f;
         private const float GlowLayerOpacity = 0.12f;
+        private const int GradientStripWidth = 1;
         private const float SweepMovingFraction = 0.6f;
         private const float SweepStart = -1.5f;
         private const float SweepEnd = 2.5f;
@@ -29,25 +29,31 @@ namespace OvermorrowMod.Core.Loot
         private const float SmokeDrift = 8f;
         private const float StreakOverhang = 40f;
         private const float StreakThickness = 3f;
-        private const int RimGlowWidth = 8;
-        private const int RimLineInset = 6;
-        private const int RimLineTop = 2;
 
         private static readonly Vector2[] GlowDirections = [.. Enumerable.Range(0, 8).Select(i => Vector2.UnitX.RotatedBy(i * MathHelper.PiOver4))];
 
+        private static readonly Func<DynamicSpriteFont, char, DynamicSpriteFont.SpriteCharacterData> CharacterData = typeof(DynamicSpriteFont).GetMethod("GetCharacterData", BindingFlags.NonPublic | BindingFlags.Instance).CreateDelegate<Func<DynamicSpriteFont, char, DynamicSpriteFont.SpriteCharacterData>>();
+
+        private readonly record struct Glyph(Texture2D Texture, Rectangle Source, Vector2 Offset);
+
         private sealed class Layout
         {
-            public string[] Glyphs;
-            public float[] Offsets;
-            public float[] Centers;
+            public Glyph[] Glyphs;
             public Vector2 Size;
+            public float CapTop;
+            public float Baseline;
         }
 
         private static readonly Dictionary<string, Layout> layouts = new();
+        private static DynamicSpriteFont layoutFont;
 
         public override void Load() => IL_Main.MouseTextInner += RouteMouseText;
 
-        public override void Unload() => layouts.Clear();
+        public override void Unload()
+        {
+            layouts.Clear();
+            layoutFont = null;
+        }
 
         /// <summary>
         /// Plain mouse text (world item hover names) passes its rarity to <see cref="DrawMouseText"/>.
@@ -76,7 +82,8 @@ namespace OvermorrowMod.Core.Loot
             LootNameStyle style = LootNameStyle.For(rarity);
             Layout layout = LayoutOf(text);
 
-            if (style.HasBloom) DrawBacking(spriteBatch, style, rarity, position + layout.Size * scale / 2f, layout.Size * scale, scale);
+            Vector2 letterCenter = position + new Vector2(layout.Size.X / 2f, (layout.CapTop + layout.Baseline) / 2f) * scale;
+            if (style.HasBloom) DrawBacking(spriteBatch, style, rarity, letterCenter, layout.Size * scale, scale);
 
             Color glow = RarityColors.For(rarity) with { A = 0 } * (style.GlowOpacity * GlowLayerOpacity);
             foreach (Vector2 direction in GlowDirections)
@@ -89,40 +96,21 @@ namespace OvermorrowMod.Core.Loot
             foreach (Vector2 direction in ChatManager.ShadowDirections)
                 DrawGlyphs(spriteBatch, layout, position + direction * OutlineSpread * scale, outline, scale);
 
-            DynamicSpriteFont font = FontAssets.MouseText.Value;
-            for (int i = 0; i < layout.Glyphs.Length; i++)
+            foreach (Glyph glyph in layout.Glyphs)
             {
-                if (layout.Glyphs[i] == null) continue;
+                for (int x = 0; x < glyph.Source.Width; x += GradientStripWidth)
+                {
+                    int width = Math.Min(GradientStripWidth, glyph.Source.Width - x);
+                    float progress = (glyph.Offset.X + x + width / 2f) / layout.Size.X;
+                    Color color = RarityColors.NameGradient(rarity, progress);
+                    if (style.HasSweep) color = Color.Lerp(color, Color.White, SweepIntensity(style, progress));
 
-                float progress = layout.Centers[i] / layout.Size.X;
-                Color color = RarityColors.NameGradient(rarity, progress);
-                if (style.HasSweep) color = Color.Lerp(color, Color.White, SweepIntensity(style, progress));
-
-                spriteBatch.DrawString(font, layout.Glyphs[i], position + new Vector2(layout.Offsets[i] * scale, 0f), color, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+                    Rectangle strip = new(glyph.Source.X + x, glyph.Source.Y, width, glyph.Source.Height);
+                    spriteBatch.Draw(glyph.Texture, position + (glyph.Offset + new Vector2(x, 0f)) * scale, strip, color, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+                }
             }
 
-            LootNameParticles.Draw(spriteBatch, text, position, layout.Size, rarity, scale);
-        }
-
-        public static void DrawRim(SpriteBatch spriteBatch, Rectangle box, Rarity rarity)
-        {
-            LootNameStyle.RimStyle rim = LootNameStyle.For(rarity).Rim;
-            if (rim == null) return;
-
-            Texture2D pixel = TextureAssets.MagicPixel.Value;
-            for (int i = 1; i <= RimGlowWidth; i++)
-            {
-                float falloff = 1f - i / (RimGlowWidth + 1f);
-                Color color = rim.Glow with { A = 0 } * (falloff * falloff);
-                Rectangle ring = box;
-                ring.Inflate(i, i);
-                spriteBatch.Draw(pixel, new Rectangle(ring.X, ring.Y, ring.Width, 1), color);
-                spriteBatch.Draw(pixel, new Rectangle(ring.X, ring.Bottom - 1, ring.Width, 1), color);
-                spriteBatch.Draw(pixel, new Rectangle(ring.X, ring.Y + 1, 1, ring.Height - 2), color);
-                spriteBatch.Draw(pixel, new Rectangle(ring.Right - 1, ring.Y + 1, 1, ring.Height - 2), color);
-            }
-
-            spriteBatch.Draw(pixel, new Rectangle(box.X + RimLineInset, box.Y + RimLineTop, box.Width - RimLineInset * 2, 1), rim.Line with { A = 0 });
+            LootNameParticles.Draw(spriteBatch, text, position + new Vector2(0f, layout.CapTop * scale), new Vector2(layout.Size.X, layout.Baseline - layout.CapTop), rarity, scale);
         }
 
         public static void DrawSoftDot(SpriteBatch spriteBatch, Vector2 center, Vector2 size, Color color)
@@ -169,12 +157,8 @@ namespace OvermorrowMod.Core.Loot
 
         private static void DrawGlyphs(SpriteBatch spriteBatch, Layout layout, Vector2 position, Color color, float scale)
         {
-            DynamicSpriteFont font = FontAssets.MouseText.Value;
-            for (int i = 0; i < layout.Glyphs.Length; i++)
-            {
-                if (layout.Glyphs[i] != null)
-                    spriteBatch.DrawString(font, layout.Glyphs[i], position + new Vector2(layout.Offsets[i] * scale, 0f), color, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
-            }
+            foreach (Glyph glyph in layout.Glyphs)
+                spriteBatch.Draw(glyph.Texture, position + glyph.Offset * scale, glyph.Source, color, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
         }
 
         private static float SweepIntensity(LootNameStyle style, float progress)
@@ -187,40 +171,41 @@ namespace OvermorrowMod.Core.Loot
         }
 
         /// <summary>
-        /// DynamicSpriteFont clamps only the first glyph's left bearing to zero, and a lone glyph is always first.
+        /// Same glyph placement as DynamicSpriteFont.InternalDraw.
         /// </summary>
         private static Layout LayoutOf(string text)
         {
+            DynamicSpriteFont font = FontAssets.MouseText.Value;
+            if (font != layoutFont)
+            {
+                layouts.Clear();
+                layoutFont = font;
+            }
+
             if (layouts.TryGetValue(text, out Layout cached)) return cached;
 
-            DynamicSpriteFont font = FontAssets.MouseText.Value;
-            Layout layout = new()
-            {
-                Glyphs = new string[text.Length],
-                Offsets = new float[text.Length],
-                Centers = new float[text.Length],
-                Size = font.MeasureString(text),
-            };
-
+            DynamicSpriteFont.SpriteCharacterData capital = CharacterData(font, 'H');
+            List<Glyph> glyphs = new();
             float pen = 0f;
             for (int i = 0; i < text.Length; i++)
             {
-                GlyphMetrics metrics = font.GetCharacterMetrics(text[i]);
-                if (i == 0)
-                {
-                    pen = metrics.KernedWidthOnNewLine;
-                }
-                else
-                {
-                    pen += font.CharacterSpacing;
-                    layout.Offsets[i] = pen + Math.Min(metrics.LeftPadding, 0f);
-                    pen += metrics.KernedWidth;
-                }
+                DynamicSpriteFont.SpriteCharacterData data = CharacterData(font, text[i]);
+                Vector3 kerning = data.Kerning;
+                if (i == 0) kerning.X = Math.Max(kerning.X, 0f);
+                else pen += font.CharacterSpacing;
 
-                layout.Centers[i] = layout.Offsets[i] + metrics.KernedWidthOnNewLine / 2f;
-                if (!char.IsWhiteSpace(text[i])) layout.Glyphs[i] = text[i].ToString();
+                pen += kerning.X;
+                if (!char.IsWhiteSpace(text[i])) glyphs.Add(new Glyph(data.Texture, data.Glyph, new Vector2(pen + data.Padding.X, data.Padding.Y)));
+                pen += kerning.Y + kerning.Z;
             }
 
+            Layout layout = new()
+            {
+                Glyphs = [.. glyphs],
+                Size = font.MeasureString(text),
+                CapTop = capital.Padding.Y,
+                Baseline = capital.Padding.Y + capital.Glyph.Height,
+            };
             layouts[text] = layout;
             return layout;
         }
