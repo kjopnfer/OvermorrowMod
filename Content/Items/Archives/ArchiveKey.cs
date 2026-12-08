@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Core.Effects;
+using OvermorrowMod.Core.Items.RarityNames;
 using System;
 using Terraria;
 using Terraria.GameContent;
@@ -51,8 +52,9 @@ namespace OvermorrowMod.Content.Items.Archives
         }
     }
 
-    public class KeyRarity : ModRarity
+    public class KeyRarity : ModRarity, IStyledRarity
     {
-        public override Color RarityColor => new(255, 230, 160);
+        public override Color RarityColor => RarityNameStyle.Key.Base;
+        public RarityNameStyle NameStyle => RarityNameStyle.Key;
     }
 }

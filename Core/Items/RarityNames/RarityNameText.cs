@@ -14,9 +14,9 @@ using Terraria.GameContent;
 using Terraria.ModLoader;
 using Terraria.UI.Chat;
 
-namespace OvermorrowMod.Core.Loot.NameEffects
+namespace OvermorrowMod.Core.Items.RarityNames
 {
-    public class LootNameText : ModSystem
+    public class RarityNameText : ModSystem
     {
         private const float OutlineSpread = 2f;
         private const float OutlineTint = 0.15f;
@@ -65,33 +65,32 @@ namespace OvermorrowMod.Core.Loot.NameEffects
 
             cursor.Emit(OpCodes.Ldarg_1);
             cursor.Emit(OpCodes.Ldfld, typeof(Main).GetNestedType("MouseTextCache", BindingFlags.NonPublic).GetField("rare"));
-            cursor.Next.Operand = il.Import(typeof(LootNameText).GetMethod(nameof(DrawMouseText)));
+            cursor.Next.Operand = il.Import(typeof(RarityNameText).GetMethod(nameof(DrawMouseText)));
         }
 
         public static Vector2 DrawMouseText(SpriteBatch spriteBatch, DynamicSpriteFont font, string text, Vector2 position, Color baseColor, float rotation, Vector2 origin, Vector2 baseScale, float maxWidth, float spread, int rarityType)
         {
-            if (!LootRarityItem.TryGetRarity(rarityType, out Rarity rarity)) return ChatManager.DrawColorCodedStringWithShadow(spriteBatch, font, text, position, baseColor, rotation, origin, baseScale, maxWidth, spread);
+            if (!RarityNameStyle.TryGet(rarityType, out RarityNameStyle style)) return ChatManager.DrawColorCodedStringWithShadow(spriteBatch, font, text, position, baseColor, rotation, origin, baseScale, maxWidth, spread);
 
-            Draw(spriteBatch, text, position, rarity, baseScale.X);
+            Draw(spriteBatch, text, position, style, baseScale.X);
             return LayoutOf(text).Size * baseScale;
         }
 
-        public static void Draw(SpriteBatch spriteBatch, string text, Vector2 position, Rarity rarity, float scale)
+        public static void Draw(SpriteBatch spriteBatch, string text, Vector2 position, RarityNameStyle style, float scale)
         {
-            LootNameStyle style = LootNameStyle.For(rarity);
             Layout layout = LayoutOf(text);
 
             Vector2 letterCenter = position + new Vector2(layout.Size.X / 2f, (layout.CapTop + layout.Baseline) / 2f) * scale;
-            DrawBacking(spriteBatch, style, rarity, letterCenter, layout.Size * scale, scale);
+            DrawBacking(spriteBatch, style, letterCenter, layout.Size * scale, scale);
 
-            Color glow = RarityColors.For(rarity) with { A = 0 } * (style.GlowOpacity * GlowLayerOpacity);
+            Color glow = style.Base with { A = 0 } * (style.GlowOpacity * GlowLayerOpacity);
             foreach (Vector2 direction in GlowDirections)
             {
                 DrawGlyphs(spriteBatch, layout, position + direction * style.GlowRadius * scale, glow, scale);
                 DrawGlyphs(spriteBatch, layout, position + direction * style.GlowRadius * 0.5f * scale, glow, scale);
             }
 
-            Color outline = Color.Lerp(Color.Black, RarityColors.For(rarity), OutlineTint);
+            Color outline = Color.Lerp(Color.Black, style.Base, OutlineTint);
             foreach (Vector2 direction in ChatManager.ShadowDirections)
                 DrawGlyphs(spriteBatch, layout, position + direction * OutlineSpread * scale, outline, scale);
 
@@ -101,7 +100,7 @@ namespace OvermorrowMod.Core.Loot.NameEffects
                 {
                     int width = Math.Min(GradientStripWidth, glyph.Source.Width - x);
                     float progress = (glyph.Offset.X + x + width / 2f) / layout.Size.X;
-                    Color color = RarityColors.NameGradient(rarity, progress);
+                    Color color = Color.Lerp(style.Light, style.Base, progress);
                     if (style.HasSweep) color = Color.Lerp(color, Color.White, SweepIntensity(style, progress));
 
                     Rectangle strip = new(glyph.Source.X + x, glyph.Source.Y, width, glyph.Source.Height);
@@ -109,17 +108,17 @@ namespace OvermorrowMod.Core.Loot.NameEffects
                 }
             }
 
-            LootNameParticles.Draw(spriteBatch, text, position + new Vector2(0f, layout.CapTop * scale), new Vector2(layout.Size.X, layout.Baseline - layout.CapTop), rarity, scale);
+            RarityNameParticles.Draw(spriteBatch, text, position + new Vector2(0f, layout.CapTop * scale), new Vector2(layout.Size.X, layout.Baseline - layout.CapTop), style, scale);
         }
 
-        private static void DrawBacking(SpriteBatch spriteBatch, LootNameStyle style, Rarity rarity, Vector2 center, Vector2 size, float scale)
+        private static void DrawBacking(SpriteBatch spriteBatch, RarityNameStyle style, Vector2 center, Vector2 size, float scale)
         {
             float pulse = 0.5f - 0.5f * MathF.Cos(MathHelper.TwoPi * Main.GlobalTimeWrappedHourly / style.PulsePeriod);
 
             if (style.HasBloom)
             {
                 Vector2 bloomSize = (size + style.BloomPadding * 2f * scale) * MathHelper.Lerp(0.94f, 1.04f, pulse);
-                SoftGlow.Draw(spriteBatch, center, bloomSize, RarityColors.For(rarity) with { A = 0 } * (style.BloomOpacity * MathHelper.Lerp(0.55f, 1f, pulse)));
+                SoftGlow.Draw(spriteBatch, center, bloomSize, style.Base with { A = 0 } * (style.BloomOpacity * MathHelper.Lerp(0.55f, 1f, pulse)));
             }
 
             if (style.Smoke is var (left, right))
@@ -132,8 +131,8 @@ namespace OvermorrowMod.Core.Loot.NameEffects
             {
                 float opacity = MathHelper.Lerp(0.45f, 1f, pulse);
                 Vector2 streakSize = new((size.X + StreakOverhang * 2f * scale) * MathHelper.Lerp(0.65f, 1f, pulse), StreakThickness * scale);
-                SoftGlow.Draw(spriteBatch, center, streakSize * new Vector2(1f, 3f), RarityColors.For(rarity) with { A = 0 } * opacity);
-                SoftGlow.Draw(spriteBatch, center, streakSize, RarityColors.NameGradient(rarity, 0f) with { A = 0 } * opacity);
+                SoftGlow.Draw(spriteBatch, center, streakSize * new Vector2(1f, 3f), style.Base with { A = 0 } * opacity);
+                SoftGlow.Draw(spriteBatch, center, streakSize, style.Light with { A = 0 } * opacity);
             }
         }
 
@@ -152,7 +151,7 @@ namespace OvermorrowMod.Core.Loot.NameEffects
                 spriteBatch.Draw(glyph.Texture, position + glyph.Offset * scale, glyph.Source, color, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
         }
 
-        private static float SweepIntensity(LootNameStyle style, float progress)
+        private static float SweepIntensity(RarityNameStyle style, float progress)
         {
             float phase = Main.GlobalTimeWrappedHourly % style.SweepPeriod / style.SweepPeriod;
             if (phase > SweepMovingFraction) return 0f;

@@ -6,9 +6,9 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
 
-namespace OvermorrowMod.Core.Loot.NameEffects
+namespace OvermorrowMod.Core.Items.RarityNames
 {
-    public class LootTooltipRim : ModSystem
+    public class RarityTooltipRim : ModSystem
     {
         private const int GlowWidth = 8;
         private const int LineInset = 2;
@@ -28,9 +28,9 @@ namespace OvermorrowMod.Core.Loot.NameEffects
             });
         }
 
-        public static void Draw(SpriteBatch spriteBatch, Rectangle box, Rarity rarity)
+        public static void Draw(SpriteBatch spriteBatch, Rectangle box, RarityNameStyle style)
         {
-            LootNameStyle.RimStyle rim = LootNameStyle.For(rarity).Rim;
+            RarityNameStyle.RimStyle rim = style.Rim;
             if (rim == null) return;
 
             if (glow == null) BuildTextures();

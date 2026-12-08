@@ -7,8 +7,7 @@ using OvermorrowMod.Core.Elements;
 using OvermorrowMod.Core.Interfaces;
 using OvermorrowMod.Core.Items;
 using OvermorrowMod.Core.Items.ArmorSets;
-using OvermorrowMod.Core.Loot;
-using OvermorrowMod.Core.Loot.NameEffects;
+using OvermorrowMod.Core.Items.RarityNames;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -47,8 +46,8 @@ namespace OvermorrowMod.Core.Globals
 
         public override bool PreDrawTooltip(Item item, ReadOnlyCollection<TooltipLine> lines, ref int x, ref int y)
         {
-            if (Main.SettingsEnabled_OpaqueBoxBehindTooltips && LootRarityItem.TryGetRarity(item.rare, out Rarity rarity))
-                LootTooltipRim.Draw(Main.spriteBatch, TooltipBox(lines, x, y), rarity);
+            if (Main.SettingsEnabled_OpaqueBoxBehindTooltips && RarityNameStyle.TryGet(item.rare, out RarityNameStyle style))
+                RarityTooltipRim.Draw(Main.spriteBatch, TooltipBox(lines, x, y), style);
 
             if (!TooltipSystem.IsTooltipKeyPressed)
                 return base.PreDrawTooltip(item, lines, ref x, ref y);
@@ -83,9 +82,9 @@ namespace OvermorrowMod.Core.Globals
 
         public override bool PreDrawTooltipLine(Item item, DrawableTooltipLine line, ref int yOffset)
         {
-            if (line.Mod != "Terraria" || line.Name != "ItemName" || !LootRarityItem.TryGetRarity(item.rare, out Rarity rarity)) return true;
+            if (line.Mod != "Terraria" || line.Name != "ItemName" || !RarityNameStyle.TryGet(item.rare, out RarityNameStyle style)) return true;
 
-            LootNameText.Draw(Main.spriteBatch, line.Text, new Vector2(line.X, line.Y), rarity, line.BaseScale.X);
+            RarityNameText.Draw(Main.spriteBatch, line.Text, new Vector2(line.X, line.Y), style, line.BaseScale.X);
             return false;
         }
 

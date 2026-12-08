@@ -7,9 +7,9 @@ using System.Collections.Generic;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace OvermorrowMod.Core.Loot.NameEffects
+namespace OvermorrowMod.Core.Items.RarityNames
 {
-    public class LootNameParticles : ModSystem
+    public class RarityNameParticles : ModSystem
     {
         private const float TickSeconds = 1f / 60f;
         private const int HoverGraceTicks = 2;
@@ -33,7 +33,7 @@ namespace OvermorrowMod.Core.Loot.NameEffects
 
         private static readonly List<Mote> motes = new();
         private static string activeText;
-        private static Rarity activeRarity;
+        private static RarityNameStyle.MoteStyle activeMotes;
         private static Vector2 activeSize;
         private static int ticks;
         private static int lastDrawTick;
@@ -61,21 +61,29 @@ namespace OvermorrowMod.Core.Loot.NameEffects
 
             motes.RemoveAll(mote => mote.Age >= mote.Lifetime);
 
-            LootNameStyle.MoteStyle style = LootNameStyle.For(activeRarity).Motes;
-            while (motes.Count < style.Count)
-                Spawn(style, 0f);
+            while (motes.Count < activeMotes.Count)
+                Spawn(activeMotes, 0f);
         }
 
-        public static void Draw(SpriteBatch spriteBatch, string text, Vector2 position, Vector2 size, Rarity rarity, float scale)
+        public static void Draw(SpriteBatch spriteBatch, string text, Vector2 position, Vector2 size, RarityNameStyle style, float scale)
         {
-            LootNameStyle.MoteStyle style = LootNameStyle.For(rarity).Motes;
-            if (style == null) return;
+            if (style.Motes != null)
+                DrawMotes(spriteBatch, text, position, size, style.Motes, scale);
 
+            if (style.Flares != null)
+            {
+                DrawFlare(spriteBatch, position + new Vector2(0f, size.Y * 0.2f) * scale, style.Flares.Size * scale, style.Flares.Tints.Left, 0f);
+                DrawFlare(spriteBatch, position + new Vector2(size.X, size.Y * 0.8f) * scale, style.Flares.Size * 0.85f * scale, style.Flares.Tints.Right, FlareStagger);
+            }
+        }
+
+        private static void DrawMotes(SpriteBatch spriteBatch, string text, Vector2 position, Vector2 size, RarityNameStyle.MoteStyle style, float scale)
+        {
             lastDrawTick = ticks;
-            if (text != activeText || rarity != activeRarity)
+            if (text != activeText || style != activeMotes)
             {
                 activeText = text;
-                activeRarity = rarity;
+                activeMotes = style;
                 activeSize = size;
                 motes.Clear();
                 for (int i = 0; i < style.Count; i++)
@@ -84,12 +92,9 @@ namespace OvermorrowMod.Core.Loot.NameEffects
 
             foreach (Mote mote in motes)
                 DrawMote(spriteBatch, style, mote, position, scale);
-
-            DrawFlare(spriteBatch, position + new Vector2(0f, size.Y * 0.2f) * scale, style.FlareSize * scale, style.Glows.Primary, 0f);
-            DrawFlare(spriteBatch, position + new Vector2(size.X, size.Y * 0.8f) * scale, style.FlareSize * 0.85f * scale, style.Glows.Secondary, FlareStagger);
         }
 
-        private static void Spawn(LootNameStyle.MoteStyle style, float startProgress)
+        private static void Spawn(RarityNameStyle.MoteStyle style, float startProgress)
         {
             float lifetime = Main.rand.NextFloat(style.MinLifetime, style.MaxLifetime);
             motes.Add(new Mote
@@ -104,7 +109,7 @@ namespace OvermorrowMod.Core.Loot.NameEffects
             });
         }
 
-        private static void DrawMote(SpriteBatch spriteBatch, LootNameStyle.MoteStyle style, Mote mote, Vector2 position, float scale)
+        private static void DrawMote(SpriteBatch spriteBatch, RarityNameStyle.MoteStyle style, Mote mote, Vector2 position, float scale)
         {
             float progress = mote.Age / mote.Lifetime;
             float opacity = MoteOpacity(progress);
