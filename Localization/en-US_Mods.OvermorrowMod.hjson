@@ -559,12 +559,12 @@ LoadingTips: {
 Keywords: {
 	Burn: {
 		DisplayName: Burn
-		Description: Fills a meter. When full, deals damage and sets the target on fire. Drains over time
+		Description: Fills a meter. When full, deals damage and sets the target on fire.
 	}
 
 	Poison: {
 		DisplayName: Poison
-		Description: Fills a small meter. When full, the target is poisoned and takes 10% of the meter as damage each second, using it up
+		Description: Fills a small meter. When full, the target takes 10% of the meter as damage each second
 	}
 
 	Necrotic: {
@@ -842,7 +842,7 @@ Items: {
 
 	ArchiveKey: {
 		DisplayName: Archive Key
-		Tooltip: ""
+		Tooltip: "Used to open a Locked Door"
 	}
 
 	Chiaroscuro: {

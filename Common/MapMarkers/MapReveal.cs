@@ -12,7 +12,7 @@ using Terraria.ModLoader.IO;
 namespace OvermorrowMod.Common.MapMarkers
 {
     /// <summary>
-    /// Remembers which map-worthy tile entities have been on the local player's screen.
+    /// Remembers which map-worthy tile entities have been on the player's screen.
     /// </summary>
     public class MapReveal : ModSystem
     {
