@@ -1,11 +1,14 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Mono.Cecil.Cil;
+using MonoMod.Cil;
 using OvermorrowMod.Common;
 using ReLogic.Graphics;
 using ReLogic.Text;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
@@ -16,6 +19,7 @@ namespace OvermorrowMod.Core.Loot
     public class LootNameText : ModSystem
     {
         private const float OutlineSpread = 2f;
+        private const float OutlineTint = 0.15f;
         private const float GlowLayerOpacity = 0.12f;
         private const float SweepMovingFraction = 0.6f;
         private const float SweepStart = -1.5f;
@@ -41,7 +45,31 @@ namespace OvermorrowMod.Core.Loot
 
         private static readonly Dictionary<string, Layout> layouts = new();
 
+        public override void Load() => IL_Main.MouseTextInner += RouteMouseText;
+
         public override void Unload() => layouts.Clear();
+
+        /// <summary>
+        /// Plain mouse text (world item hover names) passes its rarity to <see cref="DrawMouseText"/>.
+        /// </summary>
+        private static void RouteMouseText(ILContext il)
+        {
+            ILCursor cursor = new(il);
+            MethodInfo drawWithShadow = typeof(ChatManager).GetMethod(nameof(ChatManager.DrawColorCodedStringWithShadow), [typeof(SpriteBatch), typeof(DynamicSpriteFont), typeof(string), typeof(Vector2), typeof(Color), typeof(float), typeof(Vector2), typeof(Vector2), typeof(float), typeof(float)]);
+            cursor.GotoNext(MoveType.Before, instruction => instruction.MatchCall(drawWithShadow));
+
+            cursor.Emit(OpCodes.Ldarg_1);
+            cursor.Emit(OpCodes.Ldfld, typeof(Main).GetNestedType("MouseTextCache", BindingFlags.NonPublic).GetField("rare"));
+            cursor.Next.Operand = il.Import(typeof(LootNameText).GetMethod(nameof(DrawMouseText)));
+        }
+
+        public static Vector2 DrawMouseText(SpriteBatch spriteBatch, DynamicSpriteFont font, string text, Vector2 position, Color baseColor, float rotation, Vector2 origin, Vector2 baseScale, float maxWidth, float spread, int rarityType)
+        {
+            if (!LootRarityItem.TryGetRarity(rarityType, out Rarity rarity)) return ChatManager.DrawColorCodedStringWithShadow(spriteBatch, font, text, position, baseColor, rotation, origin, baseScale, maxWidth, spread);
+
+            Draw(spriteBatch, text, position, rarity, baseScale.X);
+            return LayoutOf(text).Size * baseScale;
+        }
 
         public static void Draw(SpriteBatch spriteBatch, string text, Vector2 position, Rarity rarity, float scale)
         {
@@ -57,7 +85,7 @@ namespace OvermorrowMod.Core.Loot
                 DrawGlyphs(spriteBatch, layout, position + direction * style.GlowRadius * 0.5f * scale, glow, scale);
             }
 
-            Color outline = Color.Lerp(Color.Black, RarityColors.For(rarity), 0.15f);
+            Color outline = Color.Lerp(Color.Black, RarityColors.For(rarity), OutlineTint);
             foreach (Vector2 direction in ChatManager.ShadowDirections)
                 DrawGlyphs(spriteBatch, layout, position + direction * OutlineSpread * scale, outline, scale);
 
@@ -159,8 +187,7 @@ namespace OvermorrowMod.Core.Loot
         }
 
         /// <summary>
-        /// Positions each character so drawing it alone lands where a whole-string draw would put it.
-        /// DynamicSpriteFont clamps a string's first left bearing to zero, which a lone glyph also gets.
+        /// DynamicSpriteFont clamps only the first glyph's left bearing to zero, and a lone glyph is always first.
         /// </summary>
         private static Layout LayoutOf(string text)
         {
