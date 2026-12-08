@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace OvermorrowMod.Core.Loot
+namespace OvermorrowMod.Core.Loot.NameEffects
 {
     public class LootNameParticles : ModSystem
     {

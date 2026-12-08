@@ -1,5 +1,5 @@
 using OvermorrowMod.Core.Items.ArmorSets;
-using OvermorrowMod.Core.Loot;
+using OvermorrowMod.Core.Loot.Rerolls;
 using OvermorrowMod.Core.NPCs;
 using OvermorrowMod.Core.WorldGeneration;
 using Terraria;

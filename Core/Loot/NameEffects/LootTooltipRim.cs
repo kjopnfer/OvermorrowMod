@@ -6,7 +6,7 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
 
-namespace OvermorrowMod.Core.Loot
+namespace OvermorrowMod.Core.Loot.NameEffects
 {
     public class LootTooltipRim : ModSystem
     {

@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using System.Collections.Generic;
 
-namespace OvermorrowMod.Core.Loot
+namespace OvermorrowMod.Core.Loot.NameEffects
 {
     public sealed class LootNameStyle
     {

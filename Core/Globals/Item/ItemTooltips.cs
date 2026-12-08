@@ -8,6 +8,7 @@ using OvermorrowMod.Core.Interfaces;
 using OvermorrowMod.Core.Items;
 using OvermorrowMod.Core.Items.ArmorSets;
 using OvermorrowMod.Core.Loot;
+using OvermorrowMod.Core.Loot.NameEffects;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;

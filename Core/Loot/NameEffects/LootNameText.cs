@@ -13,7 +13,7 @@ using Terraria.GameContent;
 using Terraria.ModLoader;
 using Terraria.UI.Chat;
 
-namespace OvermorrowMod.Core.Loot
+namespace OvermorrowMod.Core.Loot.NameEffects
 {
     public class LootNameText : ModSystem
     {

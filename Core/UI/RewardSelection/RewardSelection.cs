@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.Items.Collectibles;
-using OvermorrowMod.Core.Loot;
+using OvermorrowMod.Core.Loot.Rerolls;
 using OvermorrowMod.Core.UI.RunStats;
 using Terraria;
 using Terraria.Audio;
