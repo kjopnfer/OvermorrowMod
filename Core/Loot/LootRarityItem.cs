@@ -8,7 +8,6 @@ namespace OvermorrowMod.Core.Loot
     {
         public override void SetDefaults(Item item)
         {
-            if (item.ModItem == null) return;
             if (LootMetadata.TryGetAny(item.type, out var meta))
                 item.rare = RarityType(meta.Rarity);
         }
