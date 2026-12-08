@@ -64,7 +64,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         {
             Player nearest = Main.player[NPC.FindClosestPlayer()];
             float required = Math.Max(Vector2.Distance(NPC.Center, nearest.Center) + MinRetreat, MinLandingDistance);
-            List<Vector2> spots = TileUtils.FloorSpots(NPC.Bottom, SearchTiles, RatWizard.HeadroomTiles).Where(s => Vector2.Distance(s, nearest.Center) >= required && Math.Abs(s.X - NPC.Center.X) >= MinTravel).OrderByDescending(s => Vector2.Distance(s, nearest.Center)).ToList();
+            List<Vector2> spots = ((RatWizard)OvermorrowNPC).ReachableFloor(SearchTiles).Where(s => Vector2.Distance(s, nearest.Center) >= required && Math.Abs(s.X - NPC.Center.X) >= MinTravel).OrderByDescending(s => Vector2.Distance(s, nearest.Center)).ToList();
 
             spot = Vector2.Zero;
             if (spots.Count == 0) return false;

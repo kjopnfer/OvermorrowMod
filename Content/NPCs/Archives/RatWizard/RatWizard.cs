@@ -4,6 +4,7 @@ using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Biomes;
 using OvermorrowMod.Content.Items.Archives;
+using OvermorrowMod.Content.Misc;
 using OvermorrowMod.Core.NPCs;
 using System;
 using System.Collections.Generic;
@@ -151,12 +152,21 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public int MissingSummons() => MaxSummons - Summons().Count();
 
+        public List<Vector2> ReachableFloor(int maxTiles)
+        {
+            List<Vector2> floor = TileUtils.FloorSpots(NPC.Bottom, maxTiles, HeadroomTiles);
+            if (CombatOrchestrator.RoomOf(this) is Rectangle room)
+                floor.RemoveAll(spot => !room.Contains((spot - Vector2.UnitY).ToPoint()));
+
+            return floor;
+        }
+
         public void SummonPiece()
         {
             SoundEngine.PlaySound(SoundID.DD2_DarkMageHealImpact with { Pitch = 0.25f, PitchVariance = 0.25f }, NPC.Center);
             if (Main.netMode == NetmodeID.MultiplayerClient) return;
 
-            List<Vector2> floor = TileUtils.FloorSpots(NPC.Bottom, SummonRangeTiles, HeadroomTiles);
+            List<Vector2> floor = ReachableFloor(SummonRangeTiles);
             List<Vector2> candidates = floor.Where(candidate => Math.Abs(candidate.X - NPC.Center.X) >= MinSummonDistance).ToList();
             if (candidates.Count == 0) candidates = floor.Count > 0 ? floor : new List<Vector2> { NPC.Bottom };
 
