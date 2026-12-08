@@ -8,6 +8,7 @@ using OvermorrowMod.Core.Interfaces;
 using OvermorrowMod.Core.Items;
 using OvermorrowMod.Core.Items.ArmorSets;
 using OvermorrowMod.Core.Loot;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -45,6 +46,9 @@ namespace OvermorrowMod.Core.Globals
 
         public override bool PreDrawTooltip(Item item, ReadOnlyCollection<TooltipLine> lines, ref int x, ref int y)
         {
+            if (Main.SettingsEnabled_OpaqueBoxBehindTooltips && LootRarityItem.TryGetRarity(item.rare, out Rarity rarity))
+                LootNameText.DrawRim(Main.spriteBatch, TooltipBox(lines, x, y), rarity);
+
             if (!TooltipSystem.IsTooltipKeyPressed)
                 return base.PreDrawTooltip(item, lines, ref x, ref y);
 
@@ -60,6 +64,23 @@ namespace OvermorrowMod.Core.Globals
             TooltipRenderer.DrawKeywordTooltips(Main.spriteBatch, KeyWords, widest, x, y, orderedTooltips.Count);
 
             return base.PreDrawTooltip(item, lines, ref x, ref y);
+        }
+
+        /// <summary>
+        /// The box vanilla draws behind the tooltip in Main.MouseText_DrawItemTooltip.
+        /// </summary>
+        private static Rectangle TooltipBox(ReadOnlyCollection<TooltipLine> lines, int x, int y)
+        {
+            Vector2 size = Vector2.Zero;
+            foreach (TooltipLine line in lines)
+            {
+                Vector2 lineSize = ChatManager.GetStringSize(FontAssets.MouseText.Value, line.Text, Vector2.One);
+                size.X = Math.Max(size.X, lineSize.X);
+                size.Y += lineSize.Y;
+            }
+
+            if (lines.Any(line => line.Name == "OneDropLogo")) size.Y += 24f;
+            return new Rectangle(x - 14, y - 9, (int)size.X + 28, (int)size.Y + 13);
         }
 
         public override bool PreDrawTooltipLine(Item item, DrawableTooltipLine line, ref int yOffset)

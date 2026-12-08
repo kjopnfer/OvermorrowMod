@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using OvermorrowMod.Common;
 using ReLogic.Graphics;
 using ReLogic.Text;
 using System;
@@ -20,6 +21,13 @@ namespace OvermorrowMod.Core.Loot
         private const float SweepStart = -1.5f;
         private const float SweepEnd = 2.5f;
         private const float SweepHalfWidth = 0.45f;
+        private const float SmokeDriftPeriod = 5f;
+        private const float SmokeDrift = 8f;
+        private const float StreakOverhang = 40f;
+        private const float StreakThickness = 3f;
+        private const int RimGlowWidth = 8;
+        private const int RimLineInset = 6;
+        private const int RimLineTop = 2;
 
         private static readonly Vector2[] GlowDirections = [.. Enumerable.Range(0, 8).Select(i => Vector2.UnitX.RotatedBy(i * MathHelper.PiOver4))];
 
@@ -39,6 +47,8 @@ namespace OvermorrowMod.Core.Loot
         {
             LootNameStyle style = LootNameStyle.For(rarity);
             Layout layout = LayoutOf(text);
+
+            if (style.HasBloom) DrawBacking(spriteBatch, style, rarity, position + layout.Size * scale / 2f, layout.Size * scale, scale);
 
             Color glow = RarityColors.For(rarity) with { A = 0 } * (style.GlowOpacity * GlowLayerOpacity);
             foreach (Vector2 direction in GlowDirections)
@@ -62,6 +72,71 @@ namespace OvermorrowMod.Core.Loot
 
                 spriteBatch.DrawString(font, layout.Glyphs[i], position + new Vector2(layout.Offsets[i] * scale, 0f), color, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
             }
+
+            LootNameParticles.Draw(spriteBatch, text, position, layout.Size, rarity, scale);
+        }
+
+        public static void DrawRim(SpriteBatch spriteBatch, Rectangle box, Rarity rarity)
+        {
+            LootNameStyle.RimStyle rim = LootNameStyle.For(rarity).Rim;
+            if (rim == null) return;
+
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+            for (int i = 1; i <= RimGlowWidth; i++)
+            {
+                float falloff = 1f - i / (RimGlowWidth + 1f);
+                Color color = rim.Glow with { A = 0 } * (falloff * falloff);
+                Rectangle ring = box;
+                ring.Inflate(i, i);
+                spriteBatch.Draw(pixel, new Rectangle(ring.X, ring.Y, ring.Width, 1), color);
+                spriteBatch.Draw(pixel, new Rectangle(ring.X, ring.Bottom - 1, ring.Width, 1), color);
+                spriteBatch.Draw(pixel, new Rectangle(ring.X, ring.Y + 1, 1, ring.Height - 2), color);
+                spriteBatch.Draw(pixel, new Rectangle(ring.Right - 1, ring.Y + 1, 1, ring.Height - 2), color);
+            }
+
+            spriteBatch.Draw(pixel, new Rectangle(box.X + RimLineInset, box.Y + RimLineTop, box.Width - RimLineInset * 2, 1), rim.Line with { A = 0 });
+        }
+
+        public static void DrawSoftDot(SpriteBatch spriteBatch, Vector2 center, Vector2 size, Color color)
+        {
+            Texture2D texture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "star_05").Value;
+
+            // star_05's bright area spans about half the texture.
+            Vector2 textureScale = size / (texture.Width * 0.5f);
+            spriteBatch.Draw(texture, center, null, color, 0f, texture.Size() / 2f, textureScale, SpriteEffects.None, 0f);
+        }
+
+        private static void DrawBacking(SpriteBatch spriteBatch, LootNameStyle style, Rarity rarity, Vector2 center, Vector2 size, float scale)
+        {
+            float pulse = 0.5f - 0.5f * MathF.Cos(MathHelper.TwoPi * Main.GlobalTimeWrappedHourly / style.BloomPeriod);
+
+            Vector2 bloomSize = (size + style.BloomPadding * 2f * scale) * MathHelper.Lerp(0.94f, 1.04f, pulse);
+            DrawSoftDot(spriteBatch, center, bloomSize, RarityColors.For(rarity) with { A = 0 } * (style.BloomOpacity * MathHelper.Lerp(0.55f, 1f, pulse)));
+
+            if (style.Smoke is var (left, right))
+            {
+                DrawSmokePatch(spriteBatch, center, size, scale, left, -1f, 0f);
+                DrawSmokePatch(spriteBatch, center, size, scale, right, 1f, SmokeDriftPeriod / 2f);
+            }
+
+            if (style.Streak)
+            {
+                float opacity = MathHelper.Lerp(0.45f, 1f, pulse);
+                Vector2 streakSize = new((size.X + StreakOverhang * 2f * scale) * MathHelper.Lerp(0.65f, 1f, pulse), StreakThickness * scale);
+                DrawSoftDot(spriteBatch, center, streakSize * new Vector2(1f, 3f), RarityColors.For(rarity) with { A = 0 } * opacity);
+                DrawSoftDot(spriteBatch, center, streakSize, RarityColors.NameGradient(rarity, 0f) with { A = 0 } * opacity);
+            }
+        }
+
+        private static void DrawSmokePatch(SpriteBatch spriteBatch, Vector2 center, Vector2 size, float scale, Color tint, float side, float delay)
+        {
+            Texture2D texture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "smoke_01").Value;
+            float drift = MathF.Sin(MathHelper.TwoPi * (Main.GlobalTimeWrappedHourly + delay) / SmokeDriftPeriod) * SmokeDrift * scale;
+            Vector2 patchCenter = center + new Vector2(side * size.X * 0.25f + drift, side * size.Y * 0.15f);
+
+            // smoke_01's cloud spans about 60% of the texture.
+            Vector2 textureScale = new Vector2(size.X * 0.5f, size.Y) / (texture.Width * 0.6f);
+            spriteBatch.Draw(texture, patchCenter, null, tint with { A = 0 }, 0f, texture.Size() / 2f, textureScale, SpriteEffects.None, 0f);
         }
 
         private static void DrawGlyphs(SpriteBatch spriteBatch, Layout layout, Vector2 position, Color color, float scale)
