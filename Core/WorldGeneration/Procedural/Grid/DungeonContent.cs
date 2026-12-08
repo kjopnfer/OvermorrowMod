@@ -44,12 +44,12 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// <summary>
         /// Enemies-to-cells ratio passed to the encounter selector.
         /// </summary>
-        public virtual float BaseDensity => 1.0f;
+        public float BaseDensity { get; init; } = 1.0f;
 
         /// <summary>
-        /// Probability that the elite pass places an elite this run.
+        /// Chance that an eligible spawn batch places an elite.
         /// </summary>
-        public virtual float EliteChance => 0.10f;
+        public float EliteChance { get; init; } = 0.9f;
 
         /// <summary>
         /// Painted-color to spawn-pool map used to resolve enemy spawns.

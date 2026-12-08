@@ -35,7 +35,7 @@ namespace OvermorrowMod.Core.NPCs
         private const float PerCellThreatCap = 3.0f;
         private const float AverageCommonThreat = 1.3f;
 
-        private const float EliteIntensityThreshold = 1.2f;
+        private const float EliteIntensityThreshold = 1.0f;
         private const int EliteMinBatchDistance = 2;
 
         private class Context
