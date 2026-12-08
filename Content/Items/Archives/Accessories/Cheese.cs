@@ -3,8 +3,8 @@ using OvermorrowMod.Common.Items;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.Items.Accessories;
+using OvermorrowMod.Core.Loot;
 using Terraria;
-using Terraria.ID;
 
 namespace OvermorrowMod.Content.Items.Archives.Accessories
 {
@@ -17,7 +17,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
         {
             Item.width = 30;
             Item.height = 28;
-            Item.rare = ItemRarityID.Green;
+            Item.rare = LootRarityItem.RarityType(Rarity.Common);
             Item.value = Item.sellPrice(0, gold: 1, silver: 50, copper: 0);
         }
 
