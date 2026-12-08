@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.Text;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
 using System;
+using System.Collections.Generic;
 
 namespace OvermorrowMod.Common.Utilities
 {
@@ -83,6 +84,28 @@ namespace OvermorrowMod.Common.Utilities
             Point tilePos = footPoint.ToTileCoordinates();
             if (WorldGen.SolidOrSlopedTile(Framing.GetTileSafely(tilePos.X, tilePos.Y))) return true;
             return CollisionIndex.HasGroundUnderfoot(footPoint.X, footPoint.Y, 4f);
+        }
+
+        private const int SameFloorTiles = 3;
+
+        public static List<Vector2> FloorSpots(Vector2 feet, int maxTiles, int headroomTiles)
+        {
+            var spots = new List<Vector2>();
+            Vector2 eye = feet - new Vector2(0, headroomTiles * 8);
+
+            for (int offset = -maxTiles; offset <= maxTiles; offset++)
+            {
+                Vector2 ground = FindNearestGround(new Vector2(feet.X + offset * 16, feet.Y - SameFloorTiles * 16));
+                if (!IsStandable(ground) || Math.Abs(ground.Y - feet.Y) > SameFloorTiles * 16) continue;
+
+                Point tile = ground.ToTileCoordinates();
+                if (Collision.SolidTiles(tile.X - 1, tile.X + 1, tile.Y - headroomTiles, tile.Y - 1)) continue;
+                if (!Collision.CanHitLine(eye, 1, 1, ground - new Vector2(0, headroomTiles * 8), 1, 1)) continue;
+
+                spots.Add(ground);
+            }
+
+            return spots;
         }
 
         /// <summary>

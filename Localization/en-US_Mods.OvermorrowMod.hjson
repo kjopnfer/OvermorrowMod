@@ -1289,6 +1289,7 @@ ArmorSets: {
 
 NPCs: {
 	ArchiveRat.DisplayName: Rat Rogue
+	RatWizard.DisplayName: Rat Wizard
 	WaxBearer.DisplayName: Wax Bearer
 	BridgeCollision.DisplayName: Bridge Collision
 	LeftShelfCollision.DisplayName: Left Shelf Collision
@@ -1344,6 +1345,7 @@ Subworlds.GuildSubworld.DisplayName: Adventurer's Guild
 
 Bestiary: {
 	ArchiveRat: A sneaky rodent with a knack for disappearing, it reemerges in a blur of speed to catch its target off guard.
+	RatWizard: A rat that learned a single spell from the Archive's stacks. It raises the furniture against intruders and slips through the floor whenever they draw near.
 	AnimatedChair: A humble chair turned hostile, it scrambles after foes with legs meant for more than just support.
 	AnimatedSofa: Once a cozy place to rest, this enchanted armchair now lunges at intruders, proving comfort can be deceiving.
 	BarrierBook: This enchanted tome weaves protective barriers for its allies, shielding them from harm with its cryptic magic.

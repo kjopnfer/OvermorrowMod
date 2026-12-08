@@ -2,15 +2,13 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
-using OvermorrowMod.Content.Particles;
 using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.NPCs;
-using OvermorrowMod.Core.Particles;
+using System;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent;
-using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.NPCs.Archives
@@ -20,8 +18,12 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public override string Texture => AssetDirectory.ArchiveNPCs + Name;
         public override bool CanHitPlayer(Player target, ref int cooldownSlot) => AIState is not ChairSummonAnimation;
 
+        public override bool? CanBeHitByItem(Player player, Item item) => AIState is ChairSummonAnimation ? false : null;
+
+        public override bool? CanBeHitByProjectile(Projectile projectile) => AIState is ChairSummonAnimation ? false : null;
+
         /// <summary>
-        /// Chairs are spawned by a parent which caps summons to only three active.
+        /// whoAmI of the Rat Wizard that summoned this piece.
         /// </summary>
         public ref float ParentID => ref NPC.ai[2];
 
@@ -38,7 +40,19 @@ namespace OvermorrowMod.Content.NPCs.Archives
             new ChairSummonAnimation(this)
         };
 
-        public override List<BaseAttackState> InitializeAttackStates() => null;
+        private const float MinWalkSpeed = 1.3f;
+        private const float MaxWalkSpeed = 2.2f;
+        private static readonly float SpacingDistance = ModUtils.TilesToPixels(2);
+        private const float SpacingDamping = 0.3f;
+        private const float GroundFriction = 0.8f;
+        private const int PauseChance = 150;
+        private const int MinPauseTicks = 20;
+        private const int MaxPauseTicks = 45;
+        private const float WindupShake = 1.5f;
+
+        private int pauseTicks;
+
+        public override List<BaseAttackState> InitializeAttackStates() => NPC.ModNPC is AnimatedSofa ? new List<BaseAttackState> { new FurnitureLunge(this) } : null;
 
         public override List<BaseMovementState> InitializeMovementStates()
         {
@@ -50,7 +64,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     };
                 default:
                     return new List<BaseMovementState> {
-                        new MeleeWalk(this)
+                        new MeleeWalk(this, maxSpeed: Main.rand.NextFloat(MinWalkSpeed, MaxWalkSpeed))
                     };
             }
         }
@@ -89,6 +103,15 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override void AI()
         {
+            if (Main.npc[(int)ParentID] is not { active: true, ModNPC: RatWizard wizard })
+            {
+                Vanish();
+                return;
+            }
+
+            if (!TargetingModule.HasTarget() && wizard.TargetingModule.HasTarget())
+                TargetingModule.SetTarget(wizard.TargetingModule.Target);
+
             State substate = AIStateMachine.GetCurrentSubstate();
 
             NPC.knockBackResist = 1f;
@@ -102,6 +125,48 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
 
             AIStateMachine.Update(NPC.ModNPC as OvermorrowNPC);
+
+            if (!NPC.collideY || AIState is ChairSummonAnimation or Hop or FurnitureLunge) return;
+
+            if (AIState is MeleeWalk)
+            {
+                PauseNowAndThen();
+                YieldToPieceAhead();
+            }
+            else
+            {
+                NPC.velocity.X *= GroundFriction;
+            }
+        }
+
+        private void PauseNowAndThen()
+        {
+            if (pauseTicks > 0)
+            {
+                pauseTicks--;
+                NPC.velocity.X = 0;
+            }
+            else if (Main.rand.NextBool(PauseChance))
+            {
+                pauseTicks = Main.rand.Next(MinPauseTicks, MaxPauseTicks);
+            }
+        }
+
+        private void YieldToPieceAhead()
+        {
+            foreach (NPC other in Main.npc)
+            {
+                if (!other.active || other.whoAmI == NPC.whoAmI || other.ModNPC is not ChairSummon) continue;
+                if (Math.Abs(other.Center.Y - NPC.Center.Y) > NPC.height) continue;
+
+                float gap = other.Center.X - NPC.Center.X;
+                bool ahead = Math.Sign(gap) == Math.Sign(NPC.velocity.X) || (gap == 0 && NPC.whoAmI > other.whoAmI);
+                if (ahead && Math.Abs(gap) < SpacingDistance + NPC.width)
+                {
+                    NPC.velocity.X *= SpacingDamping;
+                    return;
+                }
+            }
         }
 
         public abstract void MovementAI();
@@ -131,70 +196,52 @@ namespace OvermorrowMod.Content.NPCs.Archives
         protected abstract Vector2 ParticleSpawnOffset { get; }
         protected abstract int AuraHeightOffset { get; }
 
+        public const int RiseTicks = 60;
+        private const int MoteTicks = 110;
+
         public sealed override bool DrawOvermorrowNPC(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
             Texture2D texture = TextureAssets.Npc[NPC.type].Value;
             var spriteEffects = NPC.direction == 1 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
-            Rectangle drawRectangle = GetDrawRectangle();
+            bool summoning = AIState is ChairSummonAnimation;
 
-            spriteBatch.Draw(texture, NPC.Center - Main.screenPosition, drawRectangle, drawColor * NPC.Opacity, NPC.rotation, NPC.frame.Size() / 2, NPC.scale, spriteEffects, 0);
+            float risen = summoning && AICounter < RiseTicks ? MathHelper.SmoothStep(0, 1, AICounter / RiseTicks) : 1f;
+            Vector2 shake = AIState is FurnitureLunge { WindingUp: true } ? new Vector2(Main.rand.NextFloat(-WindupShake, WindupShake), 0) : Vector2.Zero;
+            Vector2 frameBottom = NPC.Center + shake + new Vector2(0, NPC.frame.Height / 2f) - Main.screenPosition;
+            FloorEmergence.DrawRisen(spriteBatch, texture, frameBottom, NPC.frame, NPC.frame.Height, risen, drawColor * NPC.Opacity, spriteEffects, NPC.scale);
 
-            // Handle summon effects
-            if (AIState is ChairSummonAnimation)
+            if (summoning)
             {
-                HandleParticleEffects();
-                DrawSpawnAura(spriteBatch, spriteEffects);
+                SpawnSummonMotes();
+
+                float glowAlpha = AICounter < RiseTicks ? 1f : MathHelper.Lerp(1f, 0f, (AICounter - RiseTicks) / RiseTicks);
+                Vector2 glowFeet = NPC.Center + new Vector2(0, AuraHeightOffset - NPC.frame.Height / 2f) - Main.screenPosition;
+                FloorEmergence.DrawGlowBand(spriteBatch, glowFeet, GlowRectangleWidth, glowAlpha);
             }
 
             return false;
         }
 
-        private Rectangle GetDrawRectangle()
+        private void SpawnSummonMotes()
         {
-            Rectangle drawRectangle = NPC.frame;
-            if (AIState is ChairSummonAnimation && AICounter < 60)
+            float particleSpawnRate = MathHelper.Lerp(6, 15, MathHelper.Clamp(AICounter - RiseTicks, 0, RiseTicks) / RiseTicks);
+            if (AICounter % particleSpawnRate != 0 || Main.gamePaused || AICounter >= MoteTicks) return;
+
+            int count = Main.rand.Next(1, 3);
+            for (int i = 0; i < count; i++)
             {
-                float rectangleHeight = MathHelper.SmoothStep(-NPC.frame.Height, 0, AICounter / 60f);
-                drawRectangle = new Rectangle(0, (int)rectangleHeight, NPC.frame.Width, NPC.frame.Height);
-            }
-            return drawRectangle;
-        }
-
-        private void HandleParticleEffects()
-        {
-            float scale = 0.1f;
-            float particleSpawnRate = MathHelper.Lerp(6, 15, MathHelper.Clamp(AICounter - 60, 0, 60f) / 60f);
-            if (AICounter % particleSpawnRate == 0 && !Main.gamePaused && AICounter < 110)
-            {
-                int randomIterations = Main.rand.Next(1, 3);
-                for (int i = 0; i < randomIterations; i++)
-                {
-                    Color color = Color.Lerp(Color.Orange, Color.HotPink, Main.rand.NextFloat(0, 1f));
-                    Vector2 spawnPosition = NPC.Center + ParticleSpawnOffset + new Vector2(Main.rand.Next(-3, 4) * 6, 20);
-
-                    Texture2D texture = ModContent.Request<Texture2D>("Terraria/Images/Projectile_" + ProjectileID.StardustTowerMark).Value;
-
-                    var lightOrb = new Circle(texture, 0f);
-                    ParticleManager.CreateParticleDirect(lightOrb, spawnPosition, -Vector2.UnitY, color, 1f, scale * 0.5f, 0f, useAdditiveBlending: true);
-                }
+                Vector2 spawnPosition = NPC.Center + ParticleSpawnOffset + new Vector2(Main.rand.Next(-3, 4) * 6, 20);
+                FloorEmergence.SpawnMote(spawnPosition, -Vector2.UnitY, 0.05f);
             }
         }
 
-        private void DrawSpawnAura(SpriteBatch spriteBatch, SpriteEffects spriteEffects)
+        private void Vanish()
         {
-            Rectangle glowRectangle = new Rectangle(0, 0, GlowRectangleWidth, 1);
+            for (int i = 0; i < 12; i++)
+                FloorEmergence.SpawnMote(NPC.Center + Main.rand.NextVector2Circular(NPC.width / 2f, NPC.height / 2f), -Vector2.UnitY * Main.rand.NextFloat(0.5f, 2f), 0.08f);
 
-            float baseAlpha = 0.8f;
-            if (AICounter >= 60) baseAlpha = MathHelper.Lerp(0.8f, 0, (AICounter - 60f) / 60f);
-
-            for (int i = 0; i < 30; i++)
-            {
-                Vector2 drawOffset = new Vector2(0, AuraHeightOffset - i); // Default offset
-                float drawAlpha = baseAlpha - (i / 30f);
-                Color auraColor = Color.Lerp(Color.Orange, Color.HotPink, i / 30f);
-
-                spriteBatch.Draw(TextureAssets.MagicPixel.Value, NPC.Center + drawOffset - Main.screenPosition, glowRectangle, auraColor * drawAlpha, NPC.rotation, NPC.frame.Size() / 2, NPC.scale, spriteEffects, 0);
-            }
+            NPC.active = false;
+            NPC.netUpdate = true;
         }
     }
 }

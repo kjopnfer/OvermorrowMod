@@ -16,6 +16,7 @@ namespace OvermorrowMod.Core.NPCs
             Clear();
 
             BaseGroundPool.Entries.Add(new PoolEntry(ModContent.NPCType<ArchiveRat>(), 1.0f));
+            BaseGroundPool.Entries.Add(new PoolEntry(ModContent.NPCType<RatWizard>(), Threat: 3.0f, Tier: SpawnTier.Elite));
             WallPool.Entries.Add(new PoolEntry(ModContent.NPCType<BlasterBook>(), 0.5f));
         }
 

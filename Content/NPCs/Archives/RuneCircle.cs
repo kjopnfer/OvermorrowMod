@@ -10,7 +10,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
     public static class RuneCircle
     {
         private const float FadeInTicks = 20f;
-        private const float FadeOutTicks = 30f;
+        public const float FadeOutTicks = 30f;
 
         public static float FadeAlpha(float counter, float castTime)
         {

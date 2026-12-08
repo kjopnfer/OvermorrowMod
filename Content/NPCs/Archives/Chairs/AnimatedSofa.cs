@@ -31,11 +31,10 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             NPC.width = 30;
             NPC.height = 42;
-            NPC.lifeMax = 110;
+            NPC.lifeMax = 30;
             NPC.defense = 8;
             NPC.damage = 23;
             NPC.knockBackResist = 0.5f;
-            NPC.value = Item.buyPrice(0, 0, silver: 2, copper: 20);
 
             SpawnModBiomes = [ModContent.GetInstance<GrandArchives>().Type];
         }
@@ -79,6 +78,10 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 case Hop:
                     xFrame = 0;
                     yFrame = 2;
+                    break;
+                case FurnitureLunge lunge:
+                    xFrame = 0;
+                    yFrame = lunge.WindingUp ? 0 : 2;
                     break;
                 default:
                     xFrame = 0;

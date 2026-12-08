@@ -26,11 +26,10 @@ namespace OvermorrowMod.Content.NPCs.Archives
         {
             NPC.width = 20;
             NPC.height = 32;
-            NPC.lifeMax = 80;
+            NPC.lifeMax = 20;
             NPC.defense = 8;
             NPC.damage = 23;
             NPC.knockBackResist = 0.5f;
-            NPC.value = Item.buyPrice(0, 0, silver: 2, copper: 20);
 
             SpawnModBiomes = [ModContent.GetInstance<GrandArchives>().Type];
         }
