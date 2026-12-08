@@ -377,8 +377,8 @@ TooltipEntities: {
 		DisplayName: Arcanists Hammer
 
 		Description: {
-			Line0: • Has damage equal to your defense
-			Line1: • Deals additional damage equal to the defense of the target hit
+			Line0: • Deals 12 damage plus half your defense
+			Line1: • Deals additional damage equal to half the target's defense
 		}
 	}
 
@@ -842,7 +842,7 @@ Items: {
 
 	ArchiveKey: {
 		DisplayName: Archive Key
-		Tooltip: "Used to open a Locked Door"
+		Tooltip: Used to open a Locked Door
 	}
 
 	Chiaroscuro: {
