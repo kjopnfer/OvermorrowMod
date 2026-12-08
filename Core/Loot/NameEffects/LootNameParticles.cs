@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
+using OvermorrowMod.Core.Effects;
 using System;
 using System.Collections.Generic;
 using Terraria;
@@ -111,8 +112,8 @@ namespace OvermorrowMod.Core.Loot.NameEffects
 
             Vector2 center = position + (mote.Start + new Vector2(mote.Drift, -style.Rise) * progress) * scale;
             float size = mote.Size * MathHelper.Lerp(0.5f, 1f, progress) * scale;
-            LootNameText.DrawSoftDot(spriteBatch, center, new Vector2(size * GlowToCoreRatio), mote.Glow with { A = 0 } * opacity);
-            LootNameText.DrawSoftDot(spriteBatch, center, new Vector2(size), style.Core with { A = 0 } * opacity);
+            SoftGlow.Draw(spriteBatch, center, new Vector2(size * GlowToCoreRatio), mote.Glow with { A = 0 } * opacity);
+            SoftGlow.Draw(spriteBatch, center, new Vector2(size), style.Core with { A = 0 } * opacity);
         }
 
         private static float MoteOpacity(float progress)

@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Mono.Cecil.Cil;
 using MonoMod.Cil;
 using OvermorrowMod.Common;
+using OvermorrowMod.Core.Effects;
 using ReLogic.Graphics;
 using System;
 using System.Collections.Generic;
@@ -29,7 +30,6 @@ namespace OvermorrowMod.Core.Loot.NameEffects
         private const float SmokeDrift = 8f;
         private const float StreakOverhang = 40f;
         private const float StreakThickness = 3f;
-        private const float SoftDotBrightSpan = 0.5f;
         private const float SmokeCloudSpan = 0.6f;
 
         private static readonly Vector2[] GlowDirections = [.. Enumerable.Range(0, 8).Select(i => Vector2.UnitX.RotatedBy(i * MathHelper.PiOver4))];
@@ -112,13 +112,6 @@ namespace OvermorrowMod.Core.Loot.NameEffects
             LootNameParticles.Draw(spriteBatch, text, position + new Vector2(0f, layout.CapTop * scale), new Vector2(layout.Size.X, layout.Baseline - layout.CapTop), rarity, scale);
         }
 
-        public static void DrawSoftDot(SpriteBatch spriteBatch, Vector2 center, Vector2 size, Color color)
-        {
-            Texture2D texture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "star_05").Value;
-            Vector2 textureScale = size / (texture.Width * SoftDotBrightSpan);
-            spriteBatch.Draw(texture, center, null, color, 0f, texture.Size() / 2f, textureScale, SpriteEffects.None, 0f);
-        }
-
         private static void DrawBacking(SpriteBatch spriteBatch, LootNameStyle style, Rarity rarity, Vector2 center, Vector2 size, float scale)
         {
             float pulse = 0.5f - 0.5f * MathF.Cos(MathHelper.TwoPi * Main.GlobalTimeWrappedHourly / style.PulsePeriod);
@@ -126,7 +119,7 @@ namespace OvermorrowMod.Core.Loot.NameEffects
             if (style.HasBloom)
             {
                 Vector2 bloomSize = (size + style.BloomPadding * 2f * scale) * MathHelper.Lerp(0.94f, 1.04f, pulse);
-                DrawSoftDot(spriteBatch, center, bloomSize, RarityColors.For(rarity) with { A = 0 } * (style.BloomOpacity * MathHelper.Lerp(0.55f, 1f, pulse)));
+                SoftGlow.Draw(spriteBatch, center, bloomSize, RarityColors.For(rarity) with { A = 0 } * (style.BloomOpacity * MathHelper.Lerp(0.55f, 1f, pulse)));
             }
 
             if (style.Smoke is var (left, right))
@@ -139,8 +132,8 @@ namespace OvermorrowMod.Core.Loot.NameEffects
             {
                 float opacity = MathHelper.Lerp(0.45f, 1f, pulse);
                 Vector2 streakSize = new((size.X + StreakOverhang * 2f * scale) * MathHelper.Lerp(0.65f, 1f, pulse), StreakThickness * scale);
-                DrawSoftDot(spriteBatch, center, streakSize * new Vector2(1f, 3f), RarityColors.For(rarity) with { A = 0 } * opacity);
-                DrawSoftDot(spriteBatch, center, streakSize, RarityColors.NameGradient(rarity, 0f) with { A = 0 } * opacity);
+                SoftGlow.Draw(spriteBatch, center, streakSize * new Vector2(1f, 3f), RarityColors.For(rarity) with { A = 0 } * opacity);
+                SoftGlow.Draw(spriteBatch, center, streakSize, RarityColors.NameGradient(rarity, 0f) with { A = 0 } * opacity);
             }
         }
 
