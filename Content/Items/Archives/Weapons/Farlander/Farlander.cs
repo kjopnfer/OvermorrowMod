@@ -116,7 +116,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override void SafeSetDefaults()
         {
-            Item.damage = 98;
+            Item.damage = 30;
             Item.width = 82;
             Item.height = 22;
             Item.autoReuse = true;

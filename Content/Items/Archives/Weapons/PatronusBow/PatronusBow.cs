@@ -39,7 +39,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private BowPlayer BowPlayer => player.GetModPlayer<BowPlayer>();
         protected override Texture2D GetCustomArrowTexture(Texture2D defaultTexture, bool isPowerShot)
         {
-            if (BowPlayer.PatronusBowDamage >= 200)
+            if (BowPlayer.PatronusBowDamage >= PatronusBow.StagChargeDamage)
             {
                 return ModContent.Request<Texture2D>(AssetDirectory.ArchiveProjectiles + "PatronusArrow").Value;
             }
@@ -59,7 +59,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             //float alpha = BowPlayer.PatronusBowDamage >= 200 ? 1f : 0f;
             Color color = new Color(202, 188, 255);
 
-            if (BowPlayer.PatronusBowDamage >= 200)
+            if (BowPlayer.PatronusBowDamage >= PatronusBow.StagChargeDamage)
             {
                 if (animationCounter < 60f) animationCounter++;
                 Lighting.AddLight(Projectile.Center, new Vector3(0.1f, 0.4f, 0.7f));
@@ -74,7 +74,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         protected override int GetArrowTypeForShot(int defaultArrowType, bool isPowerShot)
         {
-            if (isPowerShot && BowPlayer.PatronusBowDamage >= 200)
+            if (isPowerShot && BowPlayer.PatronusBowDamage >= PatronusBow.StagChargeDamage)
             {
                 //return ModContent.ProjectileType<Patronus>();
             }
@@ -84,7 +84,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         protected override void OnArrowFired(Projectile arrow, bool isPowerShot)
         {
-            if (isPowerShot && BowPlayer.PatronusBowDamage >= 200)
+            if (isPowerShot && BowPlayer.PatronusBowDamage >= PatronusBow.StagChargeDamage)
             {
                 BowPlayer.PatronusBowDamage = 0;
                 arrow.ai[1] = 1;
@@ -118,10 +118,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         public override string Texture => AssetDirectory.ArchiveItems + Name;
         public WeaponType WeaponType => WeaponType.Bow;
 
+        public const int StagChargeDamage = 130;
+
         public override void SafeSetDefaults()
         {
             //Item.damage = 1000;
-            Item.damage = 32;
+            Item.damage = 14;
             Item.width = 24;
             Item.height = 72;
             Item.autoReuse = true;

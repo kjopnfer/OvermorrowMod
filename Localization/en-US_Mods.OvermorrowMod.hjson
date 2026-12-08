@@ -905,7 +905,7 @@ Items: {
 			Replaces your arrows with <Projectile:Wisp Arrows>
 			{Keyword:Focus}:
 			- Enchant your <Projectile:Wisp Arrows> to explode, dealing 100% damage
-			- If you've dealt 200 or more damage, fire a <Projectile:Starbound Stag> instead
+			- If you've dealt 130 or more damage, fire a <Projectile:Starbound Stag> instead
 			'''
 		Flavor:
 			'''

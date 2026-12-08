@@ -22,7 +22,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override void SafeSetDefaults()
         {
-            Item.damage = 13;
+            Item.damage = 8;
             Item.knockBack = 2;
             Item.useAnimation = 8;
             Item.useTime = 8;
