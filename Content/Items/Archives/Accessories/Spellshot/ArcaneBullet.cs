@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
+using OvermorrowMod.Common.Items;
 using OvermorrowMod.Common.Primitives;
 using OvermorrowMod.Common.Primitives.Trails;
 using System.Collections.Generic;
@@ -65,8 +66,8 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
 
             if (Main.myPlayer == Projectile.owner)
             {
-                Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center, Vector2.Zero,
-                    ModContent.ProjectileType<ArcaneBurst>(), Projectile.damage, Projectile.knockBack, Projectile.owner);
+                float burstMultiplier = OvermorrowAccessory.GetInstance<Spellshot>(Main.player[Projectile.owner])?.Value(Spellshot.BurstDamage) ?? 1f;
+                Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center, Vector2.Zero, ModContent.ProjectileType<ArcaneBurst>(), (int)(Projectile.damage * burstMultiplier), Projectile.knockBack, Projectile.owner);
             }
 
             Projectile.Kill();

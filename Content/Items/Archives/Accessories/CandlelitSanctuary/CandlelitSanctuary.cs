@@ -45,6 +45,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
         private static readonly Stat DamagePerCandle = Stat.Flat(15);
 
         public int CandleCharges { get; private set; } = 0;
+        public int BlockedDamage => ValueInt(DamagePerCandle) * CandleCharges;
         private int CandleCounter = 0;
         protected override void SafeSetDefaults()
         {
@@ -89,18 +90,30 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                     var instance = GetInstance<CandlelitSanctuary>(player);
                     if (instance.CandleCharges > 0)
                     {
-                        var damageReduction = instance.ValueInt(DamagePerCandle) * instance.CandleCharges;
-                        hurtInfo.Damage = Math.Max(1, hurtInfo.Damage - damageReduction);
-
                         instance.CandleCounter = 0;
 
                         var item = ItemLoader.GetItem(ModContent.ItemType<CandlelitSanctuary>()).Item;
-                        Projectile.NewProjectile(player.GetSource_Accessory_OnHurt(item, hurtInfo.DamageSource), player.Center, Vector2.Zero, ModContent.ProjectileType<CandleBurst>(), damageReduction, 6f, player.whoAmI);
+                        Projectile.NewProjectile(player.GetSource_Accessory_OnHurt(item, hurtInfo.DamageSource), player.Center, Vector2.Zero, ModContent.ProjectileType<CandleBurst>(), instance.BlockedDamage, 6f, player.whoAmI);
 
                         instance.CandleCharges = 0;
                     }
                 }
             );
+        }
+    }
+
+    public class CandlelitSanctuaryPlayer : ModPlayer
+    {
+        public override void ModifyHitByNPC(NPC npc, ref Player.HurtModifiers modifiers) => BlockWithCandles(ref modifiers);
+
+        public override void ModifyHitByProjectile(Projectile proj, ref Player.HurtModifiers modifiers) => BlockWithCandles(ref modifiers);
+
+        private void BlockWithCandles(ref Player.HurtModifiers modifiers)
+        {
+            if (OvermorrowAccessory.GetInstance<CandlelitSanctuary>(Player) is not { CandleCharges: > 0 } sanctuary) return;
+
+            int blocked = sanctuary.BlockedDamage;
+            modifiers.ModifyHurtInfo += (ref Player.HurtInfo info) => info.Damage = Math.Max(1, info.Damage - blocked);
         }
     }
 }

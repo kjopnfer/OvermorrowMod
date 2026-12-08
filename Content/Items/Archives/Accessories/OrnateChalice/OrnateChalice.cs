@@ -56,7 +56,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
         }
 
         private static readonly Stat Cooldown = Stat.Seconds(40).Lower();
-        private static readonly Stat BuffDuration = Stat.Seconds(5);
+        private static readonly Stat BuffDuration = Stat.Seconds(5).Fixed();
         internal static readonly Stat RegenPerSecond = Stat.Flat(16);
 
         public int ChaliceCounter { get; private set; } = 0;

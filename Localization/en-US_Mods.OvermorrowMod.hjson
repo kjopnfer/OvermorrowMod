@@ -349,8 +349,8 @@ TooltipEntities: {
 		DisplayName: Arcane Shot
 
 		Description: {
-			Line0: + On hitting an enemy or tile, bursts for area damage
-			Line1: + Inherits the damage of the shot it replaced
+			Line0: • On hitting an enemy or tile, bursts for {BurstDamage} of its damage to nearby enemies
+			Line1: • Inherits the damage of the shot it replaced
 		}
 	}
 
@@ -358,9 +358,9 @@ TooltipEntities: {
 		DisplayName: Quill Arrow
 
 		Description: {
-			Line0: + Flies straighter and faster than a normal arrow
-			Line1: + Bounces off walls up to 3 times
-			Line2: + Pierces twice
+			Line0: • Flies straighter and faster than a normal arrow
+			Line1: • Bounces off walls up to 3 times
+			Line2: • Pierces twice
 		}
 	}
 
@@ -368,8 +368,8 @@ TooltipEntities: {
 		DisplayName: Relic Bolt
 
 		Description: {
-			Line0: + Increases your defense by 3
-			Line1: + Deals damage equal to your defense when launched
+			Line0: • Increases your defense by 3
+			Line1: • Deals damage equal to your defense when launched
 		}
 	}
 
@@ -377,8 +377,8 @@ TooltipEntities: {
 		DisplayName: Arcanists Hammer
 
 		Description: {
-			Line0: + Has damage equal to your defense
-			Line1: + Deals additional damage equal to the defense of the target hit
+			Line0: • Has damage equal to your defense
+			Line1: • Deals additional damage equal to the defense of the target hit
 		}
 	}
 
@@ -396,9 +396,9 @@ TooltipEntities: {
 		DisplayName: Black Echoes
 
 		Description: {
-			Line0: + Idles near the player and attacks all nearby enemies
-			Line1: + Whenever you gain another <Projectile:Black Echo>, refresh this minion's expiration time
-			Line2: + Does not take any minion slots
+			Line0: • Idles near the player and attacks all nearby enemies
+			Line1: • Whenever you gain another <Projectile:Black Echo>, refresh this minion's expiration time
+			Line2: • Does not take any minion slots
 		}
 	}
 
@@ -406,8 +406,8 @@ TooltipEntities: {
 		DisplayName: Candle Burst
 
 		Description: {
-			Line0: + This projectile's damage is increased by {DamagePerCandle} per Candle
-			Line1: + Deals strong knockback to all nearby enemies
+			Line0: • This projectile's damage is increased by {DamagePerCandle} per Candle
+			Line1: • Deals strong knockback to all nearby enemies
 		}
 	}
 
@@ -415,10 +415,10 @@ TooltipEntities: {
 		DisplayName: Twinshade
 
 		Description: {
-			Line0: + On spawn, hover idly above the player
-			Line1: + While <Buff:Chiaroscuro Form> is active, attack any targets hit by your <Projectile:Chiaroscuro>
-			Line2: - When <Buff:Chiaroscuro Form> expires, remove all <Projectile:Twinshades>
-			Line3: - Only a maximum of three may be active at a time
+			Line0: • On spawn, hover idly above the player
+			Line1: • While <Buff:Chiaroscuro Form> is active, attack any targets hit by your <Projectile:Chiaroscuro>
+			Line2: • When <Buff:Chiaroscuro Form> expires, remove all <Projectile:Twinshades>
+			Line3: • Only a maximum of three may be active at a time
 		}
 	}
 
@@ -426,8 +426,8 @@ TooltipEntities: {
 		DisplayName: Fae Orb
 
 		Description: {
-			Line0: + Chases down the nearest enemy, restoring {OrbHeal} health on hit
-			Line1: + This projectile benefits from summon tag damage
+			Line0: • Chases down the nearest enemy, restoring {OrbHeal} health on hit
+			Line1: • This projectile benefits from summon tag damage
 		}
 	}
 
@@ -435,8 +435,8 @@ TooltipEntities: {
 		DisplayName: Sharpened Intent
 
 		Description: {
-			Line0: + {Keyword:Strike}: Your next {Type:True Melee} hit gains doubled damage and 100% crit chance
-			Line1: + Take {DamageReduction} less damage. On {Keyword:Strike}, clear this buff.
+			Line0: • {Keyword:Strike}: Your next {Type:True Melee} hit gains doubled damage and 100% crit chance
+			Line1: • Take {DamageReduction} less damage. On {Keyword:Strike}, clear this buff.
 		}
 	}
 
@@ -444,9 +444,9 @@ TooltipEntities: {
 		DisplayName: Starry Eyes
 
 		Description: {
-			Line0: + {Increase:50%} increased magic damage and attack speed
-			Line1: - {Decrease:50%} increased mana cost
-			Line2: + Does not expire until you cast a spell
+			Line0: • {Increase:50%} increased magic damage and attack speed
+			Line1: • {Decrease:50%} increased mana cost
+			Line2: • Does not expire until you cast a spell
 		}
 	}
 
@@ -454,8 +454,8 @@ TooltipEntities: {
 		DisplayName: Shadowbrand
 
 		Description: {
-			Line0: + Minions deal an additional {TagDamage} summon tag damage
-			Line1: + On target death, spawn {EchoCount} <Projectile:Black Echoes>
+			Line0: • Minions deal an additional {TagDamage} summon tag damage
+			Line1: • On target death, spawn {EchoCount} <Projectile:Black Echoes>
 		}
 	}
 
@@ -463,8 +463,8 @@ TooltipEntities: {
 		DisplayName: Starbound Stag
 
 		Description: {
-			Line0: + Leaves a trail of lingering stars
-			Line1: + For 10 seconds, stars deal contact damage to any enemies
+			Line0: • Leaves a trail of lingering stars
+			Line1: • For 10 seconds, stars deal contact damage to any enemies
 		}
 	}
 
@@ -472,10 +472,10 @@ TooltipEntities: {
 		DisplayName: Stellar Corona
 
 		Description: {
-			Line0: + On spawn, this projectile is anchored ontop of the target
-			Line1: + Deals damage to all enemies within the circle, including the target
-			Line2: + Releases bursts of plasma while active
-			Line3: - Only one can be active per Player
+			Line0: • On spawn, this projectile is anchored ontop of the target
+			Line1: • Deals damage to all enemies within the circle, including the target
+			Line2: • Releases bursts of plasma while active
+			Line3: • Only one can be active per Player
 		}
 	}
 
@@ -483,8 +483,8 @@ TooltipEntities: {
 		DisplayName: Bear Trap
 
 		Description: {
-			Line0: + Stuns any enemy that walks over it for {StunDuration}
-			Line1: - Repeated triggers on the same enemy are shorter
+			Line0: • Stuns any enemy that walks over it for {StunDuration}
+			Line1: • Repeated triggers on the same enemy are shorter
 		}
 	}
 
@@ -492,9 +492,9 @@ TooltipEntities: {
 		DisplayName: Tainted Athame
 
 		Description: {
-			Line0: + On spawn, rotates around your player twice
-			Line1: + This projectile has 100% critical strike chance
-			Line2: - If you have damaged less than {RequiredHits} unique enemies with this projectile, deal {SelfDamage} damage to self
+			Line0: • On spawn, rotates around your player twice
+			Line1: • This projectile has 100% critical strike chance
+			Line2: • If you have damaged less than {RequiredHits} unique enemies with this projectile, deal {SelfDamage} damage to self
 		}
 	}
 
@@ -502,9 +502,9 @@ TooltipEntities: {
 		DisplayName: Warrior's Resolve
 
 		Description: {
-			Line0: + Your next Melee hit gains 100% crit chance
-			Line1: + Gain {MoveSpeed} increased movement speed
-			Line2: + Restore {KillHeal} health on the next enemy you kill
+			Line0: • Your next Melee hit gains 100% crit chance
+			Line1: • Gain {MoveSpeed} increased movement speed
+			Line2: • Restore {KillHeal} health on the next enemy you kill
 		}
 	}
 }
@@ -800,8 +800,8 @@ Items: {
 			'''
 			Enemies are less likely to target you
 			{Keyword:Awakened}: 
-			- Decreases enemy aggro range by {AggroReduction} tiles
-			- Enemies lose interest in you faster
+			• Decreases enemy aggro range by {AggroReduction} tiles
+			• Enemies lose interest in you faster
 			'''
 		Flavor: Finally, we can cheese the boss.
 	}
@@ -812,8 +812,8 @@ Items: {
 			'''
 			While not damaged for {ChargeTime}, light a Candle (Max {MaxCandles})
 			{Keyword:Retaliate}:
-			- If a Candle is lit, release a <Projectile:Candle Burst>, dealing damage to all nearby enemies.
-			- Blow out all Candles and reduce incoming damage by {DamagePerCandle} for each Candle.
+			• If a Candle is lit, release a <Projectile:Candle Burst>, dealing damage to all nearby enemies.
+			• Blow out all Candles and reduce incoming damage by {DamagePerCandle} for each Candle.
 			'''
 		Flavor:
 			'''
@@ -828,8 +828,8 @@ Items: {
 			'''
 			{Keyword:Vigor}: Gain {MeleeDamage} increased Melee damage
 			{Keyword:DeathsDoor}:
-			- Gain <Buff:Warriors Resolve> for {ResolveDuration}
-			- This buff cannot be triggered for {Cooldown} after activation
+			• Gain <Buff:Warriors Resolve> for {ResolveDuration}
+			• This buff cannot be triggered for {Cooldown} after activation
 			'''
 		Flavor: A lifetime of battles bound in parchment and hide
 	}
@@ -851,8 +851,8 @@ Items: {
 			'''
 			{Keyword:Strike}: 20% chance to manifest a <Projectile:Twinshade>.
 			{Keyword:Secondary}:
-			- If you have any <Projectile:Twinshades>, gain <Buff:Chiaroscuro Form>.
-			- While active, you will not spawn new <Projectile:Twinshades>.
+			• If you have any <Projectile:Twinshades>, gain <Buff:Chiaroscuro Form>.
+			• While active, you will not spawn new <Projectile:Twinshades>.
 			'''
 		Flavor: Light reveals form. Shadow gives it meaning.
 	}
@@ -904,8 +904,8 @@ Items: {
 			'''
 			Replaces your arrows with <Projectile:Wisp Arrows>
 			{Keyword:Focus}:
-			- Enchant your <Projectile:Wisp Arrows> to explode, dealing 100% damage
-			- If you've dealt 130 or more damage, fire a <Projectile:Starbound Stag> instead
+			• Enchant your <Projectile:Wisp Arrows> to explode, dealing 100% damage
+			• If you've dealt 130 or more damage, fire a <Projectile:Starbound Stag> instead
 			'''
 		Flavor:
 			'''
@@ -919,8 +919,8 @@ Items: {
 		Tooltip:
 			'''
 			{Keyword:Strike}:
-			- Each consecutive {Type:Arrow} hit increases your {Type:Bow} draw speed by {BonusPerStack}
-			- Draw speed bonus stacks up to a maximum of {MaxBonus}
+			• Each consecutive {Type:Arrow} hit increases your {Type:Bow} draw speed by {BonusPerStack}
+			• Draw speed bonus stacks up to a maximum of {MaxBonus}
 			On missed shot, reset your draw speed bonus
 			'''
 		Flavor: I guess they never miss.
@@ -952,8 +952,8 @@ Items: {
 		Tooltip:
 			'''
 			{Keyword:Prepared}:
-			- Gain <Buff:Sharpened Intent>
-			- This buff does not expire while {Keyword:Prepared} is active
+			• Gain <Buff:Sharpened Intent>
+			• This buff does not expire while {Keyword:Prepared} is active
 			Take {DamageReduction} less damage while you have <Buff:Sharpened Intent>
 			'''
 		Flavor: A novice knows how to swing a blade, a master knows when to.
@@ -1040,9 +1040,9 @@ Items: {
 		Tooltip:
 			'''
 			{Keyword:Retaliate}:
-			- Spawn a <Projectile:Tainted Athame> that spins around you
-			- If less than {RequiredHits} unique enemies are hit with this, lose {SelfDamage} health
-			- This effect cannot be activated again for {Cooldown}
+			• Spawn a <Projectile:Tainted Athame> that spins around you
+			• If less than {RequiredHits} unique enemies are hit with this, lose {SelfDamage} health
+			• This effect cannot be activated again for {Cooldown}
 			'''
 		Flavor: An old forgotten ritual dagger tainted by dark energies
 	}
@@ -1052,8 +1052,8 @@ Items: {
 		Tooltip:
 			'''
 			{Keyword:Strike}:
-			- On close range hit, {HammerChance} chance to spawn an <Projectile:Arcanists Hammer>
-			- Can only be activated once every {Cooldown}
+			• On close range hit, {HammerChance} chance to spawn an <Projectile:Arcanists Hammer>
+			• Can only be activated once every {Cooldown}
 			'''
 		Flavor: A remnant of the Architect Wars, when builders and destroyers were the same caste.
 	}
@@ -1075,8 +1075,8 @@ Items: {
 			'''
 			{Keyword:DualWield}
 			{Keyword:Secondary}:
-			- Throw the knife towards the cursor
-			- Retrieving the knife after a {Keyword:Strike} grants <Buff:Invisibility> for 4 seconds
+			• Throw the knife towards the cursor
+			• Retrieving the knife after a {Keyword:Strike} grants <Buff:Invisibility> for 4 seconds
 			While under <Buff:Invisibility>, gain 15% increased movement speed
 			'''
 		Flavor: Let's cut to the cheese.

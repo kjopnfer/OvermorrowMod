@@ -38,6 +38,8 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
             ];
         }
 
+        internal static readonly Stat BurstDamage = Stat.Percent(100);
+
         protected override void SafeSetDefaults()
         {
             Item.width = 34;
