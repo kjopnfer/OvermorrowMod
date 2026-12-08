@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Items.Daggers;
 using OvermorrowMod.Content.Particles;
+using OvermorrowMod.Core.Loot;
 using OvermorrowMod.Core.Particles;
 using Terraria;
 using Terraria.Audio;
@@ -25,7 +26,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Item.knockBack = 2;
             Item.useAnimation = 8;
             Item.useTime = 8;
-            Item.rare = ItemRarityID.Blue;
+            Item.rare = LootRarityItem.RarityType(Rarity.Rare);
             Item.shootSpeed = 10f;
         }
     }

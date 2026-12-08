@@ -1,11 +1,14 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
+using OvermorrowMod.Common.Items;
 using OvermorrowMod.Common.Tooltips;
 using OvermorrowMod.Core.Elements;
 using OvermorrowMod.Core.Interfaces;
 using OvermorrowMod.Core.Items;
 using OvermorrowMod.Core.Items.ArmorSets;
+using OvermorrowMod.Core.Items.RarityNames;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -43,10 +46,17 @@ namespace OvermorrowMod.Core.Globals
 
         public override bool PreDrawTooltip(Item item, ReadOnlyCollection<TooltipLine> lines, ref int x, ref int y)
         {
+            if (Main.SettingsEnabled_OpaqueBoxBehindTooltips && RarityNameStyle.TryGet(item.rare, out RarityNameStyle style))
+                RarityTooltipRim.Draw(Main.spriteBatch, TooltipBox(lines, x, y), style);
+
             if (!TooltipSystem.IsTooltipKeyPressed)
                 return base.PreDrawTooltip(item, lines, ref x, ref y);
 
-            var orderedTooltips = TooltipEntities.OrderBy(obj => obj.Priority).ToList();
+            IEnumerable<TooltipEntity> entities = TooltipEntities;
+            if (item.ModItem is OvermorrowAccessory accessory)
+                entities = entities.Select(entity => entity.Fill(accessory.FillStats));
+
+            var orderedTooltips = entities.OrderBy(obj => obj.Priority).ToList();
             string widest = lines.OrderBy(n => ChatManager.GetStringSize(FontAssets.MouseText.Value, n.Text, Vector2.One).X).Last().Text;
 
             // Use TooltipRenderer for all drawing logic
@@ -54,6 +64,28 @@ namespace OvermorrowMod.Core.Globals
             TooltipRenderer.DrawKeywordTooltips(Main.spriteBatch, KeyWords, widest, x, y, orderedTooltips.Count);
 
             return base.PreDrawTooltip(item, lines, ref x, ref y);
+        }
+
+        private static Rectangle TooltipBox(ReadOnlyCollection<TooltipLine> lines, int x, int y)
+        {
+            Vector2 size = Vector2.Zero;
+            foreach (TooltipLine line in lines)
+            {
+                Vector2 lineSize = ChatManager.GetStringSize(FontAssets.MouseText.Value, line.Text, Vector2.One);
+                size.X = Math.Max(size.X, lineSize.X);
+                size.Y += lineSize.Y;
+            }
+
+            if (lines.Any(line => line.Name == "OneDropLogo")) size.Y += 24f;
+            return new Rectangle(x - 14, y - 9, (int)size.X + 28, (int)size.Y + 13);
+        }
+
+        public override bool PreDrawTooltipLine(Item item, DrawableTooltipLine line, ref int yOffset)
+        {
+            if (line.Mod != "Terraria" || line.Name != "ItemName" || !RarityNameStyle.TryGet(item.rare, out RarityNameStyle style)) return true;
+
+            RarityNameText.Draw(Main.spriteBatch, line.Text, new Vector2(line.X, line.Y), style, line.BaseScale.X);
+            return false;
         }
 
         /// <summary>
@@ -133,6 +165,12 @@ namespace OvermorrowMod.Core.Globals
             {
                 if (!TooltipSystem.IsTooltipKeyPressed)
                     tooltips.Add(new TooltipLine(Mod, "TooltipKey", "<Key:Hold SHIFT for more info>"));
+            }
+
+            if (item.ModItem is OvermorrowAccessory accessory)
+            {
+                foreach (TooltipLine line in tooltips)
+                    line.Text = accessory.FillStats(line.Text);
             }
 
             // Process keywords and parse text

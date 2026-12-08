@@ -20,6 +20,8 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
         public override string Texture => "Terraria/Images/Projectile_" + ProjectileID.Mushroom;
 
+        public float BurstShare;
+
         private NPC Host => Main.npc[(int)Projectile.ai[0]];
 
         public override void SetDefaults()
@@ -68,7 +70,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
             ElementMeter poison = Host.active ? Host.GetGlobalNPC<ElementNPC>().TriggeredMeter(ElementType.Poison) : null;
             if (poison == null) return;
 
-            ElementDefinition.Strike(Host, poison.TakeShare(SickeningSnack.BurstShare), ElementType.Poison);
+            ElementDefinition.Strike(Host, poison.TakeShare(BurstShare), ElementType.Poison);
             SoundEngine.PlaySound(SoundID.NPCDeath1, Projectile.Center);
         }
     }

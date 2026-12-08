@@ -41,8 +41,8 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
 
             return new List<TooltipEntity>
             {
-                new BuffTooltip(chaliceHealthTexture, chaliceHealthTitle, chaliceHealthLines, 5, BuffTooltipType.Buff),
-                new BuffTooltip(chaliceManaTexture, chaliceManaTitle, chaliceManaLines, 5, BuffTooltipType.Buff)
+                new BuffTooltip(chaliceHealthTexture, chaliceHealthTitle, chaliceHealthLines, "{BuffDuration}", BuffTooltipType.Buff),
+                new BuffTooltip(chaliceManaTexture, chaliceManaTitle, chaliceManaLines, "{BuffDuration}", BuffTooltipType.Buff)
             };
         }
 
@@ -54,6 +54,10 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
             Item.rare = ItemRarityID.Green;
             Item.value = Item.sellPrice(0, gold: 1, silver: 50, copper: 0);
         }
+
+        private static readonly Stat Cooldown = Stat.Seconds(40).Lower();
+        private static readonly Stat BuffDuration = Stat.Seconds(5);
+        internal static readonly Stat RegenPerSecond = Stat.Flat(16);
 
         public int ChaliceCounter { get; private set; } = 0;
         protected override void UpdateAccessoryEffects(Player player)
@@ -70,8 +74,9 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                 condition: (player) => GetInstance<OrnateChalice>(player).ChaliceCounter <= 0,
                 effect: (player) =>
                 {
-                    player.AddBuff(ModContent.BuffType<Buffs.ChaliceHealth>(), ModUtils.SecondsToTicks(5));
-                    GetInstance<OrnateChalice>(player).ChaliceCounter = ModUtils.SecondsToTicks(40);
+                    var instance = GetInstance<OrnateChalice>(player);
+                    player.AddBuff(ModContent.BuffType<Buffs.ChaliceHealth>(), instance.Ticks(BuffDuration));
+                    instance.ChaliceCounter = instance.Ticks(Cooldown);
 
                     int projectileCount = Main.rand.Next(6, 10);
                     for (int i = 0; i < projectileCount; i++)
@@ -91,8 +96,9 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                 condition: (player) => GetInstance<OrnateChalice>(player).ChaliceCounter <= 0,
                 effect: (player) =>
                 {
-                    player.AddBuff(ModContent.BuffType<Buffs.ChaliceMana>(), ModUtils.SecondsToTicks(5));
-                    GetInstance<OrnateChalice>(player).ChaliceCounter = ModUtils.SecondsToTicks(40);
+                    var instance = GetInstance<OrnateChalice>(player);
+                    player.AddBuff(ModContent.BuffType<Buffs.ChaliceMana>(), instance.Ticks(BuffDuration));
+                    instance.ChaliceCounter = instance.Ticks(Cooldown);
 
                     int projectileCount = Main.rand.Next(6, 10);
                     for (int i = 0; i < projectileCount; i++)

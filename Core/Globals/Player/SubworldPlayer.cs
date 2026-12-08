@@ -1,5 +1,5 @@
 using OvermorrowMod.Core.Items.Collectibles;
-using OvermorrowMod.Core.Loot;
+using OvermorrowMod.Core.Loot.Rerolls;
 using OvermorrowMod.Core.MetaUpgrades;
 using OvermorrowMod.Core.Runs;
 using OvermorrowMod.Core.WorldGeneration;
@@ -20,10 +20,12 @@ namespace OvermorrowMod.Core.Globals
         public Item[] mainArmor;
         public Item[] mainMisc;
         public Item[] mainMiscDyes;
+        public Item mainTrash;
         public Item[] subInventory;
         public Item[] subArmor;
         public Item[] subMisc;
         public Item[] subMiscDyes;
+        public Item subTrash;
         public bool inSubworldNow;
 
         // Class loadout staged by the ClassSelection UI right before SubworldSystem.Enter. Consumed in OnEnterWorld.
@@ -35,10 +37,12 @@ namespace OvermorrowMod.Core.Globals
             mainArmor = tag.Get<Item[]>("MainArmor");
             mainMisc = tag.Get<Item[]>("MainMisc");
             mainMiscDyes = tag.Get<Item[]>("MainMiscDyes");
+            mainTrash = tag.ContainsKey("MainTrash") ? tag.Get<Item>("MainTrash") : null;
             subInventory = tag.Get<Item[]>("SubInventory");
             subArmor = tag.Get<Item[]>("SubArmor");
             subMisc = tag.Get<Item[]>("SubMisc");
             subMiscDyes = tag.Get<Item[]>("SubMiscDyes");
+            subTrash = tag.ContainsKey("SubTrash") ? tag.Get<Item>("SubTrash") : null;
             inSubworldNow = tag.GetBool("InSubworldNow");
         }
 
@@ -50,15 +54,18 @@ namespace OvermorrowMod.Core.Globals
                 subArmor = ClonedSlots(Player.armor);
                 subMisc = ClonedSlots(Player.miscEquips);
                 subMiscDyes = ClonedSlots(Player.miscDyes);
+                subTrash = Player.trashItem.Clone();
             }
             if (mainInventory != null) tag["MainInventory"] = mainInventory;
             if (mainArmor != null) tag["MainArmor"] = mainArmor;
             if (mainMisc != null) tag["MainMisc"] = mainMisc;
             if (mainMiscDyes != null) tag["MainMiscDyes"] = mainMiscDyes;
+            if (mainTrash != null) tag["MainTrash"] = mainTrash;
             if (subInventory != null) tag["SubInventory"] = subInventory;
             if (subArmor != null) tag["SubArmor"] = subArmor;
             if (subMisc != null) tag["SubMisc"] = subMisc;
             if (subMiscDyes != null) tag["SubMiscDyes"] = subMiscDyes;
+            if (subTrash != null) tag["SubTrash"] = subTrash;
             tag["InSubworldNow"] = inSubworldNow;
         }
 
@@ -91,10 +98,12 @@ namespace OvermorrowMod.Core.Globals
                     mainArmor = ClonedSlots(Player.armor);
                     mainMisc = ClonedSlots(Player.miscEquips);
                     mainMiscDyes = ClonedSlots(Player.miscDyes);
+                    mainTrash = Player.trashItem.Clone();
                     ApplySlots(subInventory, Player.inventory);
                     ApplySlots(subArmor, Player.armor);
                     ApplySlots(subMisc, Player.miscEquips);
                     ApplySlots(subMiscDyes, Player.miscDyes);
+                    Player.trashItem = subTrash?.Clone() ?? new Item();
                 }
                 else
                 {
@@ -102,10 +111,12 @@ namespace OvermorrowMod.Core.Globals
                     subArmor = ClonedSlots(Player.armor);
                     subMisc = ClonedSlots(Player.miscEquips);
                     subMiscDyes = ClonedSlots(Player.miscDyes);
+                    subTrash = Player.trashItem.Clone();
                     ApplySlots(mainInventory, Player.inventory);
                     ApplySlots(mainArmor, Player.armor);
                     ApplySlots(mainMisc, Player.miscEquips);
                     ApplySlots(mainMiscDyes, Player.miscDyes);
+                    Player.trashItem = mainTrash?.Clone() ?? new Item();
                 }
                 inSubworldNow = inSubworld;
             }
@@ -178,6 +189,7 @@ namespace OvermorrowMod.Core.Globals
             subArmor = null;
             subMisc = null;
             subMiscDyes = null;
+            subTrash = null;
         }
 
         /// <summary>
@@ -189,6 +201,7 @@ namespace OvermorrowMod.Core.Globals
             {
                 for (int i = 0; i < slots.Length; i++) slots[i] = new Item();
             }
+            Player.trashItem = new Item();
         }
 
         private static Item[] ClonedSlots(Item[] src)

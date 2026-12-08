@@ -16,8 +16,8 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Armor
         {
             if (!AdventurerSet.HasThreePiece(Main.LocalPlayer)) return;
 
-            Texture2D icon = ModContent.Request<Texture2D>(AssetDirectory.Misc + "RewardChest").Value;
-            var frame = new SpriteFrame(1, 3) { PaddingY = 0 };
+            Texture2D icon = ModContent.Request<Texture2D>(AssetDirectory.Misc + "Treasure").Value;
+            var frame = new SpriteFrame(1, 1);
             foreach (var te in TileEntity.ByID.Values)
             {
                 if (te is not BigChest_TE chest || chest.HasOpened) continue;

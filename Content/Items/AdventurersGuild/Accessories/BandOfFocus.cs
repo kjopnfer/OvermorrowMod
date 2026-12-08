@@ -12,6 +12,8 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
     [Loot(ItemType.Generic, Rarity.Rare)]
     public class BandOfFocus : OvermorrowAccessory
     {
+        private static readonly Stat CritBonus = Stat.Flat(15);
+
         public override string Texture => AssetDirectory.GuildItems + Name;
         protected override void SafeSetDefaults()
         {
@@ -27,7 +29,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
                 condition: (player) => true,
                 effect: (player) =>
                 {
-                    player.GetCritChance(DamageClass.Magic) += 15;
+                    player.GetCritChance(DamageClass.Magic) += GetInstance<BandOfFocus>(player).Value(CritBonus);
                 }
             );
         }

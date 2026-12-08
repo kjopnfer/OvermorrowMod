@@ -14,6 +14,11 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
     [Loot<ArchivePool>(ItemType.Ranged, Rarity.Rare)]
     public class ArtOfBallistics : OvermorrowAccessory
     {
+        private static readonly Stat CritBonus = Stat.Flat(4);
+        private static readonly Stat Penetration = Stat.Flat(2);
+        private static readonly Stat CritPerHit = Stat.Flat(15);
+        private static readonly Stat DamagePerHit = Stat.Percent(5);
+
         public override string Texture => AssetDirectory.ArchiveItems + Name;
         protected override void SafeSetDefaults()
         {
@@ -25,7 +30,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
 
         protected override void UpdateAccessoryEffects(Player player)
         {
-            player.GetCritChance(DamageClass.Ranged) += 4;
+            player.GetCritChance(DamageClass.Ranged) += Value(CritBonus);
         }
 
         public int ArtOfBallisticsHit = 0;
@@ -40,7 +45,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                 },
                 effect: (player, projectile, source) =>
                 {
-                    projectile.penetrate += 2;
+                    projectile.penetrate += GetInstance<ArtOfBallistics>(player).ValueInt(Penetration);
                 }
             );
 
@@ -67,9 +72,10 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                 effect: (player, projectile, target, modifiers) =>
                 {
                     var globalProjectile = projectile.GetGlobalProjectile<GlobalProjectiles>();
+                    var instance = GetInstance<ArtOfBallistics>(player);
 
-                    projectile.CritChance += 15 * globalProjectile.NumberHits;
-                    modifiers.SourceDamage += (1.05f * globalProjectile.NumberHits);
+                    projectile.CritChance += instance.ValueInt(CritPerHit) * globalProjectile.NumberHits;
+                    modifiers.SourceDamage += instance.Value(DamagePerHit) * globalProjectile.NumberHits;
                 }
             );
         }

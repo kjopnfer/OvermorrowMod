@@ -30,11 +30,14 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                 new ProjectileTooltip(ModContent.Request<Texture2D>(AssetDirectory.Tooltips + "StellarCorona").Value,
                     title,
                     [line, line2, line3, line4],
-                    20f,
+                    "{CoronaDamage}",
                     ProjectileTooltipType.Projectile,
                     DamageClass.Magic),
             };
         }
+
+        private static readonly Stat CoronaChance = Stat.Percent(20);
+        private static readonly Stat CoronaDamage = Stat.Flat(20);
 
         public override string Texture => AssetDirectory.ArchiveItems + Name;
         protected override void SafeSetDefaults()
@@ -53,8 +56,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                     if (projectile.DamageType != DamageClass.Magic)
                         return false;
 
-                    // 20% chance to apply Stellar Corona
-                    if (Main.rand.NextFloat() > 0.20f)
+                    if (Main.rand.NextFloat() > GetInstance<WhitePage>(player).Value(CoronaChance))
                         return false;
 
                     int coronaType = ModContent.ProjectileType<StellarCorona>();
@@ -83,7 +85,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                         target.Center,
                         Vector2.Zero,
                         coronaType,
-                        20,
+                        GetInstance<WhitePage>(player).ValueInt(CoronaDamage),
                         0f,
                         player.whoAmI,
                         0f,

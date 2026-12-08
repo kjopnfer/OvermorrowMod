@@ -315,6 +315,15 @@ Buffs: {
 			'''
 	}
 
+	StarryEyes: {
+		DisplayName: Starry Eyes
+		Description:
+			'''
+			50% increased magic damage and attack speed
+			50% increased mana cost
+			'''
+	}
+
 	ChaliceHealth: {
 		DisplayName: Super Health Regeneration
 		Description: Massively increased health regeneration
@@ -375,12 +384,12 @@ TooltipEntities: {
 
 	ChaliceHealth: {
 		DisplayName: Super Health Regeneration
-		Description.Line0: + Gain 16 health per second
+		Description.Line0: + Gain {RegenPerSecond} health per second
 	}
 
 	ChaliceMana: {
 		DisplayName: Super Mana Regeneration
-		Description.Line0: + Gain 16 mana per second
+		Description.Line0: + Gain {RegenPerSecond} mana per second
 	}
 
 	BlackEchoes: {
@@ -397,7 +406,7 @@ TooltipEntities: {
 		DisplayName: Candle Burst
 
 		Description: {
-			Line0: + This projectile's damage is increased by 15 per Candle
+			Line0: + This projectile's damage is increased by {DamagePerCandle} per Candle
 			Line1: + Deals strong knockback to all nearby enemies
 		}
 	}
@@ -417,7 +426,7 @@ TooltipEntities: {
 		DisplayName: Fae Orb
 
 		Description: {
-			Line0: + Chases down the nearest enemy, restoring 1 health on hit
+			Line0: + Chases down the nearest enemy, restoring {OrbHeal} health on hit
 			Line1: + This projectile benefits from summon tag damage
 		}
 	}
@@ -427,7 +436,17 @@ TooltipEntities: {
 
 		Description: {
 			Line0: + {Keyword:Strike}: Your next {Type:True Melee} hit gains doubled damage and 100% crit chance
-			Line1: + Take 15% less damage. On {Keyword:Strike}, clear this buff.
+			Line1: + Take {DamageReduction} less damage. On {Keyword:Strike}, clear this buff.
+		}
+	}
+
+	StarryEyes: {
+		DisplayName: Starry Eyes
+
+		Description: {
+			Line0: + {Increase:50%} increased magic damage and attack speed
+			Line1: - {Decrease:50%} increased mana cost
+			Line2: + Does not expire until you cast a spell
 		}
 	}
 
@@ -435,8 +454,8 @@ TooltipEntities: {
 		DisplayName: Shadowbrand
 
 		Description: {
-			Line0: + Minions deal an additional 5 summon tag damage
-			Line1: + On target death, spawn 2 <Projectile:Black Echoes>
+			Line0: + Minions deal an additional {TagDamage} summon tag damage
+			Line1: + On target death, spawn {EchoCount} <Projectile:Black Echoes>
 		}
 	}
 
@@ -464,7 +483,7 @@ TooltipEntities: {
 		DisplayName: Bear Trap
 
 		Description: {
-			Line0: + Stuns any enemy that walks over it for 1.5 seconds
+			Line0: + Stuns any enemy that walks over it for {StunDuration}
 			Line1: - Repeated triggers on the same enemy are shorter
 		}
 	}
@@ -475,7 +494,7 @@ TooltipEntities: {
 		Description: {
 			Line0: + On spawn, rotates around your player twice
 			Line1: + This projectile has 100% critical strike chance
-			Line2: - If you have damaged less than 2 unique enemies with this projectile, deal 30 damage to self
+			Line2: - If you have damaged less than {RequiredHits} unique enemies with this projectile, deal {SelfDamage} damage to self
 		}
 	}
 
@@ -484,8 +503,8 @@ TooltipEntities: {
 
 		Description: {
 			Line0: + Your next Melee hit gains 100% crit chance
-			Line1: + Gain 25% increased movement speed
-			Line2: + Restore 40 health on the next enemy you kill
+			Line1: + Gain {MoveSpeed} increased movement speed
+			Line2: + Restore {KillHeal} health on the next enemy you kill
 		}
 	}
 }
@@ -633,6 +652,11 @@ Keywords: {
 		Description: Triggers on hitting an enemy
 	}
 
+	Tranquil: {
+		DisplayName: Tranquil
+		Description: Activates when above a certain mana threshold
+	}
+
 	Vigor: {
 		DisplayName: Vigor
 		Description: Activates while above 80% health
@@ -652,6 +676,11 @@ Items: {
 			5% increased ranged damage
 			{Keyword:Vigor}: Bows have a chance to fire an additional <Projectile:Quill Arrow>
 			'''
+	}
+
+	StargazersCap: {
+		DisplayName: Stargazer's Cap
+		Tooltip: "{Keyword:Tranquil}: After 1 second at max mana, gain <Buff:Starry Eyes>"
 	}
 
 	RelicArmor: {
@@ -771,7 +800,7 @@ Items: {
 			'''
 			Enemies are less likely to target you
 			{Keyword:Awakened}: 
-			- Decreases enemy aggro range by 10 tiles
+			- Decreases enemy aggro range by {AggroReduction} tiles
 			- Enemies lose interest in you faster
 			'''
 		Flavor: Finally, we can cheese the boss.
@@ -781,10 +810,10 @@ Items: {
 		DisplayName: Candlelit Sanctuary
 		Tooltip:
 			'''
-			While not damaged for 15 seconds, light a Candle (Max 3)
-			{Keyword:Retaliate}: 
+			While not damaged for {ChargeTime}, light a Candle (Max {MaxCandles})
+			{Keyword:Retaliate}:
 			- If a Candle is lit, release a <Projectile:Candle Burst>, dealing damage to all nearby enemies.
-			- Blow out all Candles and reduce incoming damage by 20 for each Candle.
+			- Blow out all Candles and reduce incoming damage by {DamagePerCandle} for each Candle.
 			'''
 		Flavor:
 			'''
@@ -797,17 +826,17 @@ Items: {
 		DisplayName: Warriors Epic
 		Tooltip:
 			'''
-			{Keyword:Vigor}: Gain 15% increased Melee damage
+			{Keyword:Vigor}: Gain {MeleeDamage} increased Melee damage
 			{Keyword:DeathsDoor}:
-			- Gain <Buff:Warriors Resolve> for 10 seconds
-			- This buff cannot be triggered for 30 seconds after activation
+			- Gain <Buff:Warriors Resolve> for {ResolveDuration}
+			- This buff cannot be triggered for {Cooldown} after activation
 			'''
 		Flavor: A lifetime of battles bound in parchment and hide
 	}
 
 	WhitePage: {
 		DisplayName: The White Page
-		Tooltip: "{Keyword:Strike}: Magic hits have a 20% chance to create a <Projectile:Stellar Corona>"
+		Tooltip: "{Keyword:Strike}: Magic hits have a {CoronaChance} chance to create a <Projectile:Stellar Corona>"
 		Flavor: You feel compelled to read this
 	}
 
@@ -832,8 +861,8 @@ Items: {
 		DisplayName: The Black Page
 		Tooltip:
 			'''
-			{Keyword:Strike}: Whips have a 20% chance to inflict <Debuff:Shadowbrand>
-			Enemies that die with <Debuff:Shadowbrand> spawn 2 <Projectile:Black Echoes>
+			{Keyword:Strike}: Whips have a {BrandChance} chance to inflict <Debuff:Shadowbrand>
+			Enemies that die with <Debuff:Shadowbrand> spawn {EchoCount} <Projectile:Black Echoes>
 			'''
 		Flavor: YOU SHOULDN'T BE READING THIS
 	}
@@ -862,9 +891,9 @@ Items: {
 		DisplayName: Art Of Ballistics 3rd Edition
 		Tooltip:
 			'''
-			Gain 4% Ranged critical strike chance
-			Ranged projectiles gain 2 penetration (excludes infinite pierce)
-			{Keyword:Strike}: Gain an additional 15% crit chance and 5% damage for each target hit by that projectile
+			Gain {CritBonus}% Ranged critical strike chance
+			Ranged projectiles gain {Penetration} penetration (excludes infinite pierce)
+			{Keyword:Strike}: Gain an additional {CritPerHit}% crit chance and {DamagePerHit} damage for each target hit by that projectile
 			'''
 		Flavor: Chapter 11: Cascading Damage Theory
 	}
@@ -890,8 +919,8 @@ Items: {
 		Tooltip:
 			'''
 			{Keyword:Strike}:
-			- Each consecutive {Type:Arrow} hit increases your {Type:Bow} draw speed by 5%
-			- Draw speed bonus stacks up to a maximum of 25%
+			- Each consecutive {Type:Arrow} hit increases your {Type:Bow} draw speed by {BonusPerStack}
+			- Draw speed bonus stacks up to a maximum of {MaxBonus}
 			On missed shot, reset your draw speed bonus
 			'''
 		Flavor: I guess they never miss.
@@ -899,16 +928,21 @@ Items: {
 
 	BandOfFocus: {
 		DisplayName: Band Of Focus
-		Tooltip: "{Keyword:Vigor}: Gain 15% increased Magic critical strike chance"
+		Tooltip: "{Keyword:Vigor}: Gain {CritBonus}% increased Magic critical strike chance"
 		Flavor: Turns out it's really hard to focus if you're dying.
+	}
+
+	Pentacle: {
+		DisplayName: Pentacle
+		Tooltip: Enchants the accessory in the slot above, increasing every number on it by {EnchantBonus}
 	}
 
 	BondingNecklace: {
 		DisplayName: Necklace of Bonding
 		Tooltip:
 			'''
-			Increases your max number of minions by 1
-			Gain 2 maximum health for each minion you control
+			Increases your max number of minions by {MinionSlots}
+			Gain {HealthPerMinion} maximum health for each minion you control
 			'''
 		Flavor: F is for friends who do stuff together.
 	}
@@ -920,27 +954,27 @@ Items: {
 			{Keyword:Prepared}:
 			- Gain <Buff:Sharpened Intent>
 			- This buff does not expire while {Keyword:Prepared} is active
-			Take 15% less damage while you have <Buff:Sharpened Intent>
+			Take {DamageReduction} less damage while you have <Buff:Sharpened Intent>
 			'''
 		Flavor: A novice knows how to swing a blade, a master knows when to.
 	}
 
 	CapturedMirage: {
 		DisplayName: Captured Mirage
-		Tooltip: "{Keyword:Focus}: 50% chance to leave a fragile mirage that repeats your shot at 10% damage"
+		Tooltip: "{Keyword:Focus}: {MirageChance} chance to leave a fragile mirage that repeats your shot at {EchoDamage} damage"
 	}
 
 	BearTrap: {
 		DisplayName: Trapper's Armaments
-		Tooltip: "{Keyword:Prepared}: Gain a <Projectile:Bear Trap> every 2 seconds, up to 3"
+		Tooltip: "{Keyword:Prepared}: Gain a <Projectile:Bear Trap> every {GainInterval}, up to {MaxHeld}"
 	}
 
 	Snakebite: {
 		DisplayName: Snakebite
 		Tooltip:
 			'''
-			Melee and ranged weapons gain {Increase:3} {Keyword:Poison}
-			Melee and ranged weapons gain {Increase:5} armor penetration
+			Melee and ranged weapons gain {Increase:{PoisonPoints}} {Keyword:Poison}
+			Melee and ranged weapons gain {Increase:{ArmorPenetration}} armor penetration
 			'''
 	}
 
@@ -948,8 +982,8 @@ Items: {
 		DisplayName: Sickening Snack
 		Tooltip:
 			'''
-			Ranged weapons gain {Increase:2} {Keyword:Poison}
-			Poisoned enemies sprout mushrooms that deal 20% of their current {Keyword:Poison} as damage
+			Ranged weapons gain {Increase:{PoisonPoints}} {Keyword:Poison}
+			Poisoned enemies sprout mushrooms that deal {BurstShare} of their current {Keyword:Poison} as damage
 			'''
 	}
 
@@ -996,7 +1030,7 @@ Items: {
 			Gain increased health and mana regeneration
 			{Keyword:MindDown}: Drink from the chalice to gain <Buff:Super Mana Regeneration>
 			{Keyword:DeathsDoor}: Drink from the chalice to gain <Buff:Super Health Regeneration>
-			On any activation, you cannot gain either buff for 40 seconds
+			On any activation, you cannot gain either buff for {Cooldown}
 			'''
 		Flavor: Old draconic script etched around the rim translates to 'seriously, don't mix these.'
 	}
@@ -1007,8 +1041,8 @@ Items: {
 			'''
 			{Keyword:Retaliate}:
 			- Spawn a <Projectile:Tainted Athame> that spins around you
-			- If less than 2 unique enemies are hit with this, lose 30 health
-			- This effect cannot be activated again for 2 seconds
+			- If less than {RequiredHits} unique enemies are hit with this, lose {SelfDamage} health
+			- This effect cannot be activated again for {Cooldown}
 			'''
 		Flavor: An old forgotten ritual dagger tainted by dark energies
 	}
@@ -1018,8 +1052,8 @@ Items: {
 		Tooltip:
 			'''
 			{Keyword:Strike}:
-			- On close range hit, 20% chance to spawn an <Projectile:Arcanists Hammer>
-			- Can only be activated once every 2 seconds
+			- On close range hit, {HammerChance} chance to spawn an <Projectile:Arcanists Hammer>
+			- Can only be activated once every {Cooldown}
 			'''
 		Flavor: A remnant of the Architect Wars, when builders and destroyers were the same caste.
 	}
@@ -1028,9 +1062,9 @@ Items: {
 		DisplayName: Antler Wand
 		Tooltip:
 			'''
-			Increases your max number of minions by 2
-			Your max health is decreased by 60
-			Every 5 seconds, spawn a <Projectile:Fae Orb> for each minion you control
+			Increases your max number of minions by {MinionSlots}
+			Your max health is decreased by {HealthLoss}
+			Every {OrbInterval}, spawn a <Projectile:Fae Orb> for each minion you control
 			'''
 		Flavor: For centuries, the Fae tricked the unwary for their names. Then they discovered coffee shops.
 	}
@@ -1245,11 +1279,11 @@ ArmorSets: {
 		Title: Treasure Hunter
 		TwoPieceBonus:
 			'''
-			{Increase:15%} more coins from enemies
-			{Increase:25%} chance for an extra Monkey Stone
-			Gain a reroll per miniboss or boss killed
+			Gain {Increase:15%} more coins from enemies
+			Enemies have a {Increase:25%} chance to drop an extra Monkey Stone
+			Whenever you kill a miniboss or boss, gain a Reroll
 			'''
-		ThreePieceBonus: Chests and treasure doors show on the map
+		ThreePieceBonus: Unopened chests and treasure doors show on the map
 	}
 }
 

@@ -11,8 +11,8 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
     [Loot(ItemType.Melee | ItemType.Ranged, Rarity.Rare)]
     public class Snakebite : OvermorrowAccessory
     {
-        public const float PoisonPoints = 3f;
-        public const int ArmorPenetration = 5;
+        private static readonly Stat PoisonPoints = Stat.Flat(3);
+        private static readonly Stat ArmorPenetration = Stat.Flat(5);
 
         public override string Texture => AssetDirectory.GuildItems + Name;
 
@@ -28,10 +28,10 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         protected override void UpdateAccessoryEffects(Player player)
         {
             ElementPlayer elements = player.GetModPlayer<ElementPlayer>();
-            elements.AddBonus(ElementType.Poison, PoisonPoints, DamageClass.Melee);
-            elements.AddBonus(ElementType.Poison, PoisonPoints, DamageClass.Ranged);
-            player.GetArmorPenetration(DamageClass.Melee) += ArmorPenetration;
-            player.GetArmorPenetration(DamageClass.Ranged) += ArmorPenetration;
+            elements.AddBonus(ElementType.Poison, Value(PoisonPoints), DamageClass.Melee);
+            elements.AddBonus(ElementType.Poison, Value(PoisonPoints), DamageClass.Ranged);
+            player.GetArmorPenetration(DamageClass.Melee) += Value(ArmorPenetration);
+            player.GetArmorPenetration(DamageClass.Ranged) += Value(ArmorPenetration);
         }
     }
 }

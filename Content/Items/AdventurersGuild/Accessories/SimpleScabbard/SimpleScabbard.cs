@@ -36,6 +36,8 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
                     BuffTooltipType.Buff),
             };
         }
+        private static readonly Stat DamageReduction = Stat.Percent(15);
+
         public override string Texture => AssetDirectory.GuildItems + Name;
 
         protected override void SafeSetDefaults()
@@ -49,7 +51,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         protected override void UpdateAccessoryEffects(Player player)
         {
             base.UpdateAccessoryEffects(player);
-            if (player.HasBuff<FocusedBlade>()) player.endurance += 0.15f;
+            if (player.HasBuff<FocusedBlade>()) player.endurance += Value(DamageReduction);
         }
 
         protected override void SetAccessoryEffects(AccessoryDefinition definition)

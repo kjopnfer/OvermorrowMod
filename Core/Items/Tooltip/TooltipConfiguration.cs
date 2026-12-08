@@ -22,5 +22,6 @@ namespace OvermorrowMod.Core.Items
         public static readonly Color BuffColor = new Color(80, 250, 123);
         public static readonly Color DebuffColor = new Color(255, 85, 85);
         public static readonly Color KeywordColor = new Color(255, 121, 198);
+        public static readonly Color EnchantedColor = new Color(98, 182, 255);
     }
 }

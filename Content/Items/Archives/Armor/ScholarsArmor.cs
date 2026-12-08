@@ -9,7 +9,7 @@ namespace OvermorrowMod.Content.Items.Archives.Armor
 {
 
     [AutoloadEquip(EquipType.Head)]
-    [Loot<ArchivePool>(ItemType.Magic, Rarity.Common)]
+    [Loot<ArchivePool>(ItemType.Magic, Rarity.Rare)]
     public class ScholarsHat : ModItem
     {
         public override string Texture => AssetDirectory.ArchiveItems + Name;
@@ -33,7 +33,7 @@ namespace OvermorrowMod.Content.Items.Archives.Armor
     }
 
     [AutoloadEquip(EquipType.Body)]
-    [Loot<ArchivePool>(ItemType.Magic, Rarity.Common)]
+    [Loot<ArchivePool>(ItemType.Magic, Rarity.Rare)]
     public class ScholarsArmor : ModItem
     {
         public override string Texture => AssetDirectory.ArchiveItems + Name;
@@ -60,7 +60,7 @@ namespace OvermorrowMod.Content.Items.Archives.Armor
     }
 
     [AutoloadEquip(EquipType.Legs)]
-    [Loot<ArchivePool>(ItemType.Magic, Rarity.Common)]
+    [Loot<ArchivePool>(ItemType.Magic, Rarity.Rare)]
     public class ScholarsRobes : ModItem
     {
         public override string Texture => AssetDirectory.ArchiveItems + Name;

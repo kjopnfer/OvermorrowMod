@@ -11,14 +11,17 @@ namespace OvermorrowMod.Core.Items.Accessories
     {
         private HashSet<Type> _activeAccessories = new();
         private HashSet<Type> _lastFrameAccessories = new();
-
-        
-
         public override void ResetEffects()
         {
             // Store what was active last frame before clearing
             _lastFrameAccessories = new HashSet<Type>(_activeAccessories);
             ClearActiveAccessories();
+
+            for (int slot = OvermorrowAccessory.FirstAccessorySlot; slot <= OvermorrowAccessory.LastAccessorySlot; slot++)
+            {
+                if (Player.armor[slot].ModItem is OvermorrowAccessory accessory)
+                    accessory.MarkEquipped(Player.whoAmI, slot);
+            }
         }
 
         /// <summary>

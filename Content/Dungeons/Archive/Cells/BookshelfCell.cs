@@ -45,6 +45,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         internal const string AsepritePath = AssetDirectory.GrandArchives + "BookshelfCell.aseprite";
 
+        private const int ShelfInset = 3;
+
         // Build / BuildPadding / PlaceFurniture
 
         public override void Build(BuildContext ctx)
@@ -142,7 +144,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
             // Arch sits at the top row; a shaft above would route through it.
             if (!shaftAbove)
-                PlaceBookshelfArch(ctx.Origin.X + 2, ctx.Origin.Y);
+                PlaceBookshelfArch(ctx.Origin.X + ShelfInset, ctx.Origin.Y);
 
             if (shaftAbove || shaftBelow)
             {
@@ -192,22 +194,16 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         private static void PlaceBookshelfArch(int x, int y)
         {
-            WorldGen.PlaceObject(x, y, ModContent.TileType<WoodenArchL1>());
-            WorldGen.PlaceObject(x + 1, y, ModContent.TileType<WoodenArchL2>());
-            WorldGen.PlaceObject(x + 2, y, ModContent.TileType<WoodenArchL3>());
-            WorldGen.PlaceObject(x + 3, y, ModContent.TileType<WoodenArchSplit>());
-            WorldGen.PlaceObject(x + 11, y, ModContent.TileType<WoodenArchR1>());
-            WorldGen.PlaceObject(x + 12, y, ModContent.TileType<WoodenArchR2>());
-            WorldGen.PlaceObject(x + 13, y, ModContent.TileType<WoodenArchR3>());
+            OzempicArchColumn.Place(x, y);
 
             if (Main.rand.NextBool())
                 WorldGen.PlaceObject(x + 1, y + 5, ModContent.TileType<BookPile>(), true, Main.rand.Next(0, 4));
             if (Main.rand.NextBool())
-                WorldGen.PlaceObject(x + 10, y + 5, ModContent.TileType<BookPile>(), true, Main.rand.Next(0, 4));
+                WorldGen.PlaceObject(x + 9, y + 5, ModContent.TileType<BookPile>(), true, Main.rand.Next(0, 4));
 
             PlaceShelfArchObjects(x + 3, y + 5);
             PlaceShelfArchObjects(x + 5, y + 5);
-            PlaceShelfArchObjects(x + 8, y + 5);
+            PlaceShelfArchObjects(x + 7, y + 5);
         }
 
         private static void PlaceShelfArchObjects(int x, int y)

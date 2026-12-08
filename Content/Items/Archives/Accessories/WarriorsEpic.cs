@@ -35,10 +35,16 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                 new BuffTooltip(ModContent.Request<Texture2D>(AssetDirectory.Tooltips + "WarriorsResolve").Value,
                     title,
                     [line, line2, line3],
-                    10,
+                    "{ResolveDuration}",
                     BuffTooltipType.Buff),
             };
         }
+
+        private static readonly Stat MeleeDamage = Stat.Percent(15);
+        private static readonly Stat ResolveDuration = Stat.Seconds(10);
+        private static readonly Stat Cooldown = Stat.Seconds(30).Lower();
+        private static readonly Stat KillHeal = Stat.Flat(40);
+        internal static readonly Stat MoveSpeed = Stat.Percent(25);
 
         public override string Texture => AssetDirectory.ArchiveItems + Name;
 
@@ -82,8 +88,9 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                     {
                         Pitch = -0.1f
                     }, player.Center);
-                    player.AddBuff(ModContent.BuffType<WarriorsResolve>(), ModUtils.SecondsToTicks(10));
-                    GetInstance<WarriorsEpic>(player).WarriorsEpicCooldown = ModUtils.SecondsToTicks(30);
+                    var instance = GetInstance<WarriorsEpic>(player);
+                    player.AddBuff(ModContent.BuffType<WarriorsResolve>(), instance.Ticks(ResolveDuration));
+                    instance.WarriorsEpicCooldown = instance.Ticks(Cooldown);
                 }
             );
 
@@ -95,8 +102,9 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                 },
                 effect: (player, killedNPC) =>
                 {
-                    player.Heal(40);
-                    GetInstance<WarriorsEpic>(player).WarriorsResolveTriggered = true;
+                    var instance = GetInstance<WarriorsEpic>(player);
+                    player.Heal(instance.ValueInt(KillHeal));
+                    instance.WarriorsResolveTriggered = true;
                 }
             );
 
@@ -104,7 +112,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                 condition: (player) => true, // Vigor keyword already checks for 80%+ health
                 effect: (player) =>
                 {
-                    player.GetDamage(DamageClass.Melee) += 0.15f;
+                    player.GetDamage(DamageClass.Melee) += GetInstance<WarriorsEpic>(player).Value(MeleeDamage);
                 }
             );
         }

@@ -2,7 +2,7 @@ using OvermorrowMod.Core.MetaUpgrades;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
-namespace OvermorrowMod.Core.Loot
+namespace OvermorrowMod.Core.Loot.Rerolls
 {
     public class RerollPlayer : ModPlayer
     {

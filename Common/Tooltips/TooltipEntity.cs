@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Core;
+using System;
 using System.Collections.Generic;
 using Terraria.ModLoader;
 
@@ -17,6 +18,13 @@ namespace OvermorrowMod.Common.Tooltips
         public string[] Description { get; protected set; }
 
         public abstract void Draw(SpriteBatch spriteBatch, Vector2 position, float containerWidth, Vector2 titleSize, Color primaryColor);
+
+        public virtual TooltipEntity Fill(Func<string, string> fill)
+        {
+            var copy = (TooltipEntity)MemberwiseClone();
+            copy.Description = Array.ConvertAll(Description, line => fill(line));
+            return copy;
+        }
 
         // Factory methods for common tooltip types
         public static ProjectileTooltip CreateProjectileTooltip(string title, string[] description, float damage, DamageClass damageClass,

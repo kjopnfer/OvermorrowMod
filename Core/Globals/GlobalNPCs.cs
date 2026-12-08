@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using OvermorrowMod.Common.Items;
 using OvermorrowMod.Content.Buffs;
 using OvermorrowMod.Content.Items.Archives.Accessories;
 using Terraria;
@@ -23,7 +24,9 @@ namespace OvermorrowMod.Core.Globals
                 {
                     if (npc.buffType[i] == ModContent.BuffType<ShadowBrand>())
                     {
-                        modifiers.FlatBonusDamage += ShadowBrand.TagDamage * projTagMultiplier;
+                        BlackPage blackPage = ShadowBrandOwner == null ? null : OvermorrowAccessory.GetInstance<BlackPage>(ShadowBrandOwner);
+                        int tagDamage = blackPage?.ValueInt(BlackPage.TagDamage) ?? 0;
+                        modifiers.FlatBonusDamage += tagDamage * projTagMultiplier;
                     }
                 }
             }

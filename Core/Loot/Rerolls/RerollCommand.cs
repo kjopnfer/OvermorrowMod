@@ -1,6 +1,6 @@
 using Terraria.ModLoader;
 
-namespace OvermorrowMod.Core.Loot
+namespace OvermorrowMod.Core.Loot.Rerolls
 {
     public class RerollCommand : ModCommand
     {

@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
-using OvermorrowMod.Core.Loot;
+using OvermorrowMod.Core.Loot.Rerolls;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;

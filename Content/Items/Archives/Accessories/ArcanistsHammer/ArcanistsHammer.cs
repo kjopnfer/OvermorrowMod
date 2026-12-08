@@ -45,6 +45,9 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
             Item.defense = 4;
         }
 
+        private static readonly Stat HammerChance = Stat.Percent(20);
+        private static readonly Stat Cooldown = Stat.Seconds(2).Lower();
+
         public int HammerDelay { get; private set; } = 0;
         protected override void UpdateAccessoryEffects(Player player)
         {
@@ -56,7 +59,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
             definition.AddStrikeEffect(
                 condition: (player, npc, hitInfo, damage) =>
                 {
-                    if (Main.rand.NextFloat() > 0.20f)
+                    if (Main.rand.NextFloat() > GetInstance<ArcanistsHammer>(player).Value(HammerChance))
                         return false;
 
                     float distance = Vector2.Distance(player.Center, npc.Center);
@@ -64,8 +67,8 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                 },
                 effect: (player, npc, hitInfo, damage) =>
                 {
-                    //GetInstance<ArcanistsHammer>(player).HammerDelay = ModUtils.SecondsToTicks(5);
-                    GetInstance<ArcanistsHammer>(player).HammerDelay = ModUtils.SecondsToTicks(2);
+                    var instance = GetInstance<ArcanistsHammer>(player);
+                    instance.HammerDelay = instance.Ticks(Cooldown);
 
                     var item = ItemLoader.GetItem(ModContent.ItemType<ArcanistsHammer>()).Item;
                     Projectile.NewProjectile(player.GetSource_Accessory(item), player.Center, Vector2.Zero, ModContent.ProjectileType<HammerSwing>(), 50, 2f, player.whoAmI);

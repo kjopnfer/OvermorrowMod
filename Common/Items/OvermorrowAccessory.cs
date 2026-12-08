@@ -1,6 +1,12 @@
+using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Content.Items.Archives.Accessories;
+using OvermorrowMod.Core.Items;
 using OvermorrowMod.Core.Items.Accessories;
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text.RegularExpressions;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -9,6 +15,77 @@ namespace OvermorrowMod.Common.Items
     public abstract class OvermorrowAccessory : ModItem
     {
         private static Dictionary<Type, AccessoryDefinition> _definitions = new();
+        private static readonly Dictionary<Type, IReadOnlyDictionary<string, Stat>> statsByType = new();
+
+        private static readonly Regex TaggedStatPlaceholder = new(@"\{(\w+):\{([A-Za-z]\w*)\}\}");
+        public static readonly Regex StatPlaceholder = new(@"\{([A-Za-z]\w*)\}");
+
+        public const int FirstAccessorySlot = 3;
+        public const int LastAccessorySlot = 9;
+
+        private int ownerIndex = -1;
+        private int equippedSlot;
+
+        // Checked against the owner's slots on every read, so moving an item or its Pentacle counts even while paused.
+        public float Multiplier => TryGetEquippedSlot(out Player owner, out int slot) && Pentacle.IsSlotEnchanted(owner, slot) ? Pentacle.EnchantMultiplier : 1f;
+
+        internal void MarkEquipped(int owner, int slot)
+        {
+            ownerIndex = owner;
+            equippedSlot = slot;
+        }
+
+        protected bool TryGetEquippedSlot(out Player owner, out int slot)
+        {
+            owner = ownerIndex >= 0 ? Main.player[ownerIndex] : null;
+            slot = equippedSlot;
+            return owner != null && owner.armor[slot].type == Type;
+        }
+
+        private IReadOnlyDictionary<string, Stat> Stats => StatsOf(GetType());
+
+        public static IReadOnlyDictionary<string, Stat> StatsOf(Type type)
+        {
+            if (!statsByType.TryGetValue(type, out var stats))
+            {
+                stats = type.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+                    .Where(field => field.FieldType == typeof(Stat))
+                    .ToDictionary(field => field.Name, field => (Stat)field.GetValue(null));
+                statsByType[type] = stats;
+            }
+
+            return stats;
+        }
+
+        public float Value(Stat stat) => stat.Scaled(Multiplier);
+
+        public int ValueInt(Stat stat) => (int)Value(stat);
+
+        public int Ticks(Stat stat) => ModUtils.SecondsToTicks(Value(stat));
+
+        public bool IsEnchanted => Multiplier != 1f;
+
+        private bool IsBoosted(Stat stat) => !stat.IsFixed && IsEnchanted;
+
+        /// <summary>
+        /// While boosted, {Tag:{StatName}} drops its tag for the enchanted color.
+        /// </summary>
+        public string FillStats(string text)
+        {
+            text = TaggedStatPlaceholder.Replace(text, match => FillStat(match, match.Groups[2].Value, value => $"{{{match.Groups[1].Value}:{value}}}"));
+            return StatPlaceholder.Replace(text, match => FillStat(match, match.Groups[1].Value, value => value));
+        }
+
+        private string FillStat(Match match, string name, Func<string, string> unboosted)
+        {
+            if (!Stats.TryGetValue(name, out Stat stat))
+                return match.Value;
+
+            string value = stat.Format(Multiplier);
+            return IsBoosted(stat) ? Enchanted(value) : unboosted(value);
+        }
+
+        private static string Enchanted(string value) => $"[c/{TooltipConfiguration.EnchantedColor.Hex3()}:{value}]";
 
         public sealed override void SetDefaults()
         {
@@ -68,8 +145,7 @@ namespace OvermorrowMod.Common.Items
         /// </summary>
         public static T GetInstance<T>(Player player) where T : OvermorrowAccessory
         {
-            // Check normal accessory slots (3-9)
-            for (int i = 3; i <= 9; i++)
+            for (int i = FirstAccessorySlot; i <= LastAccessorySlot; i++)
             {
                 if (player.armor[i].ModItem is T instance && player.armor[i].type == ModContent.ItemType<T>())
                     return instance;

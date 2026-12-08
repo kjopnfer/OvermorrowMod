@@ -1,6 +1,6 @@
 using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.Items.Collectibles;
-using OvermorrowMod.Core.Loot;
+using OvermorrowMod.Core.Loot.Rerolls;
 using OvermorrowMod.Core.WorldGeneration;
 using SubworldLibrary;
 using System.IO;

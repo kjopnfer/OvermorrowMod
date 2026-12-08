@@ -1,4 +1,5 @@
 using OvermorrowMod.Common;
+using OvermorrowMod.Core.Loot;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -24,6 +25,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Armor
     }
 
     [AutoloadEquip(EquipType.Head)]
+    [Loot(ItemType.Generic, Rarity.Rare)]
     public class AdventurerHat : AdventurerPiece
     {
         public override void SetDefaults()
@@ -43,6 +45,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Armor
     }
 
     [AutoloadEquip(EquipType.Body)]
+    [Loot(ItemType.Generic, Rarity.Rare)]
     public class AdventurerArmor : AdventurerPiece
     {
         public override void SetDefaults()
@@ -62,6 +65,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Armor
     }
 
     [AutoloadEquip(EquipType.Legs)]
+    [Loot(ItemType.Generic, Rarity.Rare)]
     public class AdventurerBoots : AdventurerPiece
     {
         public override void SetDefaults()
