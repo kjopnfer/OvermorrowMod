@@ -15,9 +15,6 @@ namespace OvermorrowMod.Core.Loot
             };
         }
 
-        /// <summary>
-        /// Light tint at 0, the rarity color at 1.
-        /// </summary>
         public static Color NameGradient(Rarity rarity, float progress)
         {
             Color light = rarity switch

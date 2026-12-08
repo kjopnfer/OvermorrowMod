@@ -12,8 +12,6 @@ namespace OvermorrowMod.Core.Loot
     {
         private const int GlowWidth = 8;
         private const int LineInset = 2;
-
-        // Corner and middle slice size Utils.DrawInvBG uses on InventoryBack13.
         private const int SliceSize = 10;
 
         private static Texture2D glow;
@@ -43,9 +41,6 @@ namespace OvermorrowMod.Core.Loot
             DrawNineSlice(spriteBatch, line, box, SliceSize, rim.Line with { A = 0 });
         }
 
-        /// <summary>
-        /// Traced from the vanilla tooltip box's shape, rounded corners included.
-        /// </summary>
         private static void BuildTextures()
         {
             Texture2D box = TextureAssets.InventoryBack13.Value;

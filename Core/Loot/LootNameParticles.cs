@@ -17,6 +17,7 @@ namespace OvermorrowMod.Core.Loot
         private const float GlowToCoreRatio = 2.5f;
         private const float FlarePeriod = 2.4f;
         private const float FlareStagger = 1.2f;
+        private const float FlareArmSpan = 0.7f;
 
         private class Mote
         {
@@ -127,9 +128,7 @@ namespace OvermorrowMod.Core.Loot
             Texture2D texture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "star_04").Value;
             float twinkle = MathF.Sin(MathHelper.Pi * ((Main.GlobalTimeWrappedHourly + delay) % FlarePeriod / FlarePeriod));
             float rotation = MathHelper.PiOver4 * twinkle;
-
-            // star_04's arms span about 70% of the texture.
-            float textureScale = size * MathHelper.Lerp(0.2f, 1f, twinkle) / (texture.Width * 0.7f);
+            float textureScale = size * MathHelper.Lerp(0.2f, 1f, twinkle) / (texture.Width * FlareArmSpan);
             spriteBatch.Draw(texture, center, null, glow with { A = 0 } * twinkle, rotation, texture.Size() / 2f, textureScale * 1.4f, SpriteEffects.None, 0f);
             spriteBatch.Draw(texture, center, null, Color.White with { A = 0 } * twinkle, rotation, texture.Size() / 2f, textureScale, SpriteEffects.None, 0f);
         }

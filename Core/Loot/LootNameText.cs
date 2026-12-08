@@ -29,6 +29,8 @@ namespace OvermorrowMod.Core.Loot
         private const float SmokeDrift = 8f;
         private const float StreakOverhang = 40f;
         private const float StreakThickness = 3f;
+        private const float SoftDotBrightSpan = 0.5f;
+        private const float SmokeCloudSpan = 0.6f;
 
         private static readonly Vector2[] GlowDirections = [.. Enumerable.Range(0, 8).Select(i => Vector2.UnitX.RotatedBy(i * MathHelper.PiOver4))];
 
@@ -55,9 +57,6 @@ namespace OvermorrowMod.Core.Loot
             layoutFont = null;
         }
 
-        /// <summary>
-        /// Plain mouse text (world item hover names) passes its rarity to <see cref="DrawMouseText"/>.
-        /// </summary>
         private static void RouteMouseText(ILContext il)
         {
             ILCursor cursor = new(il);
@@ -83,7 +82,7 @@ namespace OvermorrowMod.Core.Loot
             Layout layout = LayoutOf(text);
 
             Vector2 letterCenter = position + new Vector2(layout.Size.X / 2f, (layout.CapTop + layout.Baseline) / 2f) * scale;
-            if (style.HasBloom) DrawBacking(spriteBatch, style, rarity, letterCenter, layout.Size * scale, scale);
+            DrawBacking(spriteBatch, style, rarity, letterCenter, layout.Size * scale, scale);
 
             Color glow = RarityColors.For(rarity) with { A = 0 } * (style.GlowOpacity * GlowLayerOpacity);
             foreach (Vector2 direction in GlowDirections)
@@ -116,18 +115,19 @@ namespace OvermorrowMod.Core.Loot
         public static void DrawSoftDot(SpriteBatch spriteBatch, Vector2 center, Vector2 size, Color color)
         {
             Texture2D texture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "star_05").Value;
-
-            // star_05's bright area spans about half the texture.
-            Vector2 textureScale = size / (texture.Width * 0.5f);
+            Vector2 textureScale = size / (texture.Width * SoftDotBrightSpan);
             spriteBatch.Draw(texture, center, null, color, 0f, texture.Size() / 2f, textureScale, SpriteEffects.None, 0f);
         }
 
         private static void DrawBacking(SpriteBatch spriteBatch, LootNameStyle style, Rarity rarity, Vector2 center, Vector2 size, float scale)
         {
-            float pulse = 0.5f - 0.5f * MathF.Cos(MathHelper.TwoPi * Main.GlobalTimeWrappedHourly / style.BloomPeriod);
+            float pulse = 0.5f - 0.5f * MathF.Cos(MathHelper.TwoPi * Main.GlobalTimeWrappedHourly / style.PulsePeriod);
 
-            Vector2 bloomSize = (size + style.BloomPadding * 2f * scale) * MathHelper.Lerp(0.94f, 1.04f, pulse);
-            DrawSoftDot(spriteBatch, center, bloomSize, RarityColors.For(rarity) with { A = 0 } * (style.BloomOpacity * MathHelper.Lerp(0.55f, 1f, pulse)));
+            if (style.HasBloom)
+            {
+                Vector2 bloomSize = (size + style.BloomPadding * 2f * scale) * MathHelper.Lerp(0.94f, 1.04f, pulse);
+                DrawSoftDot(spriteBatch, center, bloomSize, RarityColors.For(rarity) with { A = 0 } * (style.BloomOpacity * MathHelper.Lerp(0.55f, 1f, pulse)));
+            }
 
             if (style.Smoke is var (left, right))
             {
@@ -149,9 +149,7 @@ namespace OvermorrowMod.Core.Loot
             Texture2D texture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "smoke_01").Value;
             float drift = MathF.Sin(MathHelper.TwoPi * (Main.GlobalTimeWrappedHourly + delay) / SmokeDriftPeriod) * SmokeDrift * scale;
             Vector2 patchCenter = center + new Vector2(side * size.X * 0.25f + drift, side * size.Y * 0.15f);
-
-            // smoke_01's cloud spans about 60% of the texture.
-            Vector2 textureScale = new Vector2(size.X * 0.5f, size.Y) / (texture.Width * 0.6f);
+            Vector2 textureScale = new Vector2(size.X * 0.5f, size.Y) / (texture.Width * SmokeCloudSpan);
             spriteBatch.Draw(texture, patchCenter, null, tint with { A = 0 }, 0f, texture.Size() / 2f, textureScale, SpriteEffects.None, 0f);
         }
 
@@ -170,9 +168,6 @@ namespace OvermorrowMod.Core.Loot
             return style.SweepPeak * Math.Max(0f, 1f - Math.Abs(progress - center) / SweepHalfWidth);
         }
 
-        /// <summary>
-        /// Same glyph placement as DynamicSpriteFont.InternalDraw.
-        /// </summary>
         private static Layout LayoutOf(string text)
         {
             DynamicSpriteFont font = FontAssets.MouseText.Value;

@@ -66,9 +66,6 @@ namespace OvermorrowMod.Core.Globals
             return base.PreDrawTooltip(item, lines, ref x, ref y);
         }
 
-        /// <summary>
-        /// The box vanilla draws behind the tooltip in Main.MouseText_DrawItemTooltip.
-        /// </summary>
         private static Rectangle TooltipBox(ReadOnlyCollection<TooltipLine> lines, int x, int y)
         {
             Vector2 size = Vector2.Zero;

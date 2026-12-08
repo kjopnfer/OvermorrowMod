@@ -29,7 +29,7 @@ namespace OvermorrowMod.Core.Loot
         public float GlowOpacity { get; init; }
         public float SweepPeriod { get; init; }
         public float SweepPeak { get; init; }
-        public float BloomPeriod { get; init; }
+        public float PulsePeriod { get; init; }
         public float BloomOpacity { get; init; }
         public Vector2 BloomPadding { get; init; }
         public (Color Left, Color Right)? Smoke { get; init; }
@@ -53,7 +53,7 @@ namespace OvermorrowMod.Core.Loot
             {
                 GlowRadius = 4f,
                 GlowOpacity = 0.7f,
-                BloomPeriod = 3f,
+                PulsePeriod = 3f,
                 BloomOpacity = 0.5f,
                 BloomPadding = new Vector2(17f, 6f),
             },
@@ -63,7 +63,7 @@ namespace OvermorrowMod.Core.Loot
                 GlowOpacity = 0.85f,
                 SweepPeriod = 3.4f,
                 SweepPeak = 0.85f,
-                BloomPeriod = 3f,
+                PulsePeriod = 3f,
                 BloomOpacity = 0.6f,
                 BloomPadding = new Vector2(22f, 9f),
                 Smoke = (new Color(255, 120, 220) * 0.35f, new Color(120, 90, 255) * 0.4f),
@@ -91,7 +91,7 @@ namespace OvermorrowMod.Core.Loot
                 GlowOpacity = 0.95f,
                 SweepPeriod = 2f,
                 SweepPeak = 0.95f,
-                BloomPeriod = 2.2f,
+                PulsePeriod = 2.2f,
                 BloomOpacity = 0.65f,
                 BloomPadding = new Vector2(24f, 11f),
                 Streak = true,
