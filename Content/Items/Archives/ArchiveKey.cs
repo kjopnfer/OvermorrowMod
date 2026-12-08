@@ -29,7 +29,7 @@ namespace OvermorrowMod.Content.Items.Archives
             Item.height = 38;
             Item.useAnimation = 30;
             Item.useTime = 30;
-            Item.rare = ItemRarityID.Expert;
+            Item.rare = ModContent.RarityType<KeyRarity>();
             Item.value = Item.sellPrice(silver: 50);
             Item.useStyle = ItemUseStyleID.HoldUp;
             Item.maxStack = 9999;
@@ -49,5 +49,10 @@ namespace OvermorrowMod.Content.Items.Archives
         {
             return true;
         }
+    }
+
+    public class KeyRarity : ModRarity
+    {
+        public override Color RarityColor => new(255, 230, 160);
     }
 }
