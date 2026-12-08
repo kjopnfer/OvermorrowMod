@@ -7,6 +7,7 @@ using OvermorrowMod.Core.Elements;
 using OvermorrowMod.Core.Interfaces;
 using OvermorrowMod.Core.Items;
 using OvermorrowMod.Core.Items.ArmorSets;
+using OvermorrowMod.Core.Loot;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -59,6 +60,14 @@ namespace OvermorrowMod.Core.Globals
             TooltipRenderer.DrawKeywordTooltips(Main.spriteBatch, KeyWords, widest, x, y, orderedTooltips.Count);
 
             return base.PreDrawTooltip(item, lines, ref x, ref y);
+        }
+
+        public override bool PreDrawTooltipLine(Item item, DrawableTooltipLine line, ref int yOffset)
+        {
+            if (line.Mod != "Terraria" || line.Name != "ItemName" || !LootRarityItem.TryGetRarity(item.rare, out Rarity rarity)) return true;
+
+            LootNameText.Draw(Main.spriteBatch, line.Text, new Vector2(line.X, line.Y), rarity, line.BaseScale.X);
+            return false;
         }
 
         /// <summary>
