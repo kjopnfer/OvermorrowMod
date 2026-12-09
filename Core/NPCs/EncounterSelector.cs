@@ -198,7 +198,10 @@ namespace OvermorrowMod.Core.NPCs
                 int teId = ModContent.GetInstance<NPCSpawnPoint>().Place(slot.WorldPos.X, slot.WorldPos.Y);
                 if (teId == -1) continue;
                 if (TileEntity.ByID.TryGetValue(teId, out TileEntity te) && te is NPCSpawnPoint sp)
+                {
                     sp.NPCType = slot.ResolvedNpcType;
+                    sp.Zone = slot.Zone;
+                }
             }
         }
 

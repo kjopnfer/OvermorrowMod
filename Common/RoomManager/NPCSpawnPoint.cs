@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Core.NPCs;
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
@@ -12,6 +13,8 @@ namespace OvermorrowMod.Common.RoomManager
         /// The NPC that this spawn point should create.
         /// </summary>
         public virtual int NPCType { get; set; } = 0;
+
+        public int Zone { get; set; }
 
         /// <summary>
         /// The offset from the spawn point where the NPC should appear.
@@ -54,6 +57,7 @@ namespace OvermorrowMod.Common.RoomManager
         {
             base.SaveData(tag);
             tag["NPCType"] = NPCType;
+            tag["Zone"] = Zone;
             tag["HasBeenCleared"] = HasBeenCleared;
         }
 
@@ -61,6 +65,7 @@ namespace OvermorrowMod.Common.RoomManager
         {
             base.LoadData(tag);
             if (tag.ContainsKey("NPCType")) NPCType = tag.GetInt("NPCType");
+            Zone = tag.GetInt("Zone");
             if (tag.ContainsKey("HasBeenCleared")) HasBeenCleared = tag.GetBool("HasBeenCleared");
         }
 
@@ -72,7 +77,7 @@ namespace OvermorrowMod.Common.RoomManager
                 return;
             }
 
-            ChildNPC = NPC.NewNPCDirect(null, Position.ToWorldCoordinates(10, 28) + SpawnOffset, NPCType);
+            ChildNPC = NPC.NewNPCDirect(new ZoneSpawnSource(Zone), Position.ToWorldCoordinates(10, 28) + SpawnOffset, NPCType);
 
             OvermorrowNPC modNPC = ChildNPC.ModNPC as OvermorrowNPC;
             modNPC.SpawnerID = ID;

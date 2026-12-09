@@ -19,6 +19,7 @@ namespace OvermorrowMod.Common.RoomManager
 
         public bool HasBeenInteracted = false;
         public int SiblingTEID = -1;
+        public int Zone;
         public DoorState State = DoorState.Closed;
         public int StateTimer = 0;
 
@@ -167,6 +168,7 @@ namespace OvermorrowMod.Common.RoomManager
             {
                 orch.LeftDoorTEID = leftDoorID;
                 orch.RightDoorTEID = rightDoorID;
+                orch.Zone = Zone;
                 return orch;
             }
             return null;
@@ -183,6 +185,7 @@ namespace OvermorrowMod.Common.RoomManager
         public override void SaveData(TagCompound tag)
         {
             tag["Sibling"] = SiblingTEID;
+            tag["Zone"] = Zone;
             tag["Disabled"] = IsDisabled || DisableAfterOpen;
             tag["RewardPending"] = RewardPending;
             tag["RewardOffers"] = RewardOffers;
@@ -191,6 +194,7 @@ namespace OvermorrowMod.Common.RoomManager
         public override void LoadData(TagCompound tag)
         {
             SiblingTEID = tag.Get<int>("Sibling");
+            Zone = tag.GetInt("Zone");
             IsDisabled = tag.Get<bool>("Disabled");
             RewardPending = tag.GetBool("RewardPending");
             RewardOffers = tag.GetIntArray("RewardOffers");

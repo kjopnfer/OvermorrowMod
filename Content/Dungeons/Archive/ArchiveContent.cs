@@ -53,6 +53,16 @@ namespace OvermorrowMod.Content.Dungeons.Archive
         private readonly Dictionary<int, DungeonPalette> _zonePalettes = new();
 
         /// <summary>
+        /// The wall type painted on the wood wall's colored panels in a zone.
+        /// </summary>
+        public static int PanelWallOf(int zone) => zone switch
+        {
+            1 => ModContent.WallType<ArchiveWoodWallRed>(),
+            2 => ModContent.WallType<ArchiveWoodWallYellow>(),
+            _ => ModContent.WallType<ArchiveWoodWallBlack>(),
+        };
+
+        /// <summary>
         /// Zone 1 paints the wood wall's panels red with red chairs, zone 2 yellow panels with the default chairs; every
         /// other zone keeps the default palette.
         /// </summary>
@@ -63,7 +73,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
 
             var walls = new Dictionary<(byte R, byte G, byte B), TexPlaceFunction>
             {
-                [ArchivePalette.PanelWall] = TexPlaceAction.PlaceWall(zone == 1 ? ModContent.WallType<ArchiveWoodWallRed>() : ModContent.WallType<ArchiveWoodWallYellow>()),
+                [ArchivePalette.PanelWall] = TexPlaceAction.PlaceWall(PanelWallOf(zone)),
             };
             var objects = new Dictionary<(byte R, byte G, byte B), TexPlaceFunction>();
             var objectTypes = new Dictionary<int, int>();

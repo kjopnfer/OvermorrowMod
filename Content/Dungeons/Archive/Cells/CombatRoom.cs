@@ -188,10 +188,16 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             int rightId = ModContent.GetInstance<CombatDoor_TE>().Place(rightTile, floorRow);
 
             if (TileEntity.ByID.TryGetValue(leftId, out var leftTE) && leftTE is CombatDoor_TE leftDoor)
+            {
                 leftDoor.SiblingTEID = rightId;
+                leftDoor.Zone = ctx.Zone;
+            }
 
             if (TileEntity.ByID.TryGetValue(rightId, out var rightTE) && rightTE is CombatDoor_TE rightDoor)
+            {
                 rightDoor.SiblingTEID = leftId;
+                rightDoor.Zone = ctx.Zone;
+            }
         }
     }
 }

@@ -1444,6 +1444,8 @@ Projectiles: {
 	TinBow_Held.DisplayName: Tin Bow_ Held
 	TungstenBow_Held.DisplayName: Tungsten Bow_ Held
 	WoodenBow_Held.DisplayName: Wooden Bow_ Held
+	RatCrossSlash.DisplayName: Rat Cross Slash
+	RatThrownDagger.DisplayName: Rat Thrown Dagger
 }
 
 CollectibleBonus: {

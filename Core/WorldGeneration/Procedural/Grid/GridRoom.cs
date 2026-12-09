@@ -184,7 +184,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             Point gridCoord = new Point(ctx.Col, ctx.Row);
             TexGen.HarvestAsepriteLayer(SheetLayer.Spawns, asepritePath, paintX, paintY, (x, y, color) =>
             {
-                slots.Add(new SpawnSlot { WorldPos = new Point(x, y), Color = color, GridCoord = gridCoord });
+                slots.Add(new SpawnSlot { WorldPos = new Point(x, y), Color = color, GridCoord = gridCoord, Zone = ctx.Zone });
             });
         }
 
@@ -386,8 +386,9 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public readonly int FillTileType;
         public readonly int LiningTileType;
         public readonly DungeonPalette Palette;
+        public readonly int Zone;
 
-        public FurnitureContext(Point origin, DungeonGrid grid, int col, int row, int fillTileType, int liningTileType, DungeonPalette palette)
+        public FurnitureContext(Point origin, DungeonGrid grid, int col, int row, int fillTileType, int liningTileType, DungeonPalette palette, int zone)
         {
             Origin = origin;
             Grid = grid;
@@ -396,6 +397,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             FillTileType = fillTileType;
             LiningTileType = liningTileType;
             Palette = palette;
+            Zone = zone;
         }
     }
 

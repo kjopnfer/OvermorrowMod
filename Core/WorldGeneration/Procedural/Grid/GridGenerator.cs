@@ -861,7 +861,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     if (slot.SubCol != 0 || slot.SubRow != 0) continue;
 
                     Point cellOrigin = grid.GridToWorld(col, row);
-                    slot.Room.PlaceFurniture(new FurnitureContext(cellOrigin, grid, col, row, fillTileType, liningTileType, PaletteOf(slot)));
+                    slot.Room.PlaceFurniture(new FurnitureContext(cellOrigin, grid, col, row, fillTileType, liningTileType, PaletteOf(slot), plan.ZoneOf(slot)));
                 }
             }
 
@@ -875,7 +875,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     var slot = grid.GetSlot(col, row);
                     if (slot.IsEmpty || slot.SubCol != 0 || slot.SubRow != 0) continue;
                     Point cellOrigin = grid.GridToWorld(col, row);
-                    var ctx = new FurnitureContext(cellOrigin, grid, col, row, fillTileType, liningTileType, PaletteOf(slot));
+                    var ctx = new FurnitureContext(cellOrigin, grid, col, row, fillTileType, liningTileType, PaletteOf(slot), plan.ZoneOf(slot));
                     slot.Room.PlaceSpawns(ctx, allSlots);
                     var local = slot.Room.GetSpawnBindings();
                     if (local != null) cellLocalBindings[new Point(col, row)] = local;

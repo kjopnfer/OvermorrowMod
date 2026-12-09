@@ -30,6 +30,7 @@ namespace OvermorrowMod.Content.Misc
 
         public int LeftDoorTEID = -1;
         public int RightDoorTEID = -1;
+        public int Zone;
 
         private Phase phase = Phase.Setup;
         private int entrySide;
@@ -643,7 +644,7 @@ namespace OvermorrowMod.Content.Misc
             int worldX = tileX * 16 + 8;
             int worldYBottom = (floorRow + 1) * 16;
 
-            int index = NPC.NewNPC(NPC.GetSource_FromAI(), worldX, worldYBottom, npcType);
+            int index = NPC.NewNPC(new ZoneSpawnSource(Zone), worldX, worldYBottom, npcType);
             if (index < 0 || index >= Main.npc.Length) return;
 
             NPC enemy = Main.npc[index];

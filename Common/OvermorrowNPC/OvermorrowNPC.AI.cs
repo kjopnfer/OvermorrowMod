@@ -49,6 +49,13 @@ namespace OvermorrowMod.Common
         /// </summary>
         public virtual bool CanBeStunned => true;
 
+        private const int RetreatCooldownTicks = 180;
+        private uint retreatReadyTick;
+
+        public bool RetreatReady => Main.GameUpdateCount >= retreatReadyTick;
+
+        public void StartRetreatCooldown() => retreatReadyTick = Main.GameUpdateCount + RetreatCooldownTicks;
+
         /// <summary>
         /// True while the FSM is in StunnedState.
         /// </summary>
