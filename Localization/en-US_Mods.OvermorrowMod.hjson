@@ -373,6 +373,11 @@ TooltipEntities: {
 		}
 	}
 
+	ArcanePulse: {
+		DisplayName: Arcane Pulse
+		Description.Line0: • Hits nearby enemies, dealing strong knockback
+	}
+
 	ArcanistsHammer: {
 		DisplayName: Arcanists Hammer
 
@@ -681,6 +686,11 @@ Items: {
 	StargazersCap: {
 		DisplayName: Stargazer's Cap
 		Tooltip: "{Keyword:Tranquil}: After 1 second at max mana, gain <Buff:Starry Eyes>"
+	}
+
+	ArcaneCirclet: {
+		DisplayName: Arcane Circlet
+		Tooltip: "{Keyword:Strike}: Critical hits release an <Projectile:Arcane Pulse> toward the cursor"
 	}
 
 	RelicArmor: {
@@ -1426,6 +1436,7 @@ Projectiles: {
 	ArcaneBurst.DisplayName: Arcane Burst
 	RelicExplosion.DisplayName: Relic Explosion
 	RelicBolt.DisplayName: Relic Bolt
+	ArcanePulse.DisplayName: Arcane Pulse
 	QuillArrow.DisplayName: Quill Arrow
 	BorealWoodBow_Held.DisplayName: Boreal Wood Bow_ Held
 	CopperBow_Held.DisplayName: Copper Bow_ Held
