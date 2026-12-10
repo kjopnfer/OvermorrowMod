@@ -188,14 +188,15 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 {
                     float leadingDistance = 48;
                     if (nearestPlayer != null && nearestPlayer.Center.Y > NPC.Center.Y &&
-                        nearestPlayer.Center.X >= NPC.Hitbox.Left - leadingDistance && nearestPlayer.Center.X <= NPC.Hitbox.Right + leadingDistance)
+                        nearestPlayer.Center.X >= NPC.Hitbox.Left - leadingDistance && nearestPlayer.Center.X <= NPC.Hitbox.Right + leadingDistance &&
+                        Collision.CanHitLine(NPC.position, NPC.width, NPC.height, nearestPlayer.position, nearestPlayer.width, nearestPlayer.height))
                     {
                         SoundEngine.PlaySound(SoundID.NPCDeath52 with
                         {
                             MaxInstances = 0,
                             Pitch = -0.75f,
                             PitchVariance = 0.6f
-                        });
+                        }, NPC.Center);
 
                         swingAngle = swingVelocity = tilt = tiltVelocity = bobOffset = bobVelocity = 0f;
                         NPC.rotation = 0f;
@@ -258,7 +259,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                         MaxInstances = 0,
                         Pitch = 0.8f,
                         PitchVariance = 0.2f
-                    });
+                    }, NPC.Center);
 
                     SpawnImpactParticles();
                     NPC.Bottom = new Vector2(NPC.Center.X, bottomCenter.Y * 16);
