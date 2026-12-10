@@ -188,15 +188,15 @@ namespace OvermorrowMod.Core.Globals
             int worn = Main.LocalPlayer.GetModPlayer<ArmorSetPlayer>().PiecesWorn(set);
             tooltips.Add(new TooltipLine(Mod, "ArmorSetName", $"[c/FFA500:{set.DisplayName.Value} ({worn}/{set.Pieces.Length})]"));
 
-            string[] bonus = [.. ArmorSetTier(set.TwoPieceBonus, 2, worn), .. ArmorSetTier(set.ThreePieceBonus, 3, worn)];
+            string[] bonus = [.. ArmorSetTier(set.TwoPieceName, set.TwoPieceBonus, 2, worn), .. ArmorSetTier(set.ThreePieceName, set.ThreePieceBonus, 3, worn)];
             TooltipEntities.RemoveAll(entity => entity is SetBonusTooltip);
             TooltipEntities.Add(TooltipEntity.CreateSetBonusTooltip(set.Title.Value, set.DisplayName.Value, bonus, [.. set.Pieces]));
         }
 
-        private static IEnumerable<string> ArmorSetTier(LocalizedText bonus, int pieces, int worn)
+        private static IEnumerable<string> ArmorSetTier(LocalizedText name, LocalizedText bonus, int pieces, int worn)
         {
             bool active = worn >= pieces;
-            string header = Language.GetTextValue(LocalizationPath.UI + "ArmorSetTier", pieces);
+            string header = Language.GetTextValue(LocalizationPath.UI + "ArmorSetTier", pieces, name.Value);
             IEnumerable<string> lines = bonus.Value.Split('\n').Select(line => " + " + line);
             if (active) return lines.Prepend($"[c/F1FA8C:{header}]");
 

@@ -45,7 +45,7 @@ UI: {
 	}
 
 	MonkeyStones.Label: Stones
-	ArmorSetTier: ({0}) Set:
+	ArmorSetTier: ({0}) {1}
 
 	RunStats: {
 		Stats: Stats
@@ -321,6 +321,15 @@ Buffs: {
 			'''
 			50% increased magic damage and attack speed
 			50% increased mana cost
+			'''
+	}
+
+	ScholarsWisdom: {
+		DisplayName: Wisdom
+		Description:
+			'''
+			{0}/{1} Wisdom
+			Your next melee hit deals {2}% more damage
 			'''
 	}
 
@@ -705,7 +714,11 @@ Items: {
 
 	ScholarsArmor: {
 		DisplayName: Scholar's Mantle
-		Tooltip: BODY
+		Tooltip:
+			'''
+			5% increased magic damage
+			2% increased magic critical strike chance
+			'''
 		Flavor:
 			'''
 			Donning the mantle marked one as ready 
@@ -715,7 +728,12 @@ Items: {
 
 	ScholarsHat: {
 		DisplayName: Antlers of Wisdom
-		Tooltip: Gain +2 antlers.
+		Tooltip:
+			'''
+			7% increased melee damage
+			Increases maximum mana by 40
+			5% increased melee speed
+			'''
 		Flavor:
 			'''
 			The Archivists adorned their hats with antlers 
@@ -725,7 +743,11 @@ Items: {
 
 	ScholarsRobes: {
 		DisplayName: Scholar's Boots
-		Tooltip: BOOT
+		Tooltip:
+			'''
+			5% increased movement speed
+			5% increased critical strike chance
+			'''
 		Flavor:
 			'''
 			Worn long enough, they begin to 
@@ -1001,9 +1023,7 @@ Items: {
 		DisplayName: Adventurer's Hat
 		Tooltip:
 			'''
-			3% increased damage
-			3% increased critical strike chance
-			Increases maximum life by 15
+			4% increased damage
 			Increases maximum mana by 20
 			20% chance to not consume ammo
 			'''
@@ -1013,11 +1033,9 @@ Items: {
 		DisplayName: Adventurer's Armor
 		Tooltip:
 			'''
-			3% increased damage
-			3% increased critical strike chance
-			Increases maximum life by 15
+			4% increased critical strike chance
+			Increases maximum life by 20
 			Increases your max number of minions by 1
-			5% increased melee speed
 			'''
 	}
 
@@ -1025,9 +1043,6 @@ Items: {
 		DisplayName: Adventurer's Boots
 		Tooltip:
 			'''
-			3% increased damage
-			3% increased critical strike chance
-			Increases maximum life by 15
 			8% increased movement speed
 			Negates fall damage
 			'''
@@ -1287,6 +1302,8 @@ ArmorSets: {
 	AdventurerSet: {
 		DisplayName: Adventurer's Set
 		Title: Treasure Hunter
+		TwoPieceName: Fortune Favors the Bold
+		ThreePieceName: X Marks the Spot
 		TwoPieceBonus:
 			'''
 			Gain {Increase:15%} more coins from enemies
@@ -1294,6 +1311,19 @@ ArmorSets: {
 			Whenever you kill a miniboss or boss, gain a Reroll
 			'''
 		ThreePieceBonus: Unopened chests and treasure doors show on the map
+	}
+
+	ScholarsSet: {
+		DisplayName: Scholar's Set
+		Title: Battle Scholar
+		TwoPieceName: Knowledge is Power
+		ThreePieceName: Learning by Doing
+		TwoPieceBonus:
+			'''
+			Whenever you spend mana, gain 1 Wisdom for each mana spent up to a max of 100
+			Consume all Wisdom on your next melee hit, dealing {Increase:+2%} more damage for each spent
+			'''
+		ThreePieceBonus: Melee hits restore mana equal to {Increase:15%} of damage dealt
 	}
 }
 

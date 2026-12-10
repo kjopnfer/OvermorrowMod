@@ -15,13 +15,6 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Armor
             Item.rare = ItemRarityID.Blue;
             Item.value = Item.sellPrice(gold: 1);
         }
-
-        public override void UpdateEquip(Player player)
-        {
-            player.GetDamage(DamageClass.Generic) += 0.03f;
-            player.GetCritChance(DamageClass.Generic) += 3;
-            player.statLifeMax2 += 15;
-        }
     }
 
     [AutoloadEquip(EquipType.Head)]
@@ -38,7 +31,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Armor
 
         public override void UpdateEquip(Player player)
         {
-            base.UpdateEquip(player);
+            player.GetDamage(DamageClass.Generic) += 0.04f;
             player.statManaMax2 += 20;
             player.ammoCost80 = true;
         }
@@ -53,14 +46,14 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Armor
             base.SetDefaults();
             Item.width = 36;
             Item.height = 28;
-            Item.defense = 7;
+            Item.defense = 6;
         }
 
         public override void UpdateEquip(Player player)
         {
-            base.UpdateEquip(player);
+            player.GetCritChance(DamageClass.Generic) += 4;
+            player.statLifeMax2 += 20;
             player.maxMinions++;
-            player.GetAttackSpeed(DamageClass.Melee) += 0.05f;
         }
     }
 
@@ -78,7 +71,6 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Armor
 
         public override void UpdateEquip(Player player)
         {
-            base.UpdateEquip(player);
             player.moveSpeed += 0.08f;
             player.noFallDmg = true;
         }

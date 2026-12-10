@@ -19,6 +19,13 @@ namespace OvermorrowMod.Common.Utilities
                 return Color.Lerp(b, c, (t - 0.5f) / 0.5f);
         }
 
+        public static Color GradientLerp(Color[] stops, float t)
+        {
+            float scaled = MathHelper.Clamp(t, 0f, 1f) * (stops.Length - 1);
+            int index = Math.Min((int)scaled, stops.Length - 2);
+            return Color.Lerp(stops[index], stops[index + 1], scaled - index);
+        }
+
         /// <summary>
         /// Flashes in, holds, then shrinks away as progress goes from 0 to 1. Expects an additive SpriteBatch.
         /// </summary>
