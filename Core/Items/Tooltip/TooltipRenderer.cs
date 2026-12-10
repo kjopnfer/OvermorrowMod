@@ -6,6 +6,7 @@ using OvermorrowMod.Core.Elements;
 using OvermorrowMod.Core.NPCs;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 using Terraria;
 using Terraria.GameContent;
@@ -393,7 +394,7 @@ namespace OvermorrowMod.Core.Items
 
         private static void DrawSetItems(SpriteBatch spriteBatch, SetBonusTooltip setBonus, Vector2 containerPosition, Vector2 setBonusTitleLength, float yOffset)
         {
-            int setCount = 0;
+            int setCount = setBonus.SetItems.Count(CheckEquippedItem);
             int maxSetCount = setBonus.SetItems.Count;
 
             ChatManager.DrawColorCodedStringWithShadow(spriteBatch, FontAssets.MouseText.Value, setBonus.SetName,
@@ -411,19 +412,12 @@ namespace OvermorrowMod.Core.Items
                 setItem.SetDefaults(itemID);
 
                 Color drawColor = CheckEquippedItem(itemID) ? new Color(255, 255, 143) : Color.Gray;
-                if (drawColor != Color.Gray) setCount++;
-
                 ChatManager.DrawColorCodedStringWithShadow(spriteBatch, FontAssets.MouseText.Value, " > " + setItem.Name,
                     new Vector2(containerPosition.X, containerPosition.Y + currentY),
                     drawColor, 0f, Vector2.Zero, Vector2.One);
 
                 currentY += setBonusTitleLength.Y;
             }
-
-            setCountColor = setCount == maxSetCount ? Color.Orange : Color.Gray;
-            ChatManager.DrawColorCodedStringWithShadow(spriteBatch, FontAssets.MouseText.Value, $"({setCount}/{maxSetCount})",
-                new Vector2(containerPosition.X + setBonusTitleLength.X, containerPosition.Y + yOffset),
-                setCountColor, 0f, Vector2.Zero, Vector2.One);
         }
 
         private static void DrawProjectileStats(SpriteBatch spriteBatch, ProjectileTooltip projectileTooltip, Vector2 containerPosition, float height)
