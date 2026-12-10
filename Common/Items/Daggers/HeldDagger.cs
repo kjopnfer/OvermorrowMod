@@ -55,6 +55,7 @@ namespace OvermorrowMod.Common.Items.Daggers
             Projectile.width = 1;
             Projectile.height = 1;
             Projectile.friendly = true;
+            Projectile.DamageType = DamageClass.Melee;
             Projectile.timeLeft = BaseTotalTime;
             Projectile.tileCollide = false;
             Projectile.ignoreWater = true;
