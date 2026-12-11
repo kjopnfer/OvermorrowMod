@@ -11,6 +11,8 @@ namespace OvermorrowMod.Common.Utilities
 {
     public static class DrawUtils
     {
+        private const float SoftGlowBrightSpan = 0.5f;
+
         public static Color ColorLerp3(Color a, Color b, Color c, float t)
         {
             if (t < 0.5f) // 0.0 to 0.5 goes to a -> b
@@ -24,6 +26,13 @@ namespace OvermorrowMod.Common.Utilities
             float scaled = MathHelper.Clamp(t, 0f, 1f) * (stops.Length - 1);
             int index = Math.Min((int)scaled, stops.Length - 2);
             return Color.Lerp(stops[index], stops[index + 1], scaled - index);
+        }
+
+        public static void DrawSoftGlow(SpriteBatch spriteBatch, Vector2 center, Vector2 size, Color color)
+        {
+            Texture2D texture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "star_05").Value;
+            Vector2 textureScale = size / (texture.Width * SoftGlowBrightSpan);
+            spriteBatch.Draw(texture, center, null, color, 0f, texture.Size() / 2f, textureScale, SpriteEffects.None, 0f);
         }
 
         /// <summary>

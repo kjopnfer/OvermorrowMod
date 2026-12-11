@@ -1,6 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using OvermorrowMod.Core.Effects;
+using OvermorrowMod.Common.Utilities;
 using System;
 using System.Collections.Generic;
 using Terraria;
@@ -93,8 +93,8 @@ namespace OvermorrowMod.Core.Items.RarityNames
 
             Vector2 center = position + (mote.Start + new Vector2(mote.Drift, -Style.Rise) * progress) * scale;
             float size = mote.Size * MathHelper.Lerp(0.5f, 1f, progress) * scale;
-            SoftGlow.Draw(spriteBatch, center, new Vector2(size * GlowToCoreRatio), mote.Glow with { A = 0 } * alpha);
-            SoftGlow.Draw(spriteBatch, center, new Vector2(size), Style.Core with { A = 0 } * alpha);
+            DrawUtils.DrawSoftGlow(spriteBatch, center, new Vector2(size * GlowToCoreRatio), mote.Glow with { A = 0 } * alpha);
+            DrawUtils.DrawSoftGlow(spriteBatch, center, new Vector2(size), Style.Core with { A = 0 } * alpha);
         }
 
         private static float MoteOpacity(float progress)
