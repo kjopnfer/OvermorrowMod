@@ -55,7 +55,7 @@ namespace OvermorrowMod.Core.Elements
             _ => 0.1f,
         };
 
-        public float Threshold(NPC npc, ElementType type) => ElementDefinition.Of(type).BaseThreshold * Math.Min(1f + bursts[(int)type] * ThresholdGrowth(npc), MaxThresholdScale);
+        public float Threshold(NPC npc, ElementType type) => ElementDefinition.Of(type).BaseThreshold * DebuffResistanceNPC.Of(npc) * Math.Min(1f + bursts[(int)type] * ThresholdGrowth(npc), MaxThresholdScale);
 
         public void AddPoints(NPC npc, ElementType type, float points, int owner)
         {

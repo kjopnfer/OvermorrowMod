@@ -155,8 +155,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         /// </summary>
         public int ReleaseStrikeDamage()
         {
-            // Hostile projectiles hit for twice their damage, times the difficulty's enemy damage multiplier.
-            int damage = (int)(NPC.damage / (2 * Main.GameModeInfo.EnemyDamageMultiplier));
+            int damage = ProjectileDamage;
             if (NPC.GetGlobalNPC<BuffNPC>().StealthCounter > 0) damage *= 2;
 
             NPC.RemoveStealth();

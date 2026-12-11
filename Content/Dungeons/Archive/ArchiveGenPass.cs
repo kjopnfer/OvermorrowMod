@@ -3,6 +3,7 @@ using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Dungeons.Archive.Cells;
 using OvermorrowMod.Content.Spawners;
 using OvermorrowMod.Content.Tiles.Archives;
+using OvermorrowMod.Core.NPCs;
 using OvermorrowMod.Core.WorldGeneration.Procedural.Grid;
 using OvermorrowMod.Core.WorldGeneration.TestSubworld;
 using System;
@@ -44,7 +45,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             layout.Connect(spawn, LayoutDirection.East, waxhead);
             layout.Connect(spawn, LayoutDirection.SouthWest, inkwell);
             layout.Connect(west, LayoutDirection.South, inkwell);
-            layout.SetZone(waxhead, 2);
+            layout.SetZone(waxhead, ArchiveSpawnPool.EastWingZone);
             layout.SetZone(inkwell, 1);
 
             layout.AddExit(inkwell, LayoutDirection.South, _downExit);

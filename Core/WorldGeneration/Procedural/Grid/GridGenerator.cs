@@ -814,7 +814,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             int liningTileType = content.LiningTile;
             float baseDensity = content.BaseDensity;
             float eliteChance = content.EliteChance;
-            IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool> bindings = content.SpawnBindings;
             DungeonPalette PaletteOf(GridSlot slot) => content.ZonePalette(plan.ZoneOf(slot));
             int marginX = DungeonPlan.StoneMarginX;
             int marginY = DungeonPlan.StoneMarginY;
@@ -887,7 +886,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 System.Math.Abs(s.GridCoord.X - spawnGrid.X) <= StartRoomSpawnBuffer &&
                 System.Math.Abs(s.GridCoord.Y - spawnGrid.Y) <= StartRoomSpawnBuffer);
 
-            EncounterSelector.Run(allSlots, bindings, cellLocalBindings, baseDensity, eliteChance, rand);
+            EncounterSelector.Run(allSlots, content.SpawnBindingsFor, cellLocalBindings, baseDensity, eliteChance, rand);
 
             Point spawnCellOrigin = grid.GridToWorld(plan.SpawnAnchor.X, plan.SpawnAnchor.Y);
             spawnTile = new Point(spawnCellOrigin.X + DungeonGrid.CellTileWidth / 2, spawnCellOrigin.Y + DungeonGrid.CellTileHeight - 4);

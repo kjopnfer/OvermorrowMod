@@ -45,8 +45,7 @@ namespace OvermorrowMod.Content.Misc
         private int waveDelayTimer = 0;
         private const int WaveDelayTicks = 90;
         private const float WaveBlasterBookChance = 0.35f;
-        private const float WaveRatWizardChance = 0.1f;
-        private bool ratWizardSpawned;
+        private bool waveEliteSpawned;
 
         private const int TelegraphDuration = 70;
         private int telegraphTimer = 0;
@@ -612,10 +611,11 @@ namespace OvermorrowMod.Content.Misc
 
         private int PickWaveEnemy()
         {
-            if (!ratWizardSpawned && Main.rand.NextFloat() < WaveRatWizardChance)
+            SpawnPool pool = ArchiveSpawnPool.GroundPoolFor(Zone);
+            if (!waveEliteSpawned && Main.rand.NextFloat() < pool.WaveEliteChance)
             {
-                ratWizardSpawned = true;
-                return ModContent.NPCType<RatWizard>();
+                waveEliteSpawned = true;
+                return SpawnPool.PickWeighted(pool.Elites, Main.rand.NextDouble()).NpcType;
             }
 
             if (Main.rand.NextFloat() < WaveBlasterBookChance)

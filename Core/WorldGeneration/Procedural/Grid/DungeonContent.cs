@@ -54,7 +54,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// <summary>
         /// Painted-color to spawn-pool map used to resolve enemy spawns.
         /// </summary>
-        public abstract IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool> SpawnBindings { get; }
+        public abstract IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool> SpawnBindingsFor(int zone);
 
         /// <summary>
         /// Factories for rooms the spine passes through, in order.

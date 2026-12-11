@@ -86,17 +86,14 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             return _zonePalettes[zone] = Palette.With(walls, objects, objectTypes);
         }
 
-        public override IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool> SpawnBindings
+        public override IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool> SpawnBindingsFor(int zone)
         {
-            get
+            ArchiveSpawnPool.Initialize();
+            return new Dictionary<(byte R, byte G, byte B), SpawnPool>
             {
-                ArchiveSpawnPool.Initialize();
-                return new Dictionary<(byte R, byte G, byte B), SpawnPool>
-                {
-                    [(255, 0, 0)] = ArchiveSpawnPool.BaseGroundPool,
-                    [(221, 255, 0)] = ArchiveSpawnPool.WallPool,
-                };
-            }
+                [(255, 0, 0)] = ArchiveSpawnPool.GroundPoolFor(zone),
+                [(221, 255, 0)] = ArchiveSpawnPool.WallPool,
+            };
         }
 
         public override List<Func<GridRoom>> RequiredRooms => new()
