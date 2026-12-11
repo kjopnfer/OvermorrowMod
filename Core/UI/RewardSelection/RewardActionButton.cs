@@ -2,11 +2,13 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Core.Loot.Rerolls;
+using ReLogic.Content;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.Localization;
+using Terraria.ModLoader;
 using Terraria.UI;
 using Terraria.UI.Chat;
 
@@ -16,21 +18,34 @@ namespace OvermorrowMod.Core.UI
 
     public class RewardActionButton : UIElement
     {
+        private const float GlowStrength = 0.8f;
+        private const float GlowScale = 2.2f;
+        private static readonly Color DisabledTint = new(90, 90, 90);
+
         public RewardButtonType type;
         public float animOpacity = 0f;
 
-        private Color BaseColor => type switch
+        public Vector2 HolderSocketCenter => type switch
         {
-            RewardButtonType.Confirm => new Color(60, 180, 60),
-            RewardButtonType.Deny => new Color(180, 60, 60),
-            _ => new Color(60, 120, 190),
+            RewardButtonType.Confirm => new Vector2(20, 37),
+            RewardButtonType.Reroll => new Vector2(52, 20),
+            _ => new Vector2(84, 37),
         };
 
-        private Color DisabledColor => type switch
+        public int SocketSize => type == RewardButtonType.Reroll ? 32 : 24;
+
+        private string IconName => type switch
         {
-            RewardButtonType.Confirm => new Color(80, 100, 80),
-            RewardButtonType.Deny => new Color(120, 80, 80),
-            _ => new Color(80, 90, 110),
+            RewardButtonType.Confirm => "LootAcceptButton",
+            RewardButtonType.Reroll => "LootRerollButton",
+            _ => "LootDeclineButton",
+        };
+
+        private Color GlowColor => type switch
+        {
+            RewardButtonType.Confirm => new Color(105, 255, 156),
+            RewardButtonType.Reroll => new Color(54, 170, 255),
+            _ => new Color(250, 33, 68),
         };
 
         private static int Rerolls => Main.LocalPlayer.GetModPlayer<RerollPlayer>().Rerolls;
@@ -72,25 +87,24 @@ namespace OvermorrowMod.Core.UI
             if (opacity <= 0f)
                 return;
 
-            var dims = GetDimensions();
-            Rectangle rect = new Rectangle((int)dims.X, (int)dims.Y, (int)dims.Width, (int)dims.Height);
-
+            Vector2 center = GetDimensions().Center().Floor();
             bool enabled = IsEnabled;
             bool isHovering = IsMouseHovering && opacity >= 1f && enabled;
 
-            Color fill = enabled ? BaseColor : DisabledColor;
-            if (isHovering) fill = Color.Lerp(fill, Color.White, 0.3f);
-
-            // Block world clicks under the button.
             if (isHovering)
+            {
+                // Block world clicks under the button.
                 Main.LocalPlayer.mouseInterface = true;
 
-            Texture2D pixel = TextureAssets.MagicPixel.Value;
-            spriteBatch.Draw(pixel, rect, fill * opacity);
-            DrawBorder(spriteBatch, rect, new Color(20, 20, 20) * opacity, 1);
+                Texture2D glow = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05", AssetRequestMode.ImmediateLoad).Value;
+                spriteBatch.Draw(glow, center, null, (GlowColor with { A = 0 }) * (GlowStrength * opacity), 0f, glow.Size() / 2f, SocketSize * GlowScale / glow.Width, SpriteEffects.None, 0f);
+            }
+
+            Texture2D icon = ModContent.Request<Texture2D>(AssetDirectory.UI + IconName, AssetRequestMode.ImmediateLoad).Value;
+            spriteBatch.Draw(icon, center, null, (enabled ? Color.White : DisabledTint) * opacity, 0f, icon.Size() / 2f, 1f, SpriteEffects.None, 0f);
 
             if (type == RewardButtonType.Reroll)
-                DrawRerollCount(spriteBatch, rect, opacity);
+                DrawRerollCount(spriteBatch, GetDimensions().ToRectangle(), opacity);
         }
 
         private void DrawRerollCount(SpriteBatch spriteBatch, Rectangle rect, float opacity)
@@ -104,15 +118,6 @@ namespace OvermorrowMod.Core.UI
 
             if (IsMouseHovering && opacity >= 1f)
                 Main.hoverItemName = Language.GetTextValue(LocalizationPath.UI + "RewardSelection.Reroll", rerolls);
-        }
-
-        private static void DrawBorder(SpriteBatch sb, Rectangle r, Color c, int t)
-        {
-            Texture2D px = TextureAssets.MagicPixel.Value;
-            sb.Draw(px, new Rectangle(r.X, r.Y, r.Width, t), c);
-            sb.Draw(px, new Rectangle(r.X, r.Bottom - t, r.Width, t), c);
-            sb.Draw(px, new Rectangle(r.X, r.Y, t, r.Height), c);
-            sb.Draw(px, new Rectangle(r.Right - t, r.Y, t, r.Height), c);
         }
     }
 }
