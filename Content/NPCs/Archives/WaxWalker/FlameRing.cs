@@ -15,6 +15,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
     public class Flame : ModProjectile, IDrawAdditive
     {
         public override string Texture => AssetDirectory.Empty;
+
+        public const float Gravity = 0.15f;
+
         public override void SetDefaults()
         {
             Projectile.friendly = false;
@@ -28,9 +31,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         {
             Lighting.AddLight(Projectile.Center, 1f, 0.4f, 0.1f);
 
-            // Apply gravity
-            float gravity = 0.15f;
-            Projectile.velocity.Y += gravity;
+            Projectile.velocity.Y += Gravity;
             Projectile.velocity.X *= 0.995f;
 
             int version = Main.rand.Next(1, 4);

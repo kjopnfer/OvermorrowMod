@@ -12,7 +12,7 @@ namespace OvermorrowMod.Content.NPCs
         public override int Weight => 1;
         public override bool CanExit => true;
 
-        private const float WalkSpeed = 1.6f;
+        private const float DefaultWalkSpeed = 1.6f;
         private const float DriftSpeed = 0.8f;
         private const float HopSpeed = 3.5f;
         private const int MinDriftTicks = 40;
@@ -21,16 +21,18 @@ namespace OvermorrowMod.Content.NPCs
 
         private readonly float minRange;
         private readonly float maxRange;
+        private readonly float walkSpeed;
 
         private int driftDirection;
         private int driftTicks;
         private bool retreating;
         private bool closing;
 
-        public KeepDistance(OvermorrowNPC npc, float minRange, float maxRange) : base(npc)
+        public KeepDistance(OvermorrowNPC npc, float minRange, float maxRange, float walkSpeed = DefaultWalkSpeed) : base(npc)
         {
             this.minRange = minRange;
             this.maxRange = maxRange;
+            this.walkSpeed = walkSpeed;
         }
 
         public override bool CanExecute() => OvermorrowNPC.TargetingModule.HasTarget();
@@ -62,7 +64,7 @@ namespace OvermorrowMod.Content.NPCs
             closing = distance > maxRange - (closing ? Margin : 0f);
 
             int move;
-            float speed = WalkSpeed;
+            float speed = walkSpeed;
             if (retreating) move = -toward;
             else if (closing) move = toward;
             else

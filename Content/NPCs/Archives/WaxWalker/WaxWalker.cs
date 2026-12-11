@@ -12,7 +12,6 @@ using System;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.Audio;
-using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
@@ -21,7 +20,7 @@ using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.NPCs.Archives
 {
-    public class WaxWalker : OvermorrowNPC
+    public class WaxWalker : OvermorrowNPC, ITieredEnemy, IDebuffResistant
     {
         public override string Texture => AssetDirectory.ArchiveNPCs + Name;
         public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;
@@ -50,11 +49,10 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             NPC.width = 30;
             NPC.height = 100;
-            NPC.lifeMax = 450;
-            NPC.defense = 24;
-            NPC.damage = 23;
+            NPC.lifeMax = 75;
+            NPC.defense = 6;
+            NPC.damage = 15;
             NPC.knockBackResist = 0.2f;
-            NPCID.Sets.ImmuneToAllBuffs[Type] = true;
             NPC.HitSound = SoundID.NPCHit4;
             NPC.DeathSound = SoundID.NPCDeath43 with
             {
@@ -64,11 +62,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
             NPC.value = Item.buyPrice(0, 0, silver: 2, copper: 20);
 
             SpawnModBiomes = [ModContent.GetInstance<GrandArchives>().Type];
-        }
-
-        public override void OnSpawn(IEntitySource source)
-        {
-            CurrentAttack = Main.rand.NextBool() ? AttackType.FlameLob : AttackType.FlameRing;
         }
 
         public override bool CheckActive() => false;
@@ -109,11 +102,14 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override List<BaseAttackState> InitializeAttackStates() => new List<BaseAttackState>
         {
-            //new GroundDashAttack(this),
+            new WaxFlameLob(this),
+            new WaxFlameRing(this),
+            new WaxHomingFlame(this),
+            new WaxPushBack(this),
         };
 
         public override List<BaseMovementState> InitializeMovementStates() => new List<BaseMovementState> {
-            new MeleeWalk(this, 0.2f, 1.4f),
+            new KeepDistance(this, ModUtils.TilesToPixels(12), ModUtils.TilesToPixels(22), RetreatSpeed),
         };
 
 
@@ -122,185 +118,46 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Red,
             Blue
         }
+
         public WalkerMode Mode { get; private set; } = WalkerMode.Red;
 
-        public enum AttackType
-        {
-            FlameLob,
-            FlameRing,
-            HomingFlame
-        }
-        public AttackType CurrentAttack { get; private set; } = AttackType.FlameLob;
+        public EnemyTier Tier => EnemyTier.Elite;
 
-        public ref float FlameCounter => ref NPC.ai[1];
-        public float AttackDelay = ModUtils.SecondsToTicks(10); // default delay in ticks (1 second)
+        public float DebuffResistance => 2f;
+
+        private const float RetreatSpeed = 1.2f;
+        private const float ModeSwitchChance = 0.7f;
+        private const int AttackCooldownTicks = 120;
+
+        public static readonly float PushBackRange = ModUtils.TilesToPixels(5);
+        private static readonly float MaxFiringRange = ModUtils.TilesToPixels(30);
+
+        private uint nextAttackTick;
+
+        public float WindupProgress { get; set; }
+
+        public Vector2 FlamePosition => NPC.Center + new Vector2(-4 * NPC.direction, -64);
+
+        public bool AttackReady => Main.GameUpdateCount >= nextAttackTick;
+
+        public static bool InFiringRange(float distance) => distance > PushBackRange && distance <= MaxFiringRange;
+
+        public void FinishAttack()
+        {
+            WindupProgress = 0f;
+            nextAttackTick = Main.GameUpdateCount + AttackCooldownTicks;
+            if (Main.rand.NextFloat() < ModeSwitchChance)
+                Mode = Mode == WalkerMode.Red ? WalkerMode.Blue : WalkerMode.Red;
+        }
+
         public override void AI()
         {
-            State currentState = AIStateMachine.GetCurrentSubstate();
-            AIStateMachine.Update(NPC.ModNPC as OvermorrowNPC);
+            AIStateMachine.Update(this);
 
             if ((yFrame == 4 || yFrame == 12) && NPC.frameCounter % 6 == 0)
-            {
-                Player player = Main.LocalPlayer;
-                // Get distance between NPC and player
-                float distance = Vector2.Distance(NPC.Center, player.Center);
+                SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/MetalSlam") { MaxInstances = 2, PitchVariance = 0.1f, Volume = 0.4f, Pitch = 0.7f }, NPC.Center);
 
-                // Define the inner radius where volume is maximum
-                float innerRadius = ModUtils.TilesToPixels(60); // pixels
-                                                                // Define a maximum distance where sound should be quietest
-                float maxDistance = ModUtils.TilesToPixels(110); // tweak as needed
-                float minVolume = 0f;
-                float maxVolume = 0.4f;
-
-                // Calculate volume based on distance zones
-                float volumeScale;
-                if (distance <= innerRadius)
-                {
-                    // Within inner radius, use maximum volume
-                    volumeScale = 1f;
-                }
-                else
-                {
-                    // Beyond inner radius, scale from max to min
-                    float adjustedDistance = distance - innerRadius;
-                    float adjustedMaxDistance = maxDistance - innerRadius;
-                    volumeScale = EasingUtils.EaseInOutCirc(MathHelper.Clamp(1f - (adjustedDistance / adjustedMaxDistance), 0f, 1f));
-                }
-
-                float finalVolume = MathHelper.Lerp(minVolume, maxVolume, volumeScale);
-                SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/MetalSlam")
-                {
-                    MaxInstances = 2,
-                    PitchVariance = 0.1f,
-                    Volume = finalVolume,
-                    Pitch = 0.7f,
-                }, NPC.Center);
-            }
-
-            Vector2 flamePosition = NPC.Center + new Vector2(-4 * NPC.direction, -64);
-
-            if (TargetingModule.HasTarget())
-            {
-                FlameCounter++;
-
-                // Choose new attack based on a set delay
-                if (FlameCounter % AttackDelay == 0)
-                {
-                    ChooseNewAttack();
-                }
-
-                // Execute current attack
-                ExecuteAttack(flamePosition);
-            }
-
-            SpawnFlameParticles(flamePosition);
-        }
-
-        private void ChooseNewAttack()
-        {
-            // Switch mode 70% of the time
-            if (Main.rand.NextFloat() < 0.7f)
-            {
-                Mode = Mode == WalkerMode.Red ? WalkerMode.Blue : WalkerMode.Red;
-            }
-
-            // Choose attack based on mode
-            if (Mode == WalkerMode.Red)
-            {
-                CurrentAttack = Main.rand.NextBool() ? AttackType.FlameLob : AttackType.FlameRing;
-            }
-            else
-            {
-                CurrentAttack = AttackType.HomingFlame;
-            }
-
-            FlameCounter = 0;
-        }
-
-        private void ExecuteAttack(Vector2 flamePosition)
-        {
-            switch (CurrentAttack)
-            {
-                case AttackType.FlameLob:
-                    if (FlameCounter % 100 == 0 && FlameCounter < AttackDelay + ModUtils.SecondsToTicks(3))
-                    {
-                        SoundEngine.PlaySound(SoundID.DD2_FlameburstTowerShot with
-                        {
-                            Pitch = -0.25f,
-                            PitchVariance = 0.2f
-                        });
-
-                        int randomSpeed = Main.rand.Next(6, 13);
-                        Projectile.NewProjectile(
-                            NPC.GetSource_FromThis(),
-                            flamePosition,
-                            new Vector2(randomSpeed * NPC.direction, -randomSpeed),
-                            ModContent.ProjectileType<Flame>(),
-                            NPC.damage,
-                            1f,
-                            Main.myPlayer
-                        );
-                    }
-                    break;
-
-                case AttackType.FlameRing:
-                    // Fire once per attack cycle (every 3 seconds)
-                    if (FlameCounter % 200 == 0 && FlameCounter < AttackDelay + ModUtils.SecondsToTicks(3))
-                    {
-                        SoundEngine.PlaySound(SoundID.DD2_FlameburstTowerShot with
-                        {
-                            Pitch = -0.25f,
-                            PitchVariance = 0.2f
-                        });
-
-                        Vector2 directionToTarget = (TargetingModule.Target.Center - flamePosition).SafeNormalize(Vector2.UnitY);
-                        int randomSpeed = Main.rand.Next(3, 5);
-                        Vector2 shootVelocity = directionToTarget * randomSpeed;
-
-                        Projectile.NewProjectile(
-                            NPC.GetSource_FromThis(),
-                            flamePosition,
-                            shootVelocity,
-                            ModContent.ProjectileType<FlameRing>(),
-                            NPC.damage,
-                            1f,
-                            Main.myPlayer
-                        );
-                    }
-                    break;
-
-                case AttackType.HomingFlame:
-                    // Fire once per attack cycle (every 3 seconds)
-                    if (FlameCounter % AttackDelay == 60)
-                    {
-                        SoundEngine.PlaySound(SoundID.NPCDeath6 with
-                        {
-                            Pitch = -0.2f,
-                            Volume = 0.5f
-                        });
-
-                        SoundEngine.PlaySound(SoundID.DD2_FlameburstTowerShot with
-                        {
-                            Pitch = -0.75f,
-                            PitchVariance = 0.2f
-                        });
-
-                        Vector2 directionToTarget = (TargetingModule.Target.Center - flamePosition).SafeNormalize(Vector2.UnitY);
-                        int randomSpeed = Main.rand.Next(6, 13);
-                        Vector2 shootVelocity = directionToTarget * randomSpeed;
-
-                        Projectile.NewProjectile(
-                            NPC.GetSource_FromThis(),
-                            flamePosition,
-                            shootVelocity,
-                            ModContent.ProjectileType<HomingFlame>(),
-                            NPC.damage,
-                            1f,
-                            Main.myPlayer
-                        );
-                    }
-                    break;
-            }
+            SpawnFlameParticles(FlamePosition);
         }
 
         private void SpawnFlameParticles(Vector2 flamePosition)
@@ -312,7 +169,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             // Particle spawning
             int version = Main.rand.Next(1, 4);
             Texture2D texture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "flame_0" + version, AssetRequestMode.ImmediateLoad).Value;
-            float scale = MathHelper.Lerp(0.035f, 0.075f, MathHelper.Clamp(FlameCounter / AttackDelay, 0, 1f));
+            float scale = MathHelper.Lerp(0.035f, 0.09f, WindupProgress);
 
             var flameParticle = new Circle(texture, 0f, useSineFade: false);
             flameParticle.endColor = endColor;
@@ -376,6 +233,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             switch (currentState)
             {
                 case IdleState:
+                case MovementState:
                     xFrame = 1;
                     if (Math.Abs(NPC.velocity.X) > 0)
                     {
@@ -391,13 +249,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
                         xFrame = 0;
                         yFrame = 0;
-                    }
-                    break;
-                case MovementState:
-                    xFrame = 1;
-                    if (NPC.frameCounter++ % 6 == 0)
-                    {
-                        yFrame = (yFrame + 1) % 18;
                     }
                     break;
                 default:
