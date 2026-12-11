@@ -16,6 +16,10 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         int swapCooldown = 0;
 
+        private const int LandingPauseTicks = 20;
+
+        private ClockworkSpider Spider => (ClockworkSpider)OvermorrowNPC;
+
         public ClockworkSpiderSwap(OvermorrowNPC npc) : base(npc) { }
 
         public override bool CanExecute()
@@ -23,7 +27,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             if (OvermorrowNPC is not ClockworkSpider)
                 return false;
 
-            if (swapCooldown-- > 0)
+            if (swapCooldown-- > 0 || !Spider.AttackReady)
                 return false;
 
             var target = OvermorrowNPC.TargetingModule.Target;
@@ -44,8 +48,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override void Enter()
         {
-            //NPC.velocity.X = 0;
-
             OvermorrowNPC.AICounter = 0;
             IsFinished = false;
         }
@@ -73,7 +75,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
             var waitTime = 16;
             if (OvermorrowNPC.AICounter == waitTime)
             {
-                //Main.NewText("do first bounce");
                 if (NPC.velocity.X == 0) NPC.velocity.X = 1.5f * NPC.direction;
                 if (NPC.noGravity)
                 {
@@ -92,24 +93,20 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     Pitch = 0.6f,
                     PitchVariance = 0.4f
                 });
-                //Main.NewText("I DID THE FIRS BOUNCEdo second bounce");
                 numBounces++;
 
                 if (NPC.noGravity)
                 {
                     NPC.velocity.Y = 8;
-                    //Main.NewText("HOLY SHIT FREDDIE MERCURY MAMA OOOOOOO", Color.Red);
                     NPC.noGravity = false;
                 }
                 else
                 {
-                    //Main.NewText("actiave tno at " + numBounces);
                     NPC.velocity.Y = -20;
                     NPC.noGravity = true;
                 }
             }
 
-            //var secondBounceDelay = !NPC.noGravity ? 110 : 40;
             var secondBounceDelay = !NPC.noGravity ? waitTime + 80 : waitTime + 10;
             if (OvermorrowNPC.AICounter > secondBounceDelay && NPC.collideY && numBounces == 1)
             {
@@ -121,22 +118,16 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
                 if (NPC.noGravity)
                 {
-                    //Main.NewText("???");
                     NPC.velocity.Y = -8;
                     numBounces++;
-
-                    Main.NewText(numBounces);
                 }
                 else
                 {
-                    //Main.NewText("should bounce " + OvermorrowNPC.AICounter);
                     NPC.velocity.Y = -8;
-                    //NPC.velocity.Y *= -1;
                     numBounces++;
                 }
             }
 
-            //if (numBounces == 2 && NPC.collideY && OvermorrowNPC.AICounter > 70)
             if (numBounces == 2 && NPC.collideY && OvermorrowNPC.AICounter > waitTime + 40)
             {
                 SoundEngine.PlaySound(SoundID.NPCHit42 with
@@ -145,7 +136,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     PitchVariance = 0.4f
                 });
 
-                //Main.NewText("do third again " + OvermorrowNPC.AICounter + " no gravity is: " + NPC.noGravity);
                 if (NPC.noGravity)
                 {
                     NPC.velocity.Y = 2;
@@ -166,9 +156,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     PitchVariance = 0.4f
                 });
 
-                //Main.NewText("end bounces at " + numBounces);
                 numBounces = 0;
                 IsFinished = true;
+                Spider.EndAttack(NPC.noGravity ? 0 : LandingPauseTicks);
                 NPC.frameCounter = 0;
             }
         }

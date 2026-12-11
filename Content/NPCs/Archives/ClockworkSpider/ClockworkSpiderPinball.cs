@@ -17,6 +17,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private int numBounces = 0;
         private Vector2 currentDirection;
         private int maxBounces = 6;
+        private const int DizzyTicks = 60;
         private float pinballSpeed = 8f;
         private bool startedPinball = false;
         private int pinballCooldown = ModUtils.SecondsToTicks(Main.rand.Next(5, 7));
@@ -30,7 +31,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             if (pinballCooldown-- > 0)
                 return false;
 
-            return OvermorrowNPC is ClockworkSpider && NPC.collideY;
+            return OvermorrowNPC is ClockworkSpider spider && spider.AttackReady && NPC.collideY;
         }
 
         private int verticalDirection = -1; // -1 = up, 1 = down
@@ -122,6 +123,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
                         NPC.noGravity = false;
                         IsFinished = true;
+                        ((ClockworkSpider)OvermorrowNPC).EndAttack(DizzyTicks);
                     }
                     return;
                 }

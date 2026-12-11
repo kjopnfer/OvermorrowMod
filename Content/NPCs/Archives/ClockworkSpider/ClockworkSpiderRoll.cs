@@ -14,6 +14,10 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public override int Weight => 1;
         public override bool CanExit => IsFinished;
 
+        private const int WallStunTicks = 45;
+
+        private ClockworkSpider Spider => (ClockworkSpider)OvermorrowNPC;
+
         public ClockworkSpiderRoll(OvermorrowNPC npc) : base(npc) { }
 
         int rollCooldown = 0;
@@ -23,7 +27,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 return false;
 
 
-            if (rollCooldown-- > 0)
+            if (rollCooldown-- > 0 || !Spider.AttackReady)
                 return false;
 
             return NPC.collideY && !NPC.noGravity;
@@ -59,6 +63,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             if (OvermorrowNPC.AICounter >= ModUtils.SecondsToTicks(2.5f) || NPC.velocity.X == 0)
             {
                 IsFinished = true;
+                Spider.EndAttack(NPC.collideX ? WallStunTicks : 0);
                 NPC.velocity.X = 0;
                 NPC.noGravity = false;
             }
