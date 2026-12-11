@@ -226,6 +226,7 @@ namespace OvermorrowMod.Content.Tiles.Archives
         /// </summary>
         public int OfferCount = 1;
         public int[] Offers;
+        public Rarity[] OfferFloors;
 
         private bool OffersPick => OfferCount > 1;
         private bool awaitingPick;
@@ -242,6 +243,7 @@ namespace OvermorrowMod.Content.Tiles.Archives
             tag["Favored"] = (int)ContentsFavored;
             tag["OfferCount"] = OfferCount;
             if (Offers != null) tag["Offers"] = Offers;
+            if (OfferFloors != null) tag["OfferFloors"] = Array.ConvertAll(OfferFloors, floor => (int)floor);
         }
 
         public override void LoadData(TagCompound tag)
@@ -258,6 +260,7 @@ namespace OvermorrowMod.Content.Tiles.Archives
             }
             if (tag.ContainsKey("OfferCount")) OfferCount = tag.GetInt("OfferCount");
             if (tag.ContainsKey("Offers")) Offers = tag.GetIntArray("Offers");
+            if (tag.ContainsKey("OfferFloors")) OfferFloors = Array.ConvertAll(tag.GetIntArray("OfferFloors"), floor => (Rarity)floor);
         }
 
         private void RollLoot()
@@ -269,7 +272,10 @@ namespace OvermorrowMod.Content.Tiles.Archives
 
             int[] rolled = LootRoller.RollOffers(pool, ContentsModifier, ContentsKinds, OfferCount, Main.LocalPlayer, ContentsFavored);
             if (OffersPick)
+            {
                 Offers = rolled;
+                OfferFloors = LootRoller.RaritiesOf(rolled);
+            }
             else if (rolled.Length > 0)
                 ChestItem = rolled[0];
         }
@@ -294,7 +300,7 @@ namespace OvermorrowMod.Content.Tiles.Archives
             var pool = LootPoolRegistry.GetActive();
             if (pool == null) return null;
 
-            int[] rerolled = LootRoller.RollOffers(pool, ContentsModifier, ContentsKinds, OfferCount, Main.LocalPlayer, ContentsFavored, Offers, LootRoller.LowestRarity(Offers));
+            int[] rerolled = LootRoller.RollOffers(pool, ContentsModifier, ContentsKinds, OfferCount, Main.LocalPlayer, ContentsFavored, Offers, OfferFloors);
             if (rerolled.Length == 0) return null;
 
             Offers = rerolled;

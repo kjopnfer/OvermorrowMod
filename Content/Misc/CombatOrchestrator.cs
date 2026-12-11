@@ -79,6 +79,7 @@ namespace OvermorrowMod.Content.Misc
         private bool wasOpen = false;
 
         private int[] offeredRewards;
+        private Rarity[] rewardFloors;
 
         public bool isCleaningUp = false;
         public int cleanupTimer = 0;
@@ -143,7 +144,7 @@ namespace OvermorrowMod.Content.Misc
 
         public override bool CheckActive() => false;
 
-        public void RestoreEnded(int[] offers)
+        public void RestoreEnded(int[] offers, Rarity[] floors)
         {
             phase = Phase.End;
             endTriggered = true;
@@ -152,7 +153,11 @@ namespace OvermorrowMod.Content.Misc
             hasImpacted = true;
             NPC.noGravity = false;
             NPC.noTileCollide = false;
-            if (offers.Length > 0) offeredRewards = offers;
+            if (offers.Length > 0)
+            {
+                offeredRewards = offers;
+                rewardFloors = floors.Length > 0 ? floors : LootRoller.RaritiesOf(offers);
+            }
         }
 
         public static bool AnyFightRunning()
@@ -183,7 +188,7 @@ namespace OvermorrowMod.Content.Misc
         {
             if (offeredRewards == null) return null;
 
-            int[] rerolled = RollCombatReward(offeredRewards, LootRoller.LowestRarity(offeredRewards));
+            int[] rerolled = RollCombatReward(offeredRewards, rewardFloors);
             if (rerolled.Length == 0) return null;
 
             offeredRewards = rerolled;
@@ -268,10 +273,7 @@ namespace OvermorrowMod.Content.Misc
             if (isOpen && !wasOpen)
             {
                 if (offeredRewards == null)
-                {
-                    offeredRewards = RollCombatReward();
-                    LeftDoor.RewardOffers = offeredRewards;
-                }
+                    RollInitialReward();
                 if (offeredRewards.Length > 0)
                     RewardSelectionManager.ShowFor(this, offeredRewards);
             }
@@ -294,7 +296,18 @@ namespace OvermorrowMod.Content.Misc
             }
         }
 
-        private int[] RollCombatReward(IEnumerable<int> exclude = null, Rarity minRarity = Rarity.Common)
+        private void RollInitialReward()
+        {
+            offeredRewards = RollCombatReward();
+            rewardFloors = LootRoller.RaritiesOf(offeredRewards);
+            if (LeftDoor is CombatDoor_TE door)
+            {
+                door.RewardOffers = offeredRewards;
+                door.RewardFloors = rewardFloors;
+            }
+        }
+
+        private int[] RollCombatReward(IEnumerable<int> exclude = null, IReadOnlyList<Rarity> floors = null)
         {
             var gear = LootPoolRegistry.GetActive();
             if (gear == null) return System.Array.Empty<int>();
@@ -302,11 +315,13 @@ namespace OvermorrowMod.Content.Misc
 
             var offers = new List<int>(RewardOfferCount);
             var used = exclude == null ? new HashSet<int>() : new HashSet<int>(exclude);
-            if (eliteFought && minRarity < Rarity.Rare) minRarity = Rarity.Rare;
+            Rarity eliteFloor = eliteFought ? Rarity.Rare : Rarity.Common;
 
             for (int slot = 0; slot < RewardOfferCount; slot++)
             {
-                int id = RollRewardSlot(gear, collectibles, used, minRarity);
+                Rarity floor = LootRoller.FloorAt(floors, slot);
+                if (floor < eliteFloor) floor = eliteFloor;
+                int id = RollRewardSlot(gear, collectibles, used, floor);
                 if (id == 0) continue;
                 offers.Add(id);
                 used.Add(id);
@@ -750,8 +765,7 @@ namespace OvermorrowMod.Content.Misc
                 ParticleManager.CreateParticleDirect(spark, NPC.Center, vel, Color.Gold, 1f, scale, 0f, useAdditiveBlending: true);
             }
 
-            offeredRewards = RollCombatReward();
-            if (LeftDoor is CombatDoor_TE door) door.RewardOffers = offeredRewards;
+            RollInitialReward();
 
             LeftDoor?.BeginVanish();
             LeftDoor?.MarkRewardPending();
