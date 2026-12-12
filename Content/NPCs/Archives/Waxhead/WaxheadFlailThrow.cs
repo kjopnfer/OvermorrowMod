@@ -16,7 +16,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 {
     public class WaxheadFlailThrow : BaseAttackState
     {
-        public override int Weight => 1;
+        public override int Weight => Waxhead.Weigh(this, Waxhead.TargetDistance <= 380 ? 20 : 40);
 
         private Waxhead Waxhead => (Waxhead)OvermorrowNPC;
         private WaxheadRig Rig => Waxhead.Rig;
@@ -45,6 +45,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             phase = Phase.Aim;
             jetTicksLeft = 0;
             Waxhead.AttackCooldown = 150 + Main.rand.Next(40, 121);
+            Waxhead.LastAttack = this;
         }
 
         public override void Exit()

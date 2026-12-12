@@ -4,6 +4,7 @@ using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Misc;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Terraria;
 using Terraria.Audio;
@@ -55,6 +56,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             public float Lift;
             public int Tick;
+            public int Ticks;
         }
 
         private static readonly Vector2 HipSocket = new(30, 173);
@@ -93,7 +95,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private static readonly float KneelFootBehind = KneeBehindHip + MathF.Sqrt(ShinLength * ShinLength - (AnkleHeight - KneeRadius) * (AnkleHeight - KneeRadius));
 
         private const int StanceWidth = 56;
-        private const int BallHoldOffset = 8;
+        public const int BallHoldOffset = 8;
 
         public Vector2 Hip;
         public float Rotation;
@@ -105,6 +107,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public float PoseLeanDegrees;
         public float PoseRise;
+        public float PoseCrouch;
         public float FlameLean;
 
         public WaxheadGait Gait = WaxheadGait.Stalking;
@@ -118,6 +121,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private readonly Foot[] feet;
 
         private FootSwing swing;
+        private readonly List<(float X, int Age)> shockwaves = [];
 
         private float hipVelocity;
         private float rotationVelocity;
@@ -153,7 +157,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public float GroundAt(float x)
         {
-            int column = (int)(x / 16);
+            int column = (int)(ClampToArena(x, 8) / 16);
             int top = (int)((Hip.Y - 32) / 16);
             for (int row = top; row < top + 40; row++)
             {
@@ -266,7 +270,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
             landX = bounded;
         }
 
-        public void BeginSwing(Foot foot, float landX, float hipEnd)
+        public void BeginSwing(Foot foot, float landX, float hipEnd) => BeginSwing(foot, landX, hipEnd, Gait.StepTicks);
+
+        public void BeginSwing(Foot foot, float landX, float hipEnd, int ticks)
         {
             KeepInsideArena(ref landX, ref hipEnd);
 
@@ -286,7 +292,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 GroundTo = landY + AnkleHeight,
                 HipFrom = Hip.X,
                 HipTo = hipEnd,
-                Lift = Math.Max(Gait.StepLift, (foot.Position.Y + landY) / 2 - highest + 8)
+                Lift = Math.Max(Gait.StepLift, (foot.Position.Y + landY) / 2 - highest + 8),
+                Ticks = ticks
             };
         }
 
@@ -295,7 +302,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             const float SupportShift = 0.7f;
 
             Foot foot = swing.Foot;
-            float progress = Math.Min(1f, ++swing.Tick / (float)Gait.StepTicks);
+            float progress = Math.Min(1f, ++swing.Tick / (float)swing.Ticks);
             float eased = MathHelper.SmoothStep(0, 1, progress);
             float arc = MathF.Sin(MathHelper.Pi * progress);
 
@@ -331,6 +338,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             {
                 Collision.HitTiles(new Vector2(foot.Position.X - 32, foot.Ground - 4), Vector2.UnitY * 8, 64, 8);
                 waxhead.RollScreen(foot.Position, 8);
+                Shockwave(foot.Position.X);
                 SoundEngine.PlaySound(SoundID.DD2_OgreGroundPound, foot.Position);
             }
             else
@@ -342,11 +350,35 @@ namespace OvermorrowMod.Content.NPCs.Archives
             hipVelocity += Gait.PlantDip * (heavy ? 0.9f : 0.45f);
         }
 
+        public void Shockwave(float x) => shockwaves.Add((x, 0));
+
+        private void SpreadShockwaves()
+        {
+            for (int i = shockwaves.Count - 1; i >= 0; i--)
+            {
+                (float x, int age) = shockwaves[i];
+                shockwaves[i] = (x, ++age);
+                if (age >= 36)
+                    shockwaves.RemoveAt(i);
+
+                if (age % 3 != 0) continue;
+
+                foreach (int side in new[] { -1, 1 })
+                {
+                    float at = x + side * age * 7;
+                    if (ClampToArena(at, 8) == at)
+                        Collision.HitTiles(new Vector2(at - 4, GroundAt(at) - 4), Vector2.UnitY * 2, 8, 8);
+                }
+            }
+        }
+
         public void Update()
         {
+            const int CrouchDepth = 52;
+
             float support = (feet[0].Ground + feet[1].Ground) / 2;
             float breathe = !Stepping && TurnCrouch == 0 && Kneel == 0 ? MathF.Sin(Main.GameUpdateCount * 0.05f) * 1.2f : 0;
-            float standingGoal = support - Gait.HipHeight - stepRise - PoseRise + TurnCrouch + breathe;
+            float standingGoal = support - Gait.HipHeight - stepRise - PoseRise + PoseCrouch * CrouchDepth + TurnCrouch + breathe;
             float hipGoal = MathHelper.Lerp(standingGoal, GroundAt(Hip.X) - KneelHeight, Kneel);
             hipVelocity = (hipVelocity + (hipGoal - Hip.Y) * 0.16f) * 0.72f;
             Hip.Y = Math.Min(Hip.Y + hipVelocity, support - 40);
@@ -384,6 +416,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
 
             UpdateArms();
+            SpreadShockwaves();
 
             if (Flail.Held)
             {
@@ -408,7 +441,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 float reach = UpperArmLength + forearmLength;
                 Foot sameSideFoot = feet.First(foot => foot.Near == arm.Near);
                 float footOffset = MathHelper.Clamp((sameSideFoot.Position.X - Hip.X) * Facing / (Gait.StrideLength / 2f), -1, 1);
-                float swingAngle = MathF.Atan2(Gait.HandForward, reach) + Kneel * 0.25f - swingAmplitude * footOffset;
+                float swingAngle = MathF.Atan2(Gait.HandForward, reach) + Math.Max(PoseCrouch, Kneel) * 0.25f - swingAmplitude * footOffset;
 
                 Vector2 goal = new(Facing * MathF.Sin(swingAngle), MathF.Cos(swingAngle));
                 if (arm == FlailArm && Flail.ArmAim is Vector2 aim)
@@ -417,7 +450,11 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 if (float.IsNaN(arm.Angle))
                     arm.Angle = goal.ToRotation();
 
-                arm.Angle += MathHelper.WrapAngle(goal.ToRotation() - arm.Angle) * ArmStiffness;
+                if (arm == FlailArm && Flail.ArmAngle is float heldAngle)
+                    arm.Angle = heldAngle;
+                else
+                    arm.Angle += MathHelper.WrapAngle(goal.ToRotation() - arm.Angle) * ArmStiffness;
+
                 arm.Length += (reach - arm.Length) * ArmStiffness;
                 arm.Shoulder = BodyPoint(ShoulderSocket, !arm.Near);
                 (arm.Elbow, arm.Hand) = SolveTwoBone(arm.Shoulder, arm.Shoulder + arm.Angle.ToRotationVector2() * arm.Length, UpperArmLength, forearmLength, -TurnScale);
@@ -487,7 +524,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             {
                 Texture2D forearm = Sprite("BrassArm2");
                 DrawBone(spriteBatch, forearm, forearm.Height, ForearmTop, ForearmSocket, arm.Elbow, arm.Hand, color);
-                Flail.Draw(spriteBatch, arm.Hand);
+                Flail.Draw(spriteBatch, arm.Hand, GroundAt);
             }
             else
             {

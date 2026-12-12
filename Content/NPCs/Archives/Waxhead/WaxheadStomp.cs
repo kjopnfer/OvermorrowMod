@@ -42,6 +42,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             IsFinished = false;
             Waxhead.AttackCooldown = 100;
             Waxhead.Stomps++;
+            Waxhead.LastAttack = this;
 
             phase = Phase.Approach;
             Prepare();
@@ -106,15 +107,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
             {
                 int sinceSlam = tick - 49;
                 Rig.PoseLeanDegrees = MathHelper.Lerp(10, 0, MathHelper.SmoothStep(0, 1, sinceSlam / 30f));
-
-                if (sinceSlam % 3 == 0)
-                {
-                    foreach (int side in new[] { -1, 1 })
-                    {
-                        float x = landAt.X + side * sinceSlam * 7;
-                        Collision.HitTiles(new Vector2(x - 4, Rig.GroundAt(x) - 4), Vector2.UnitY * 2, 8, 8);
-                    }
-                }
             }
             else
             {

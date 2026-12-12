@@ -28,6 +28,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public float FlameScale;
 
         public int AttackCooldown;
+        public BaseAttackState LastAttack;
         public int Stomps;
         public bool BackingOff;
         private int closeTicks;
@@ -58,7 +59,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override List<BaseMovementState> InitializeMovementStates() => [new WaxheadWalk(this), new WaxheadTurn(this)];
 
-        public override List<BaseAttackState> InitializeAttackStates() => [new WaxheadFlailThrow(this), new WaxheadStomp(this)];
+        public override List<BaseAttackState> InitializeAttackStates() => [new WaxheadFlailThrow(this), new WaxheadStomp(this), new WaxheadOverheadSlam(this)];
 
         public override void OnSpawn(IEntitySource source)
         {
@@ -104,6 +105,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
             if (TargetDistance <= CloseDistance && (closeTicks > 240 || Stomps >= 3))
                 BackingOff = true;
         }
+
+        public int Weigh(BaseAttackState attack, int weight) => attack == LastAttack ? weight / 3 : weight;
 
         public void StopBackingOff()
         {
