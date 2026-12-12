@@ -11,6 +11,11 @@ namespace OvermorrowMod.Common.Utilities
     public static class NPCUtils
     {
         /// <summary>
+        /// <see cref="NPC.damage"/> converted for a hostile projectile, which hits for twice its damage times the difficulty's enemy damage multiplier.
+        /// </summary>
+        public static int ProjectileDamage(this NPC npc) => (int)(npc.damage / (2 * Main.GameModeInfo.EnemyDamageMultiplier));
+
+        /// <summary>
         /// Moves the NPC toward a target position, applying horizontal and vertical movement, and calculates the absolute horizontal and vertical distances to the target.
         /// </summary>
         /// <param name="npc">The NPC to move.</param>

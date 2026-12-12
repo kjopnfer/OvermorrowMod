@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using OvermorrowMod.Common.Utilities;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -42,9 +43,6 @@ namespace OvermorrowMod.Common
             return false;
         }
 
-        /// <summary>
-        /// <see cref="NPC.damage"/> converted for a hostile projectile, which hits for twice its damage times the difficulty's enemy damage multiplier.
-        /// </summary>
-        public int ProjectileDamage => (int)(NPC.damage / (2 * Main.GameModeInfo.EnemyDamageMultiplier));
+        public int ProjectileDamage => NPC.ProjectileDamage();
     }
 }

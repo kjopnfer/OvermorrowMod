@@ -40,7 +40,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             NPC.lifeMax = 3000;
             NPC.aiStyle = -1;
             NPC.defense = 16;
-            NPC.damage = 48;
+            NPC.damage = 30;
             NPC.knockBackResist = 0f;
             NPC.noGravity = false;
             SpawnModBiomes = [ModContent.GetInstance<GrandArchives>().Type];
