@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Terraria;
 using Terraria.DataStructures;
 
@@ -30,6 +31,8 @@ namespace OvermorrowMod.Core.Items.Accessories
 
     public static class AccessoryKeywords
     {
+        public static readonly HashSet<int> NonStrikeProjectiles = [];
+
         public static event Action<Player, NPC, Player.HurtInfo> OnRetaliate;
         public static event Action<Player, NPC, NPC.HitInfo, int> OnStrike;
         public static event Action<Player, Projectile, NPC, NPC.HitInfo, int> OnStrikeProjectile;

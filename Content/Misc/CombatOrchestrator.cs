@@ -8,6 +8,7 @@ using OvermorrowMod.Content.Particles;
 using OvermorrowMod.Content.Tiles.Archives;
 using OvermorrowMod.Core.Loot;
 using OvermorrowMod.Core.Loot.Pools;
+using OvermorrowMod.Core.NPCs;
 using OvermorrowMod.Core.Particles;
 using OvermorrowMod.Core.Runs;
 using OvermorrowMod.Core.UI;
@@ -29,6 +30,7 @@ namespace OvermorrowMod.Content.Misc
 
         public int LeftDoorTEID = -1;
         public int RightDoorTEID = -1;
+        public int Zone;
 
         private Phase phase = Phase.Setup;
         private int entrySide;
@@ -43,6 +45,7 @@ namespace OvermorrowMod.Content.Misc
         private int waveDelayTimer = 0;
         private const int WaveDelayTicks = 90;
         private const float WaveBlasterBookChance = 0.35f;
+        private bool waveEliteSpawned;
 
         private const int TelegraphDuration = 70;
         private int telegraphTimer = 0;
@@ -75,6 +78,7 @@ namespace OvermorrowMod.Content.Misc
         private bool wasOpen = false;
 
         private int[] offeredRewards;
+        private Rarity[] rewardFloors;
 
         public bool isCleaningUp = false;
         public int cleanupTimer = 0;
@@ -83,7 +87,9 @@ namespace OvermorrowMod.Content.Misc
         private const int MinTilesFromDoor = 4;
 
         private static readonly RarityModifier RewardModifier = new(rare: 5);
+        private static readonly RarityModifier EliteRewardModifier = new(epic: 10);
         private const int RewardOfferCount = 3;
+        private bool eliteFought;
 
         private static readonly (ItemKind Kind, int Weight)[] RewardCategories =
         {
@@ -92,6 +98,16 @@ namespace OvermorrowMod.Content.Misc
             (ItemKind.Weapon, 15),
             (ItemKind.Armor, 10),
         };
+
+        private static readonly (ItemKind Kind, int Weight)[] EliteRewardCategories =
+        {
+            (ItemKind.Accessory, 40),
+            (ItemKind.Weapon, 35),
+            (ItemKind.Armor, 15),
+            (ItemKind.Consumable, 10),
+        };
+
+        private (ItemKind Kind, int Weight)[] Categories => eliteFought ? EliteRewardCategories : RewardCategories;
 
         public override string Texture => AssetDirectory.Misc + "RewardChest";
 
@@ -127,7 +143,7 @@ namespace OvermorrowMod.Content.Misc
 
         public override bool CheckActive() => false;
 
-        public void RestoreEnded(int[] offers)
+        public void RestoreEnded(int[] offers, Rarity[] floors)
         {
             phase = Phase.End;
             endTriggered = true;
@@ -136,7 +152,11 @@ namespace OvermorrowMod.Content.Misc
             hasImpacted = true;
             NPC.noGravity = false;
             NPC.noTileCollide = false;
-            if (offers.Length > 0) offeredRewards = offers;
+            if (offers.Length > 0)
+            {
+                offeredRewards = offers;
+                rewardFloors = floors.Length > 0 ? floors : LootRoller.RaritiesOf(offers);
+            }
         }
 
         public static bool AnyFightRunning()
@@ -167,7 +187,7 @@ namespace OvermorrowMod.Content.Misc
         {
             if (offeredRewards == null) return null;
 
-            int[] rerolled = RollCombatReward(offeredRewards, LootRoller.LowestRarity(offeredRewards));
+            int[] rerolled = RollCombatReward(offeredRewards, rewardFloors);
             if (rerolled.Length == 0) return null;
 
             offeredRewards = rerolled;
@@ -252,10 +272,7 @@ namespace OvermorrowMod.Content.Misc
             if (isOpen && !wasOpen)
             {
                 if (offeredRewards == null)
-                {
-                    offeredRewards = RollCombatReward();
-                    LeftDoor.RewardOffers = offeredRewards;
-                }
+                    RollInitialReward();
                 if (offeredRewards.Length > 0)
                     RewardSelectionManager.ShowFor(this, offeredRewards);
             }
@@ -278,7 +295,18 @@ namespace OvermorrowMod.Content.Misc
             }
         }
 
-        private int[] RollCombatReward(IEnumerable<int> exclude = null, Rarity minRarity = Rarity.Common)
+        private void RollInitialReward()
+        {
+            offeredRewards = RollCombatReward();
+            rewardFloors = LootRoller.RaritiesOf(offeredRewards);
+            if (LeftDoor is CombatDoor_TE door)
+            {
+                door.RewardOffers = offeredRewards;
+                door.RewardFloors = rewardFloors;
+            }
+        }
+
+        private int[] RollCombatReward(IEnumerable<int> exclude = null, IReadOnlyList<Rarity> floors = null)
         {
             var gear = LootPoolRegistry.GetActive();
             if (gear == null) return System.Array.Empty<int>();
@@ -286,10 +314,13 @@ namespace OvermorrowMod.Content.Misc
 
             var offers = new List<int>(RewardOfferCount);
             var used = exclude == null ? new HashSet<int>() : new HashSet<int>(exclude);
+            Rarity eliteFloor = eliteFought ? Rarity.Rare : Rarity.Common;
 
             for (int slot = 0; slot < RewardOfferCount; slot++)
             {
-                int id = RollRewardSlot(gear, collectibles, used, minRarity);
+                Rarity floor = LootRoller.FloorAt(floors, slot);
+                if (floor < eliteFloor) floor = eliteFloor;
+                int id = RollRewardSlot(gear, collectibles, used, floor);
                 if (id == 0) continue;
                 offers.Add(id);
                 used.Add(id);
@@ -304,7 +335,7 @@ namespace OvermorrowMod.Content.Misc
             int id = RollCategory(primary, gear, collectibles, used, minRarity);
             if (id != 0) return id;
 
-            foreach (var category in RewardCategories)
+            foreach (var category in Categories)
             {
                 if (category.Kind == primary) continue;
                 id = RollCategory(category.Kind, gear, collectibles, used, minRarity);
@@ -318,21 +349,21 @@ namespace OvermorrowMod.Content.Misc
             if (kind == ItemKind.Consumable)
                 return LootRoller.RollOne(collectibles, ItemKind.Consumable, default, Main.LocalPlayer, used, minRarity);
 
-            return LootRoller.RollOne(gear, kind, RewardModifier, Main.LocalPlayer, used, minRarity);
+            return LootRoller.RollOne(gear, kind, eliteFought ? EliteRewardModifier : RewardModifier, Main.LocalPlayer, used, minRarity);
         }
 
-        private static ItemKind PickRewardCategory()
+        private ItemKind PickRewardCategory()
         {
             int total = 0;
-            foreach (var category in RewardCategories) total += category.Weight;
+            foreach (var category in Categories) total += category.Weight;
 
             int roll = Main.rand.Next(total);
-            foreach (var category in RewardCategories)
+            foreach (var category in Categories)
             {
                 roll -= category.Weight;
                 if (roll < 0) return category.Kind;
             }
-            return RewardCategories[0].Kind;
+            return Categories[0].Kind;
         }
 
         private void UpdateSetup(CombatDoor_TE left, CombatDoor_TE right)
@@ -384,6 +415,13 @@ namespace OvermorrowMod.Content.Misc
         {
             int top = left.Position.Y - ArchiveLights.CombatRoomHeight;
             return new Rectangle((left.Position.X + 1) * 16, top * 16, (right.Position.X - left.Position.X - 1) * 16, (ArchiveLights.CombatRoomHeight + 1) * 16);
+        }
+
+        public static Rectangle? RoomOf(OvermorrowNPC enemy)
+        {
+            if (enemy.CombatOrchestratorWhoAmI is not int index || Main.npc[index] is not { active: true, ModNPC: CombatOrchestrator orchestrator }) return null;
+            if (orchestrator.LeftDoor is not CombatDoor_TE left || orchestrator.RightDoor is not CombatDoor_TE right) return null;
+            return RoomInterior(left, right);
         }
 
         private static void IgniteRoomLights(CombatDoor_TE left, CombatDoor_TE right)
@@ -571,8 +609,15 @@ namespace OvermorrowMod.Content.Misc
             telegraphTimer = TelegraphDuration;
         }
 
-        private static int PickWaveEnemy()
+        private int PickWaveEnemy()
         {
+            SpawnPool pool = ArchiveSpawnPool.GroundPoolFor(Zone);
+            if (!waveEliteSpawned && Main.rand.NextFloat() < pool.WaveEliteChance)
+            {
+                waveEliteSpawned = true;
+                return SpawnPool.PickWeighted(pool.Elites, Main.rand.NextDouble()).NpcType;
+            }
+
             if (Main.rand.NextFloat() < WaveBlasterBookChance)
                 return ModContent.NPCType<BlasterBook>();
             return ModContent.NPCType<ArchiveRat>();
@@ -614,7 +659,7 @@ namespace OvermorrowMod.Content.Misc
             int worldX = tileX * 16 + 8;
             int worldYBottom = (floorRow + 1) * 16;
 
-            int index = NPC.NewNPC(NPC.GetSource_FromAI(), worldX, worldYBottom, npcType);
+            int index = NPC.NewNPC(new ZoneSpawnSource(Zone), worldX, worldYBottom, npcType);
             if (index < 0 || index >= Main.npc.Length) return;
 
             NPC enemy = Main.npc[index];
@@ -628,6 +673,7 @@ namespace OvermorrowMod.Content.Misc
                 modNPC.AnchorPosition = anchor;
                 modNPC.CombatOrchestratorWhoAmI = NPC.whoAmI;
                 if (target != null) modNPC.TargetingModule.SetTarget(target);
+                if (modNPC is ITieredEnemy { Tier: EnemyTier.Elite }) eliteFought = true;
 
                 if (modNPC is LivingGrimoire grimoire)
                     grimoire.RevealAndFly();
@@ -718,6 +764,8 @@ namespace OvermorrowMod.Content.Misc
                 var spark = new Spark(sparkTex, 0f, true, 0f) { endColor = Color.Goldenrod };
                 ParticleManager.CreateParticleDirect(spark, NPC.Center, vel, Color.Gold, 1f, scale, 0f, useAdditiveBlending: true);
             }
+
+            RollInitialReward();
 
             LeftDoor?.BeginVanish();
             LeftDoor?.MarkRewardPending();

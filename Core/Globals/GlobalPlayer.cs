@@ -68,7 +68,6 @@ namespace OvermorrowMod.Core.Globals
 
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
-            AccessoryKeywords.TriggerStrike(Player, target, hit, damageDone);
             PreparedCounter = 0;
 
             if (target.life <= 0)
@@ -79,17 +78,13 @@ namespace OvermorrowMod.Core.Globals
 
         public override void OnHitNPCWithProj(Projectile proj, NPC target, NPC.HitInfo hit, int damageDone)
         {
-            AccessoryKeywords.TriggerStrike(Player, target, hit, damageDone);
-            PreparedCounter = 0;
-
-            
+            if (!AccessoryKeywords.NonStrikeProjectiles.Contains(proj.type))
+                AccessoryKeywords.TriggerStrike(Player, target, hit, damageDone);
         }
 
         public override void OnHitNPCWithItem(Item item, NPC target, NPC.HitInfo hit, int damageDone)
         {
             AccessoryKeywords.TriggerStrike(Player, target, hit, damageDone);
-
-            PreparedCounter = 0;
         }
 
         public override void OnHitByProjectile(Projectile proj, Player.HurtInfo hurtInfo)

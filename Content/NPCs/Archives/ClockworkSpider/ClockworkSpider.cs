@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria.GameContent;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ModLoader;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
@@ -17,14 +18,53 @@ using Terraria.GameContent.ItemDropRules;
 
 namespace OvermorrowMod.Content.NPCs.Archives
 {
-    public class ClockworkSpider : OvermorrowNPC
+    public class ClockworkSpider : OvermorrowNPC, ITieredEnemy, IDebuffResistant
     {
+        private const float KnockbackResist = 0.2f;
+        private const int AttackGapTicks = 30;
+        private const float OpeningRotationSettle = 0.15f;
+        private const int CurledFrame = 4;
+        private const int UncurlFrameTicks = 6;
+
+        public EnemyTier Tier => EnemyTier.Elite;
+        public float DebuffResistance => 2f;
+
         public override string Texture => AssetDirectory.ArchiveNPCs + Name;
         public override bool CanHitPlayer(Player target, ref int cooldownSlot)
         {
             State currentState = AIStateMachine.GetCurrentState();
 
             return currentState is AttackState;
+        }
+
+        private int pendingOpeningTicks;
+        private uint attackReadyTick;
+
+        public bool AttackReady => Main.GameUpdateCount >= attackReadyTick;
+
+        /// <summary>
+        /// Leaves the spider open for <paramref name="openingTicks"/>, then walking briefly before its next attack.
+        /// </summary>
+        public void EndAttack(int openingTicks)
+        {
+            pendingOpeningTicks = openingTicks;
+            attackReadyTick = Main.GameUpdateCount + (uint)(openingTicks + AttackGapTicks);
+        }
+
+        private void BeginOpening(int ticks)
+        {
+            Stun(ticks);
+            NPC.rotation = MathHelper.WrapAngle(NPC.rotation);
+
+            SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = -0.5f, PitchVariance = 0.15f }, NPC.Center);
+            for (int i = 0; i < 8; i++)
+                SpawnSpark();
+        }
+
+        private void SpawnSpark()
+        {
+            Dust spark = Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.Torch, Main.rand.NextFloat(-2f, 2f), Main.rand.NextFloat(-3f, -1f), Scale: 1.2f);
+            spark.noGravity = false;
         }
 
         public override void SetStaticDefaults()
@@ -50,17 +90,16 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             NPC.width = 44;
             NPC.height = 44;
-            NPC.lifeMax = 260;
-            NPC.defense = 24;
-            NPC.damage = 23;
-            NPC.knockBackResist = 0.2f;
+            NPC.lifeMax = 85;
+            NPC.defense = 8;
+            NPC.damage = 20;
+            NPC.knockBackResist = KnockbackResist;
             NPC.HitSound = SoundID.NPCHit4;
             NPC.DeathSound = SoundID.NPCDeath43 with
             {
                 Pitch = 0.4f,
                 PitchVariance = 0.2f
             };
-            NPCID.Sets.ImmuneToAllBuffs[Type] = true;
             NPC.value = Item.buyPrice(0, 0, silver: 2, copper: 20);
 
             SpawnModBiomes = [ModContent.GetInstance<GrandArchives>().Type];
@@ -128,37 +167,37 @@ namespace OvermorrowMod.Content.NPCs.Archives
             return currentState is ClockworkSpiderPinball;
         }
 
-        public bool IsOnCeiling => NPC.noGravity;
+        public bool IsOnCeiling => NPC.noGravity && AIStateMachine.GetCurrentSubstate() is not ClockworkSpiderPinball;
+
+        public override bool UsesCustomGrounding => !IsOnCeiling;
         public override void AI()
         {
+            AIStateMachine.Update(this);
+
             State currentState = AIStateMachine.GetCurrentSubstate();
-            AIStateMachine.Update(NPC.ModNPC as OvermorrowNPC);
-
-            NPC.knockBackResist = 0.2f;
-            if (currentState is not ClockworkSpiderRoll)
+            if (pendingOpeningTicks > 0 && currentState == null)
             {
-                if (currentState is ClockworkSpiderPinball || currentState is ClockworkSpiderSwap)
-                {
-                    NPC.knockBackResist = 0f;
+                BeginOpening(pendingOpeningTicks);
+                pendingOpeningTicks = 0;
+            }
 
-                    if (AICounter > 10)
-                        NPC.rotation += 0.6f * NPC.direction;
-                }
-                else
-                {
-                    NPC.rotation = 0;
-                }
-                //else if (currentState is ClockworkSpiderSwap)
-                //{
-                //    if (AICounter > 50)
-                //        NPC.rotation += 0.6f * NPC.direction;
+            bool spinning = currentState is ClockworkSpiderPinball or ClockworkSpiderSwap;
+            NPC.knockBackResist = spinning ? 0f : KnockbackResist;
 
-                //    NPC.knockBackResist = 0f;
-                //}
-                //else
-                //{
-                //    NPC.rotation = 0;
-                //}
+            if (IsStunned)
+            {
+                NPC.rotation = MathHelper.Lerp(NPC.rotation, 0f, OpeningRotationSettle);
+                if (Main.rand.NextBool(8))
+                    SpawnSpark();
+            }
+            else if (spinning)
+            {
+                if (AICounter > 10)
+                    NPC.rotation += 0.6f * NPC.direction;
+            }
+            else if (currentState is not ClockworkSpiderRoll)
+            {
+                NPC.rotation = 0;
             }
         }
 
@@ -187,7 +226,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                         NPC.frameCounter++;
                         if (NPC.frameCounter % 6 == 0)
                         {
-                            yFrame = (yFrame + 1) % 8;
+                            Step();
                         }
                     }
                     else
@@ -202,10 +241,10 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     xFrame = 0;
                     if (NPC.frameCounter++ % 6 == 0)
                     {
-                        yFrame = (yFrame + 1) % 8;
+                        Step();
                     }
 
-                    if (Math.Abs(NPC.velocity.X) > 3)
+                    if (Math.Abs(NPC.velocity.X) > RunSpeed)
                     {
                         xFrame = 1;
 
@@ -253,11 +292,27 @@ namespace OvermorrowMod.Content.NPCs.Archives
                             break;
                     }
                     break;
+                case StunnedState:
+                    xFrame = 2;
+                    yFrame = Math.Min(CurledFrame, (int)(AICounter / UncurlFrameTicks));
+                    break;
                 default:
                     xFrame = 2;
                     yFrame = 0;
                     break;
             }
+        }
+
+        private static readonly SoundStyle StepSound = new($"{nameof(OvermorrowMod)}/Sounds/MetalSlam") { MaxInstances = 2, PitchVariance = 0.15f, Volume = 0.12f, Pitch = 1f };
+
+        private const float RunSpeed = 3f;
+
+        private void Step()
+        {
+            yFrame = (yFrame + 1) % 8;
+            bool footfall = Math.Abs(NPC.velocity.X) > RunSpeed ? yFrame is 1 or 2 : yFrame is 0 or 4;
+            if (footfall && NPC.velocity.X != 0)
+                SoundEngine.PlaySound(StepSound, NPC.Center);
         }
 
         int xFrame = 0;
@@ -293,10 +348,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
             var spriteEffects = NPC.direction == 1 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
             Vector2 drawOffset = new Vector2(0, -4);
 
-            var swapCondition = currentState is ClockworkSpiderSwap && NPC.noGravity;
-            if (currentState is CeilingWalk || swapCondition)
+            if (IsOnCeiling)
             {
-                spriteEffects |= SpriteEffects.FlipVertically; // Add vertical flip
+                spriteEffects |= SpriteEffects.FlipVertically;
                 drawOffset = new Vector2(0, 4);
             }
 
@@ -343,7 +397,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public override void ModifyNPCLoot(NPCLoot npcLoot)
         {
             npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<ArchiveKey>(), chanceDenominator: 10));
-            npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<MonkeyStoneGreen>(), chanceDenominator: 1));
+            npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<MonkeyStoneBlue>(), chanceDenominator: 4));
         }
     }
 }

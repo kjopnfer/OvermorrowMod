@@ -814,7 +814,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             int liningTileType = content.LiningTile;
             float baseDensity = content.BaseDensity;
             float eliteChance = content.EliteChance;
-            IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool> bindings = content.SpawnBindings;
             DungeonPalette PaletteOf(GridSlot slot) => content.ZonePalette(plan.ZoneOf(slot));
             int marginX = DungeonPlan.StoneMarginX;
             int marginY = DungeonPlan.StoneMarginY;
@@ -861,7 +860,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     if (slot.SubCol != 0 || slot.SubRow != 0) continue;
 
                     Point cellOrigin = grid.GridToWorld(col, row);
-                    slot.Room.PlaceFurniture(new FurnitureContext(cellOrigin, grid, col, row, fillTileType, liningTileType, PaletteOf(slot)));
+                    slot.Room.PlaceFurniture(new FurnitureContext(cellOrigin, grid, col, row, fillTileType, liningTileType, PaletteOf(slot), plan.ZoneOf(slot)));
                 }
             }
 
@@ -875,7 +874,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     var slot = grid.GetSlot(col, row);
                     if (slot.IsEmpty || slot.SubCol != 0 || slot.SubRow != 0) continue;
                     Point cellOrigin = grid.GridToWorld(col, row);
-                    var ctx = new FurnitureContext(cellOrigin, grid, col, row, fillTileType, liningTileType, PaletteOf(slot));
+                    var ctx = new FurnitureContext(cellOrigin, grid, col, row, fillTileType, liningTileType, PaletteOf(slot), plan.ZoneOf(slot));
                     slot.Room.PlaceSpawns(ctx, allSlots);
                     var local = slot.Room.GetSpawnBindings();
                     if (local != null) cellLocalBindings[new Point(col, row)] = local;
@@ -887,7 +886,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 System.Math.Abs(s.GridCoord.X - spawnGrid.X) <= StartRoomSpawnBuffer &&
                 System.Math.Abs(s.GridCoord.Y - spawnGrid.Y) <= StartRoomSpawnBuffer);
 
-            EncounterSelector.Run(allSlots, bindings, cellLocalBindings, baseDensity, eliteChance, rand);
+            EncounterSelector.Run(allSlots, content.SpawnBindingsFor, cellLocalBindings, baseDensity, eliteChance, rand);
 
             Point spawnCellOrigin = grid.GridToWorld(plan.SpawnAnchor.X, plan.SpawnAnchor.Y);
             spawnTile = new Point(spawnCellOrigin.X + DungeonGrid.CellTileWidth / 2, spawnCellOrigin.Y + DungeonGrid.CellTileHeight - 4);

@@ -3,13 +3,18 @@ using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.Items.Collectibles;
+using OvermorrowMod.Core.Loot;
 using OvermorrowMod.Core.Loot.Rerolls;
 using OvermorrowMod.Core.UI.RunStats;
+using ReLogic.Content;
+using System;
+using System.Linq;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.Localization;
+using Terraria.ModLoader;
 using Terraria.UI;
 using Terraria.UI.Chat;
 
@@ -37,8 +42,8 @@ namespace OvermorrowMod.Core.UI
         private bool hasLastAnchor = false;
 
         private int popoutTimer = 0;
-        private int slotTimer = 0;
-        private int rerollFadeTimer = 0;
+        private int revealTimer = 0;
+        private int doorCloseTimer = 0;
         private int[] pendingItemIds;
 
         private readonly bool[] launchSoundPlayed = new bool[3];
@@ -49,22 +54,27 @@ namespace OvermorrowMod.Core.UI
             new SoundStyle("OvermorrowMod/Sounds/LootReward2") { PitchVariance = 0.2f, MaxInstances = 3 },
         };
 
+        private static readonly SoundStyle DoorCloseSound = SoundID.Unlock with { Pitch = -0.3f };
+
         public const int FadeTicks = 30;
-        public const int SlotSize = 52;
-        public const int SlotSpacing = 32;
+        public const int SlotWidth = 70;
+        public const int SlotHeight = 72;
+        public const int SlotSpacing = 48;
         public const int VerticalOffsetAboveChest = 120;
 
         public const int PopoutFlightTicks = 30;
         public const int PopoutStaggerTicks = 28;
-        
+
         public const float PopoutArcHeight = 100f;
 
-        public const int ButtonSize = 32;
-        public const int ButtonGap = 32;
-        public const int ButtonRowGap = 24;
+        public const int DoorFrameTicks = 4;
+        public const int DoorTicks = RewardSlot.LastDoorFrame * DoorFrameTicks;
+        public const int DoorStaggerTicks = 18;
+        public const int RevealDelayTicks = 20;
+
+        public const int ButtonRowGap = 12;
         public const int ButtonFadeInTicks = 20;
         public const int TitleGap = 18;
-        public const int RerollFadeTicks = 15;
 
         public const int FlightTicks = 20;
         public const float FlightStartSize = 32f;
@@ -72,6 +82,8 @@ namespace OvermorrowMod.Core.UI
 
         private Vector2 rowCenter;
         private float titleOpacity;
+        private Vector2 holderPosition;
+        private float holderOpacity;
 
         private int flightType;
         private int flightTimer;
@@ -81,69 +93,67 @@ namespace OvermorrowMod.Core.UI
 
         public bool Active => visible || flightType > 0;
 
-        // Order slots launch in: left first, right second, middle third.
-        private static readonly int[] PopOrder = { 0, 2, 1 };
+        private static readonly int[] RevealOrder = { 0, 2, 1 };
 
         private RewardSlot[] slots = new RewardSlot[3];
         private RewardActionButton confirmButton;
         private RewardActionButton denyButton;
         private RewardActionButton rerollButton;
 
-        // Tick by which the last slot has landed. Buttons start fading in here.
-        private const int ButtonsAppearTick = (3 - 1) * PopoutStaggerTicks + PopoutFlightTicks; // 86
+        private const int LandedTick = (3 - 1) * PopoutStaggerTicks + PopoutFlightTicks;
+        private const int RevealTicks = RevealDelayTicks + (3 - 1) * DoorStaggerTicks + DoorTicks;
+        private const int ButtonsAppearTick = LandedTick + RevealTicks;
 
-        // popoutTimer value once the slots have landed and the buttons have fully faded in.
-        public const int OpenAnimationTicks = ButtonsAppearTick + ButtonFadeInTicks; // 106
+        // popoutTimer value once every door has opened and the buttons have fully faded in.
+        public const int OpenAnimationTicks = ButtonsAppearTick + ButtonFadeInTicks;
 
-        /// <summary>
-        /// False while slots are flying out or fading for a reroll. The title and buttons stay visible through a reroll.
-        /// </summary>
-        public bool AcceptsInput => !isClosing && rerollFadeTimer == 0 && slotTimer >= ButtonsAppearTick;
+        public bool AcceptsInput => !isClosing && doorCloseTimer == 0 && revealTimer >= RevealTicks;
+
+        private static Texture2D ButtonHolder => ModContent.Request<Texture2D>(AssetDirectory.UI + "LootButtonHolder", AssetRequestMode.ImmediateLoad).Value;
 
         public override void OnInitialize()
         {
             for (int i = 0; i < slots.Length; i++)
             {
                 slots[i] = new RewardSlot { slotIndex = i };
-                slots[i].Width.Set(SlotSize, 0);
-                slots[i].Height.Set(SlotSize, 0);
+                slots[i].Width.Set(SlotWidth, 0);
+                slots[i].Height.Set(SlotHeight, 0);
                 Append(slots[i]);
             }
 
-            confirmButton = new RewardActionButton { type = RewardButtonType.Confirm };
-            confirmButton.Width.Set(ButtonSize, 0);
-            confirmButton.Height.Set(ButtonSize, 0);
-            Append(confirmButton);
+            confirmButton = CreateButton(RewardButtonType.Confirm);
+            rerollButton = CreateButton(RewardButtonType.Reroll);
+            denyButton = CreateButton(RewardButtonType.Deny);
+        }
 
-            denyButton = new RewardActionButton { type = RewardButtonType.Deny };
-            denyButton.Width.Set(ButtonSize, 0);
-            denyButton.Height.Set(ButtonSize, 0);
-            Append(denyButton);
-
-            rerollButton = new RewardActionButton { type = RewardButtonType.Reroll };
-            rerollButton.Width.Set(ButtonSize, 0);
-            rerollButton.Height.Set(ButtonSize, 0);
-            Append(rerollButton);
+        private RewardActionButton CreateButton(RewardButtonType type)
+        {
+            var button = new RewardActionButton { type = type };
+            button.Width.Set(button.SocketSize, 0);
+            button.Height.Set(button.SocketSize, 0);
+            Append(button);
+            return button;
         }
 
         public void Show(IRewardSource rewardSource, int[] items)
         {
             source = rewardSource;
-            itemIds = items;
+            itemIds = ArrangeByRarity(items);
             selectedIndex = -1;
             drawCounter = FadeTicks;
             popoutTimer = 0;
-            slotTimer = 0;
-            rerollFadeTimer = 0;
+            revealTimer = 0;
+            doorCloseTimer = 0;
             pendingItemIds = null;
             isClosing = false;
 
             for (int i = 0; i < slots.Length; i++)
             {
-                int id = (items != null && i < items.Length) ? items[i] : 0;
-                slots[i].SetItem(id);
+                slots[i].SetItem(itemIds[i]);
                 slots[i].selected = false;
                 slots[i].animOpacity = 0f;
+                slots[i].doorFrame = 0;
+                slots[i].ResetGlow();
                 launchSoundPlayed[i] = false;
             }
 
@@ -158,6 +168,18 @@ namespace OvermorrowMod.Core.UI
 
             IsInteractive = false;
             visible = true;
+        }
+
+        private int[] ArrangeByRarity(int[] items)
+        {
+            int[] arranged = new int[slots.Length];
+            if (items == null) return arranged;
+
+            int[] ascending = items.Take(slots.Length).OrderBy(LootMetadata.RarityOf).ToArray();
+            for (int i = 0; i < ascending.Length; i++)
+                arranged[RevealOrder[i]] = ascending[i];
+
+            return arranged;
         }
 
         /// <summary>Begins the fade-out. Update finalizes the hide once drawCounter hits 0.</summary>
@@ -186,7 +208,7 @@ namespace OvermorrowMod.Core.UI
             if (confirmButton != null) confirmButton.animOpacity = 0f;
             if (denyButton != null) denyButton.animOpacity = 0f;
             if (rerollButton != null) rerollButton.animOpacity = 0f;
-            rerollFadeTimer = 0;
+            doorCloseTimer = 0;
             pendingItemIds = null;
         }
 
@@ -230,21 +252,19 @@ namespace OvermorrowMod.Core.UI
                 return;
             }
 
-            pendingItemIds = rerolled;
-            rerollFadeTimer = RerollFadeTicks;
+            pendingItemIds = ArrangeByRarity(rerolled);
+            doorCloseTimer = DoorTicks;
             SelectSlot(-1);
+            SoundEngine.PlaySound(DoorCloseSound);
         }
 
         private void SwapInRerolledItems()
         {
             itemIds = pendingItemIds;
             pendingItemIds = null;
-            slotTimer = 0;
+            revealTimer = 0;
             for (int i = 0; i < slots.Length; i++)
-            {
-                slots[i].SetItem(i < itemIds.Length ? itemIds[i] : 0);
-                launchSoundPlayed[i] = false;
-            }
+                slots[i].SetItem(itemIds[i]);
         }
 
         public void SelectSlot(int idx)
@@ -271,6 +291,14 @@ namespace OvermorrowMod.Core.UI
             flightType = 0;
         }
 
+        private int DoorFrame(int doorTicks)
+        {
+            if (doorCloseTimer > 0)
+                return Math.Min((int)MathF.Ceiling(doorCloseTimer / (float)DoorFrameTicks), RewardSlot.LastDoorFrame);
+
+            return Math.Clamp(doorTicks / DoorFrameTicks, 0, RewardSlot.LastDoorFrame);
+        }
+
         public override void Update(GameTime gameTime)
         {
             UpdateFlight();
@@ -295,7 +323,7 @@ namespace OvermorrowMod.Core.UI
 
             if (isClosing)
             {
-                if (drawCounter > 0) 
+                if (drawCounter > 0)
                     drawCounter--;
 
                 if (drawCounter <= 0)
@@ -307,14 +335,14 @@ namespace OvermorrowMod.Core.UI
             else
             {
                 popoutTimer++;
-                if (rerollFadeTimer > 0)
+                if (doorCloseTimer > 0)
                 {
-                    if (--rerollFadeTimer == 0)
+                    if (--doorCloseTimer == 0)
                         SwapInRerolledItems();
                 }
-                else
+                else if (popoutTimer >= LandedTick)
                 {
-                    slotTimer++;
+                    revealTimer++;
                 }
             }
 
@@ -324,7 +352,7 @@ namespace OvermorrowMod.Core.UI
             // vertical offset for the row of landing positions.
             Vector2 chestUI = WorldToUI(lastWorldAnchor);
             Vector2 rowCenterUI = WorldToUI(lastWorldAnchor + new Vector2(0, -VerticalOffsetAboveChest));
-            int totalWidth = SlotSize * 3 + SlotSpacing * 2;
+            int totalWidth = SlotWidth * 3 + SlotSpacing * 2;
             float fadeOutMul = isClosing ? (drawCounter / (float)FadeTicks) : 1f;
 
             rowCenter = rowCenterUI;
@@ -333,12 +361,11 @@ namespace OvermorrowMod.Core.UI
             for (int i = 0; i < slots.Length; i++)
             {
                 // Landing position in UI space for this slot.
-                float finalX = rowCenterUI.X - totalWidth / 2f + SlotSize / 2f + i * (SlotSize + SlotSpacing);
+                float finalX = rowCenterUI.X - totalWidth / 2f + SlotWidth / 2f + i * (SlotWidth + SlotSpacing);
                 Vector2 finalPos = new Vector2(finalX, rowCenterUI.Y);
 
-                // Translate slot index to launch order
-                int popOrderIdx = System.Array.IndexOf(PopOrder, i);
-                int slotAnimTimer = slotTimer - popOrderIdx * PopoutStaggerTicks;
+                int revealIdx = Array.IndexOf(RevealOrder, i);
+                int slotAnimTimer = popoutTimer - revealIdx * PopoutStaggerTicks;
 
                 Vector2 slotPos;
                 float popOpacity;
@@ -365,36 +392,39 @@ namespace OvermorrowMod.Core.UI
                     popOpacity = 1f;
                 }
 
-                if (rerollFadeTimer > 0)
-                    popOpacity *= rerollFadeTimer / (float)RerollFadeTicks;
-
                 if (slotAnimTimer >= 0 && !launchSoundPlayed[i] && !isClosing && !slots[i].displayItem.IsAir)
                 {
                     SoundEngine.PlaySound(Main.rand.Next(LaunchSounds));
                     launchSoundPlayed[i] = true;
                 }
 
-                slots[i].Left.Set(slotPos.X - SlotSize / 2f, 0);
-                slots[i].Top.Set(slotPos.Y - SlotSize / 2f, 0);
+                int doorTicks = revealTimer - RevealDelayTicks - revealIdx * DoorStaggerTicks;
+                if (doorTicks == 0 && doorCloseTimer == 0 && !isClosing)
+                    slots[i].Unveil();
+
+                slots[i].doorFrame = DoorFrame(doorTicks);
+                slots[i].UpdateGlow(slotAnimTimer >= PopoutFlightTicks && doorCloseTimer == 0);
+                slots[i].Left.Set(slotPos.X - SlotWidth / 2f, 0);
+                slots[i].Top.Set(slotPos.Y - SlotHeight / 2f, 0);
                 slots[i].animOpacity = popOpacity * fadeOutMul;
             }
 
-            // Confirm, reroll, deny row, centered under the slot row.
-            float buttonOpacity = MathHelper.Clamp((popoutTimer - ButtonsAppearTick) / (float)ButtonFadeInTicks, 0f, 1f) * fadeOutMul;
-            float buttonRowY = rowCenterUI.Y + SlotSize / 2f + ButtonRowGap + ButtonSize / 2f;
-            PlaceButton(confirmButton, rowCenterUI.X - (ButtonSize + ButtonGap), buttonRowY, buttonOpacity);
-            PlaceButton(rerollButton, rowCenterUI.X, buttonRowY, buttonOpacity);
-            PlaceButton(denyButton, rowCenterUI.X + (ButtonSize + ButtonGap), buttonRowY, buttonOpacity);
+            holderOpacity = MathHelper.Clamp((popoutTimer - ButtonsAppearTick) / (float)ButtonFadeInTicks, 0f, 1f) * fadeOutMul;
+            holderPosition = new Vector2(rowCenterUI.X - ButtonHolder.Width / 2f, rowCenterUI.Y + SlotHeight / 2f + ButtonRowGap).Floor();
+            PlaceButton(confirmButton);
+            PlaceButton(rerollButton);
+            PlaceButton(denyButton);
 
             Recalculate();
             base.Update(gameTime);
         }
 
-        private static void PlaceButton(RewardActionButton button, float centerX, float centerY, float opacity)
+        private void PlaceButton(RewardActionButton button)
         {
-            button.Left.Set(centerX - ButtonSize / 2f, 0);
-            button.Top.Set(centerY - ButtonSize / 2f, 0);
-            button.animOpacity = opacity;
+            Vector2 center = holderPosition + button.HolderSocketCenter;
+            button.Left.Set(center.X - button.SocketSize / 2f, 0);
+            button.Top.Set(center.Y - button.SocketSize / 2f, 0);
+            button.animOpacity = holderOpacity;
         }
 
         /// <summary>
@@ -414,6 +444,9 @@ namespace OvermorrowMod.Core.UI
         {
             if (visible)
             {
+                if (holderOpacity > 0f)
+                    spriteBatch.Draw(ButtonHolder, holderPosition, Color.White * holderOpacity);
+
                 base.Draw(spriteBatch);
                 DrawTitle(spriteBatch);
             }
@@ -437,7 +470,7 @@ namespace OvermorrowMod.Core.UI
             string text = Language.GetTextValue(LocalizationPath.UI + "RewardSelection.Title");
             var font = FontAssets.MouseText.Value;
             Vector2 size = ChatManager.GetStringSize(font, text, Vector2.One);
-            Vector2 pos = new Vector2(rowCenter.X - size.X / 2f, rowCenter.Y - SlotSize / 2f - TitleGap - size.Y);
+            Vector2 pos = new Vector2(rowCenter.X - size.X / 2f, rowCenter.Y - SlotHeight / 2f - TitleGap - size.Y);
 
             ChatManager.DrawColorCodedStringWithShadow(spriteBatch, font, text, pos, Color.White * titleOpacity, 0f, Vector2.Zero, Vector2.One);
         }

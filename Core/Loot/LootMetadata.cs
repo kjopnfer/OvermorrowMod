@@ -74,6 +74,8 @@ namespace OvermorrowMod.Core.Loot
             return false;
         }
 
+        public static Rarity RarityOf(int itemType) => TryGetAny(itemType, out var entry) ? entry.Rarity : Rarity.Common;
+
         public static IEnumerable<KeyValuePair<int, LootMetadataEntry>> EntriesInPool(Type poolType)
         {
             if (byPool.TryGetValue(poolType, out var dict)) return dict;

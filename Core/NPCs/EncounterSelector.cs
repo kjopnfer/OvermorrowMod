@@ -35,7 +35,7 @@ namespace OvermorrowMod.Core.NPCs
         private const float PerCellThreatCap = 3.0f;
         private const float AverageCommonThreat = 1.3f;
 
-        private const float EliteIntensityThreshold = 1.2f;
+        private const float EliteIntensityThreshold = 1.0f;
         private const int EliteMinBatchDistance = 2;
 
         private class Context
@@ -48,7 +48,7 @@ namespace OvermorrowMod.Core.NPCs
             public float Progress => (float)CellsConsumed / Math.Max(1, TotalCells);
         }
 
-        public static void Run(List<SpawnSlot> allSlots, IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool> dungeonBindings, Dictionary<Point, IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool>> cellLocalBindings, float baseDensity, float eliteChance, Random rand)
+        public static void Run(List<SpawnSlot> allSlots, Func<int, IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool>> dungeonBindings, Dictionary<Point, IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool>> cellLocalBindings, float baseDensity, float eliteChance, Random rand)
         {
             if (allSlots == null || allSlots.Count == 0) return;
 
@@ -146,7 +146,7 @@ namespace OvermorrowMod.Core.NPCs
                     var commons = slot.Pool.Entries.Where(e => e.Tier == SpawnTier.Common && e.Threat <= budget && cellThreat[cell] + e.Threat <= PerCellThreatCap && e.MinAlliesInCell <= alliesInCell).ToList();
                     if (commons.Count == 0) continue;
 
-                    var pick = commons[rand.Next(commons.Count)];
+                    var pick = SpawnPool.PickWeighted(commons, rand.NextDouble());
                     slot.ResolvedNpcType = pick.NpcType;
                     cellThreat[cell] += pick.Threat;
                     budget -= pick.Threat;
@@ -168,7 +168,7 @@ namespace OvermorrowMod.Core.NPCs
                     var elites = slot.Pool.Entries.Where(e => e.Tier == SpawnTier.Elite && e.Threat <= localBudget).ToList();
                     if (elites.Count == 0) continue;
 
-                    var pick = elites[rand.Next(elites.Count)];
+                    var pick = SpawnPool.PickWeighted(elites, rand.NextDouble());
                     slot.ResolvedNpcType = pick.NpcType;
                     budget -= pick.Threat;
                     return cell;
@@ -177,14 +177,18 @@ namespace OvermorrowMod.Core.NPCs
             return null;
         }
 
-        private static void ResolvePools(List<SpawnSlot> slots, IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool> dungeonBindings, Dictionary<Point, IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool>> cellLocalBindings)
+        private static void ResolvePools(List<SpawnSlot> slots, Func<int, IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool>> dungeonBindings, Dictionary<Point, IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool>> cellLocalBindings)
         {
+            var bindingsByZone = new Dictionary<int, IReadOnlyDictionary<(byte R, byte G, byte B), SpawnPool>>();
             foreach (var slot in slots)
             {
+                if (!bindingsByZone.TryGetValue(slot.Zone, out var zoneBindings))
+                    zoneBindings = bindingsByZone[slot.Zone] = dungeonBindings(slot.Zone);
+
                 SpawnPool pool = null;
                 if (cellLocalBindings != null && cellLocalBindings.TryGetValue(slot.GridCoord, out var localMap) && localMap != null && localMap.TryGetValue(slot.Color, out var localPool))
                     pool = localPool;
-                else if (dungeonBindings != null && dungeonBindings.TryGetValue(slot.Color, out var dungeonPool))
+                else if (zoneBindings.TryGetValue(slot.Color, out var dungeonPool))
                     pool = dungeonPool;
                 slot.Pool = pool;
             }
@@ -198,7 +202,10 @@ namespace OvermorrowMod.Core.NPCs
                 int teId = ModContent.GetInstance<NPCSpawnPoint>().Place(slot.WorldPos.X, slot.WorldPos.Y);
                 if (teId == -1) continue;
                 if (TileEntity.ByID.TryGetValue(teId, out TileEntity te) && te is NPCSpawnPoint sp)
+                {
                     sp.NPCType = slot.ResolvedNpcType;
+                    sp.Zone = slot.Zone;
+                }
             }
         }
 

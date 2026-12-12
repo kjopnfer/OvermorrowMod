@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Mono.Cecil.Cil;
 using MonoMod.Cil;
 using OvermorrowMod.Common;
-using OvermorrowMod.Core.Effects;
+using OvermorrowMod.Common.Utilities;
 using ReLogic.Graphics;
 using System;
 using System.Collections.Generic;
@@ -118,7 +118,7 @@ namespace OvermorrowMod.Core.Items.RarityNames
             if (style.HasBloom)
             {
                 Vector2 bloomSize = (size + style.BloomPadding * 2f * scale) * MathHelper.Lerp(0.94f, 1.04f, pulse);
-                SoftGlow.Draw(spriteBatch, center, bloomSize, style.Base with { A = 0 } * (style.BloomOpacity * MathHelper.Lerp(0.55f, 1f, pulse)));
+                DrawUtils.DrawSoftGlow(spriteBatch, center, bloomSize, style.Base with { A = 0 } * (style.BloomOpacity * MathHelper.Lerp(0.55f, 1f, pulse)));
             }
 
             if (style.Smoke is var (left, right))
@@ -131,8 +131,8 @@ namespace OvermorrowMod.Core.Items.RarityNames
             {
                 float opacity = MathHelper.Lerp(0.45f, 1f, pulse);
                 Vector2 streakSize = new((size.X + StreakOverhang * 2f * scale) * MathHelper.Lerp(0.65f, 1f, pulse), StreakThickness * scale);
-                SoftGlow.Draw(spriteBatch, center, streakSize * new Vector2(1f, 3f), style.Base with { A = 0 } * opacity);
-                SoftGlow.Draw(spriteBatch, center, streakSize, style.Light with { A = 0 } * opacity);
+                DrawUtils.DrawSoftGlow(spriteBatch, center, streakSize * new Vector2(1f, 3f), style.Base with { A = 0 } * opacity);
+                DrawUtils.DrawSoftGlow(spriteBatch, center, streakSize, style.Light with { A = 0 } * opacity);
             }
         }
 

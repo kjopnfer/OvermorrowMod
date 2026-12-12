@@ -9,7 +9,7 @@ UI: {
 	ReloadBindHint: Reload key unbound: bind one in Controls
 	PlaceTrapHint: Press {0} to place a trap
 	UnboundKey: "[unbound]"
-	ElementDamage: "{0} {{Keyword:{1}}}"
+	ElementDamage: "{0} {{Keyword:{1}}} affliction"
 
 	ElementPopup: {
 		Burn: ON FIRE!
@@ -45,7 +45,7 @@ UI: {
 	}
 
 	MonkeyStones.Label: Stones
-	ArmorSetTier: ({0}) Set:
+	ArmorSetTier: ({0}) {1}
 
 	RunStats: {
 		Stats: Stats
@@ -269,6 +269,11 @@ Biomes: {
 }
 
 Buffs: {
+	FlameVortexCooldown: {
+		DisplayName: Flame Vortex Cooldown
+		Description: Cannot create another Flame Vortex
+	}
+
 	Stealth: {
 		DisplayName: Stealth
 		Description: Mods.OvermorrowMod.Buffs.Stealth.Description
@@ -324,6 +329,15 @@ Buffs: {
 			'''
 	}
 
+	ScholarsWisdom: {
+		DisplayName: Wisdom
+		Description:
+			'''
+			{0}/{1} Wisdom
+			Your next melee hit deals {2}% more damage
+			'''
+	}
+
 	ChaliceHealth: {
 		DisplayName: Super Health Regeneration
 		Description: Massively increased health regeneration
@@ -349,8 +363,8 @@ TooltipEntities: {
 		DisplayName: Arcane Shot
 
 		Description: {
-			Line0: + On hitting an enemy or tile, bursts for area damage
-			Line1: + Inherits the damage of the shot it replaced
+			Line0: • On hitting an enemy or tile, bursts for {BurstDamage} of its damage to nearby enemies
+			Line1: • Inherits the damage of the shot it replaced
 		}
 	}
 
@@ -358,9 +372,9 @@ TooltipEntities: {
 		DisplayName: Quill Arrow
 
 		Description: {
-			Line0: + Flies straighter and faster than a normal arrow
-			Line1: + Bounces off walls up to 3 times
-			Line2: + Pierces twice
+			Line0: • Flies straighter and faster than a normal arrow
+			Line1: • Bounces off walls up to 3 times
+			Line2: • Pierces twice
 		}
 	}
 
@@ -368,17 +382,22 @@ TooltipEntities: {
 		DisplayName: Relic Bolt
 
 		Description: {
-			Line0: + Increases your defense by 3
-			Line1: + Deals damage equal to your defense when launched
+			Line0: • Increases your defense by 3
+			Line1: • Deals damage equal to your defense when launched
 		}
+	}
+
+	ArcanePulse: {
+		DisplayName: Arcane Pulse
+		Description.Line0: • Hits nearby enemies, dealing strong knockback
 	}
 
 	ArcanistsHammer: {
 		DisplayName: Arcanists Hammer
 
 		Description: {
-			Line0: + Has damage equal to your defense
-			Line1: + Deals additional damage equal to the defense of the target hit
+			Line0: • Deals 12 damage plus half your defense
+			Line1: • Deals additional damage equal to half the target's defense
 		}
 	}
 
@@ -396,18 +415,34 @@ TooltipEntities: {
 		DisplayName: Black Echoes
 
 		Description: {
-			Line0: + Idles near the player and attacks all nearby enemies
-			Line1: + Whenever you gain another <Projectile:Black Echo>, refresh this minion's expiration time
-			Line2: + Does not take any minion slots
+			Line0: • Idles near the player and attacks all nearby enemies
+			Line1: • Whenever you gain another <Projectile:Black Echo>, refresh this minion's expiration time
+			Line2: • Does not take any minion slots
 		}
+	}
+
+	FlameVortex: {
+		DisplayName: Flame Vortex
+
+		Description: {
+			Line0: • Pulls nearby enemies inward
+			Line1: • Deals {Keyword:Burn} damage every {TickInterval}, from {EdgeDamageShare} at the edge up to full damage at the core
+			Line2: • Enemies inside take {BurnDamageTaken} more {Keyword:Burn} damage
+			Line3: • Only one can exist at a time. Creating one inflicts <Debuff:Flame Vortex Cooldown> for {Cooldown}
+		}
+	}
+
+	ZauberwerkMop: {
+		DisplayName: Zauberwerk Mop
+		Description.Line0: • Turns around when it hits a wall
 	}
 
 	CandleBurst: {
 		DisplayName: Candle Burst
 
 		Description: {
-			Line0: + This projectile's damage is increased by {DamagePerCandle} per Candle
-			Line1: + Deals strong knockback to all nearby enemies
+			Line0: • This projectile's damage is increased by {DamagePerCandle} per Candle
+			Line1: • Deals strong knockback to all nearby enemies
 		}
 	}
 
@@ -415,10 +450,10 @@ TooltipEntities: {
 		DisplayName: Twinshade
 
 		Description: {
-			Line0: + On spawn, hover idly above the player
-			Line1: + While <Buff:Chiaroscuro Form> is active, attack any targets hit by your <Projectile:Chiaroscuro>
-			Line2: - When <Buff:Chiaroscuro Form> expires, remove all <Projectile:Twinshades>
-			Line3: - Only a maximum of three may be active at a time
+			Line0: • On spawn, hover idly above the player
+			Line1: • While <Buff:Chiaroscuro Form> is active, attack any targets hit by your <Projectile:Chiaroscuro>
+			Line2: • When <Buff:Chiaroscuro Form> expires, remove all <Projectile:Twinshades>
+			Line3: • Only a maximum of three may be active at a time
 		}
 	}
 
@@ -426,8 +461,8 @@ TooltipEntities: {
 		DisplayName: Fae Orb
 
 		Description: {
-			Line0: + Chases down the nearest enemy, restoring {OrbHeal} health on hit
-			Line1: + This projectile benefits from summon tag damage
+			Line0: • Chases down the nearest enemy, restoring {OrbHeal} health on hit
+			Line1: • This projectile benefits from summon tag damage
 		}
 	}
 
@@ -435,8 +470,8 @@ TooltipEntities: {
 		DisplayName: Sharpened Intent
 
 		Description: {
-			Line0: + {Keyword:Strike}: Your next {Type:True Melee} hit gains doubled damage and 100% crit chance
-			Line1: + Take {DamageReduction} less damage. On {Keyword:Strike}, clear this buff.
+			Line0: • {Keyword:Strike}: Your next {Type:True Melee} hit gains doubled damage and 100% crit chance
+			Line1: • Take {DamageReduction} less damage. On {Keyword:Strike}, clear this buff.
 		}
 	}
 
@@ -444,9 +479,9 @@ TooltipEntities: {
 		DisplayName: Starry Eyes
 
 		Description: {
-			Line0: + {Increase:50%} increased magic damage and attack speed
-			Line1: - {Decrease:50%} increased mana cost
-			Line2: + Does not expire until you cast a spell
+			Line0: • {Increase:50%} increased magic damage and attack speed
+			Line1: • {Decrease:50%} increased mana cost
+			Line2: • Does not expire until you cast a spell
 		}
 	}
 
@@ -454,8 +489,8 @@ TooltipEntities: {
 		DisplayName: Shadowbrand
 
 		Description: {
-			Line0: + Minions deal an additional {TagDamage} summon tag damage
-			Line1: + On target death, spawn {EchoCount} <Projectile:Black Echoes>
+			Line0: • Minions deal an additional {TagDamage} summon tag damage
+			Line1: • On target death, spawn {EchoCount} <Projectile:Black Echoes>
 		}
 	}
 
@@ -463,8 +498,8 @@ TooltipEntities: {
 		DisplayName: Starbound Stag
 
 		Description: {
-			Line0: + Leaves a trail of lingering stars
-			Line1: + For 10 seconds, stars deal contact damage to any enemies
+			Line0: • Leaves a trail of lingering stars
+			Line1: • For 10 seconds, stars deal contact damage to any enemies
 		}
 	}
 
@@ -472,10 +507,10 @@ TooltipEntities: {
 		DisplayName: Stellar Corona
 
 		Description: {
-			Line0: + On spawn, this projectile is anchored ontop of the target
-			Line1: + Deals damage to all enemies within the circle, including the target
-			Line2: + Releases bursts of plasma while active
-			Line3: - Only one can be active per Player
+			Line0: • On spawn, this projectile is anchored ontop of the target
+			Line1: • Deals damage to all enemies within the circle, including the target
+			Line2: • Releases bursts of plasma while active
+			Line3: • Only one can be active per Player
 		}
 	}
 
@@ -483,8 +518,8 @@ TooltipEntities: {
 		DisplayName: Bear Trap
 
 		Description: {
-			Line0: + Stuns any enemy that walks over it for {StunDuration}
-			Line1: - Repeated triggers on the same enemy are shorter
+			Line0: • Stuns any enemy that walks over it for {StunDuration}
+			Line1: • Repeated triggers on the same enemy are shorter
 		}
 	}
 
@@ -492,9 +527,9 @@ TooltipEntities: {
 		DisplayName: Tainted Athame
 
 		Description: {
-			Line0: + On spawn, rotates around your player twice
-			Line1: + This projectile has 100% critical strike chance
-			Line2: - If you have damaged less than {RequiredHits} unique enemies with this projectile, deal {SelfDamage} damage to self
+			Line0: • On spawn, rotates around your player twice
+			Line1: • This projectile has 100% critical strike chance
+			Line2: • If you have damaged less than {RequiredHits} unique enemies with this projectile, deal {SelfDamage} damage to self
 		}
 	}
 
@@ -502,9 +537,9 @@ TooltipEntities: {
 		DisplayName: Warrior's Resolve
 
 		Description: {
-			Line0: + Your next Melee hit gains 100% crit chance
-			Line1: + Gain {MoveSpeed} increased movement speed
-			Line2: + Restore {KillHeal} health on the next enemy you kill
+			Line0: • Your next Melee hit gains 100% crit chance
+			Line1: • Gain {MoveSpeed} increased movement speed
+			Line2: • Restore {KillHeal} health on the next enemy you kill
 		}
 	}
 }
@@ -559,17 +594,17 @@ LoadingTips: {
 Keywords: {
 	Burn: {
 		DisplayName: Burn
-		Description: Fills a meter. When full, deals damage and sets the target on fire. Drains over time
+		Description: Burn affliction fills a meter. When full, deals damage and sets the target on fire.
 	}
 
 	Poison: {
 		DisplayName: Poison
-		Description: Fills a small meter. When full, the target is poisoned and takes 10% of the meter as damage each second, using it up
+		Description: Poison affliction fills a small meter. When full, the target takes 10% of the meter as damage each second
 	}
 
 	Necrotic: {
 		DisplayName: Necrotic
-		Description: Fills a large meter. Bursts for 10% of max life when full. Weaker on bosses
+		Description: Necrotic affliction fills a large meter. Bursts for 10% of max life when full. Weaker on bosses
 	}
 
 	Collectible: {
@@ -669,6 +704,32 @@ Items: {
 		Tooltip: "{Keyword:Reload}: Converts the last bullet in your magazine to an <Projectile:Arcane Shot>"
 	}
 
+	HeartflameBellows: {
+		DisplayName: Heartflame Bellows
+		Tooltip:
+			'''
+			On {Keyword:Burn} reaction, create a <Projectile:Flame Vortex> for {Duration}
+			'''
+	}
+
+	ContaminatedApplicator: {
+		DisplayName: Contaminated Applicator
+		Tooltip:
+			'''
+			Weapons deal {Increase:{PoisonPoints}} {Keyword:Poison} affliction
+			The first hit on an enemy jabs it with a syringe that applies {InjectPoints} {Keyword:Poison} affliction
+			'''
+	}
+
+	ZauberwerkSweeper: {
+		DisplayName: Zauberwerk Sweeper
+		Tooltip:
+			'''
+			Emptying a magazine or spending {ManaToCharge} mana summons a <Projectile:Zauberwerk Mop> that sweeps across the ground
+			{Cooldown} cooldown
+			'''
+	}
+
 	QuillcrestHelm: {
 		DisplayName: Quillcrest Helm
 		Tooltip:
@@ -683,6 +744,11 @@ Items: {
 		Tooltip: "{Keyword:Tranquil}: After 1 second at max mana, gain <Buff:Starry Eyes>"
 	}
 
+	ArcaneCirclet: {
+		DisplayName: Arcane Circlet
+		Tooltip: "{Keyword:Strike}: Critical hits release an <Projectile:Arcane Pulse> toward the cursor"
+	}
+
 	RelicArmor: {
 		DisplayName: Relic Armor
 		Tooltip:
@@ -695,7 +761,11 @@ Items: {
 
 	ScholarsArmor: {
 		DisplayName: Scholar's Mantle
-		Tooltip: BODY
+		Tooltip:
+			'''
+			5% increased magic damage
+			2% increased magic critical strike chance
+			'''
 		Flavor:
 			'''
 			Donning the mantle marked one as ready 
@@ -705,7 +775,12 @@ Items: {
 
 	ScholarsHat: {
 		DisplayName: Antlers of Wisdom
-		Tooltip: Gain +2 antlers.
+		Tooltip:
+			'''
+			7% increased melee damage
+			Increases maximum mana by 40
+			5% increased melee speed
+			'''
 		Flavor:
 			'''
 			The Archivists adorned their hats with antlers 
@@ -715,7 +790,11 @@ Items: {
 
 	ScholarsRobes: {
 		DisplayName: Scholar's Boots
-		Tooltip: BOOT
+		Tooltip:
+			'''
+			5% increased movement speed
+			5% increased critical strike chance
+			'''
 		Flavor:
 			'''
 			Worn long enough, they begin to 
@@ -774,7 +853,7 @@ Items: {
 		DisplayName: Phoenix Blaster
 		Tooltip:
 			'''
-			{Keyword:Reload}: Release a burst of flame that adds 40 {Keyword:Burn} and inflicts <Debuff:Phoenix Mark>
+			{Keyword:Reload}: Release a burst of flame that applies 40 {Keyword:Burn} affliction and inflicts <Debuff:Phoenix Mark>
 			{Keyword:Misfire}: Damage yourself, inflicting <Debuff:On Fire!>
 			'''
 	}
@@ -800,8 +879,8 @@ Items: {
 			'''
 			Enemies are less likely to target you
 			{Keyword:Awakened}: 
-			- Decreases enemy aggro range by {AggroReduction} tiles
-			- Enemies lose interest in you faster
+			• Decreases enemy aggro range by {AggroReduction} tiles
+			• Enemies lose interest in you faster
 			'''
 		Flavor: Finally, we can cheese the boss.
 	}
@@ -812,8 +891,8 @@ Items: {
 			'''
 			While not damaged for {ChargeTime}, light a Candle (Max {MaxCandles})
 			{Keyword:Retaliate}:
-			- If a Candle is lit, release a <Projectile:Candle Burst>, dealing damage to all nearby enemies.
-			- Blow out all Candles and reduce incoming damage by {DamagePerCandle} for each Candle.
+			• If a Candle is lit, release a <Projectile:Candle Burst>, dealing damage to all nearby enemies.
+			• Blow out all Candles and reduce incoming damage by {DamagePerCandle} for each Candle.
 			'''
 		Flavor:
 			'''
@@ -828,8 +907,8 @@ Items: {
 			'''
 			{Keyword:Vigor}: Gain {MeleeDamage} increased Melee damage
 			{Keyword:DeathsDoor}:
-			- Gain <Buff:Warriors Resolve> for {ResolveDuration}
-			- This buff cannot be triggered for {Cooldown} after activation
+			• Gain <Buff:Warriors Resolve> for {ResolveDuration}
+			• This buff cannot be triggered for {Cooldown} after activation
 			'''
 		Flavor: A lifetime of battles bound in parchment and hide
 	}
@@ -842,7 +921,7 @@ Items: {
 
 	ArchiveKey: {
 		DisplayName: Archive Key
-		Tooltip: ""
+		Tooltip: Used to open a Locked Door
 	}
 
 	Chiaroscuro: {
@@ -851,8 +930,8 @@ Items: {
 			'''
 			{Keyword:Strike}: 20% chance to manifest a <Projectile:Twinshade>.
 			{Keyword:Secondary}:
-			- If you have any <Projectile:Twinshades>, gain <Buff:Chiaroscuro Form>.
-			- While active, you will not spawn new <Projectile:Twinshades>.
+			• If you have any <Projectile:Twinshades>, gain <Buff:Chiaroscuro Form>.
+			• While active, you will not spawn new <Projectile:Twinshades>.
 			'''
 		Flavor: Light reveals form. Shadow gives it meaning.
 	}
@@ -904,8 +983,8 @@ Items: {
 			'''
 			Replaces your arrows with <Projectile:Wisp Arrows>
 			{Keyword:Focus}:
-			- Enchant your <Projectile:Wisp Arrows> to explode, dealing 100% damage
-			- If you've dealt 200 or more damage, fire a <Projectile:Starbound Stag> instead
+			• Enchant your <Projectile:Wisp Arrows> to explode, dealing 100% damage
+			• If you've dealt 130 or more damage, fire a <Projectile:Starbound Stag> instead
 			'''
 		Flavor:
 			'''
@@ -919,8 +998,8 @@ Items: {
 		Tooltip:
 			'''
 			{Keyword:Strike}:
-			- Each consecutive {Type:Arrow} hit increases your {Type:Bow} draw speed by {BonusPerStack}
-			- Draw speed bonus stacks up to a maximum of {MaxBonus}
+			• Each consecutive {Type:Arrow} hit increases your {Type:Bow} draw speed by {BonusPerStack}
+			• Draw speed bonus stacks up to a maximum of {MaxBonus}
 			On missed shot, reset your draw speed bonus
 			'''
 		Flavor: I guess they never miss.
@@ -952,8 +1031,8 @@ Items: {
 		Tooltip:
 			'''
 			{Keyword:Prepared}:
-			- Gain <Buff:Sharpened Intent>
-			- This buff does not expire while {Keyword:Prepared} is active
+			• Gain <Buff:Sharpened Intent>
+			• This buff does not expire while {Keyword:Prepared} is active
 			Take {DamageReduction} less damage while you have <Buff:Sharpened Intent>
 			'''
 		Flavor: A novice knows how to swing a blade, a master knows when to.
@@ -973,7 +1052,7 @@ Items: {
 		DisplayName: Snakebite
 		Tooltip:
 			'''
-			Melee and ranged weapons gain {Increase:{PoisonPoints}} {Keyword:Poison}
+			Melee and ranged weapons deal {Increase:{PoisonPoints}} {Keyword:Poison} affliction
 			Melee and ranged weapons gain {Increase:{ArmorPenetration}} armor penetration
 			'''
 	}
@@ -982,8 +1061,8 @@ Items: {
 		DisplayName: Sickening Snack
 		Tooltip:
 			'''
-			Ranged weapons gain {Increase:{PoisonPoints}} {Keyword:Poison}
-			Poisoned enemies sprout mushrooms that deal {BurstShare} of their current {Keyword:Poison} as damage
+			Ranged weapons deal {Increase:{PoisonPoints}} {Keyword:Poison} affliction
+			Poisoned enemies sprout mushrooms that deal {BurstShare} of their current {Keyword:Poison} affliction as damage
 			'''
 	}
 
@@ -991,9 +1070,7 @@ Items: {
 		DisplayName: Adventurer's Hat
 		Tooltip:
 			'''
-			3% increased damage
-			3% increased critical strike chance
-			Increases maximum life by 15
+			4% increased damage
 			Increases maximum mana by 20
 			20% chance to not consume ammo
 			'''
@@ -1003,11 +1080,9 @@ Items: {
 		DisplayName: Adventurer's Armor
 		Tooltip:
 			'''
-			3% increased damage
-			3% increased critical strike chance
-			Increases maximum life by 15
+			4% increased critical strike chance
+			Increases maximum life by 20
 			Increases your max number of minions by 1
-			5% increased melee speed
 			'''
 	}
 
@@ -1015,9 +1090,6 @@ Items: {
 		DisplayName: Adventurer's Boots
 		Tooltip:
 			'''
-			3% increased damage
-			3% increased critical strike chance
-			Increases maximum life by 15
 			8% increased movement speed
 			Negates fall damage
 			'''
@@ -1040,9 +1112,9 @@ Items: {
 		Tooltip:
 			'''
 			{Keyword:Retaliate}:
-			- Spawn a <Projectile:Tainted Athame> that spins around you
-			- If less than {RequiredHits} unique enemies are hit with this, lose {SelfDamage} health
-			- This effect cannot be activated again for {Cooldown}
+			• Spawn a <Projectile:Tainted Athame> that spins around you
+			• If less than {RequiredHits} unique enemies are hit with this, lose {SelfDamage} health
+			• This effect cannot be activated again for {Cooldown}
 			'''
 		Flavor: An old forgotten ritual dagger tainted by dark energies
 	}
@@ -1052,8 +1124,8 @@ Items: {
 		Tooltip:
 			'''
 			{Keyword:Strike}:
-			- On close range hit, {HammerChance} chance to spawn an <Projectile:Arcanists Hammer>
-			- Can only be activated once every {Cooldown}
+			• On close range hit, {HammerChance} chance to spawn an <Projectile:Arcanists Hammer>
+			• Can only be activated once every {Cooldown}
 			'''
 		Flavor: A remnant of the Architect Wars, when builders and destroyers were the same caste.
 	}
@@ -1075,8 +1147,8 @@ Items: {
 			'''
 			{Keyword:DualWield}
 			{Keyword:Secondary}:
-			- Throw the knife towards the cursor
-			- Retrieving the knife after a {Keyword:Strike} grants <Buff:Invisibility> for 4 seconds
+			• Throw the knife towards the cursor
+			• Retrieving the knife after a {Keyword:Strike} grants <Buff:Invisibility> for 4 seconds
 			While under <Buff:Invisibility>, gain 15% increased movement speed
 			'''
 		Flavor: Let's cut to the cheese.
@@ -1277,6 +1349,8 @@ ArmorSets: {
 	AdventurerSet: {
 		DisplayName: Adventurer's Set
 		Title: Treasure Hunter
+		TwoPieceName: Fortune Favors the Bold
+		ThreePieceName: X Marks the Spot
 		TwoPieceBonus:
 			'''
 			Gain {Increase:15%} more coins from enemies
@@ -1285,16 +1359,29 @@ ArmorSets: {
 			'''
 		ThreePieceBonus: Unopened chests and treasure doors show on the map
 	}
+
+	ScholarsSet: {
+		DisplayName: Scholar's Set
+		Title: Battle Scholar
+		TwoPieceName: Knowledge is Power
+		ThreePieceName: Learning by Doing
+		TwoPieceBonus:
+			'''
+			Whenever you spend mana, gain 1 Wisdom for each mana spent up to a max of 100
+			Consume all Wisdom on your next melee hit, dealing {Increase:+2%} more damage for each spent
+			'''
+		ThreePieceBonus: Melee hits restore mana equal to {Increase:15%} of damage dealt
+	}
 }
 
 NPCs: {
 	ArchiveRat.DisplayName: Rat Rogue
+	RatWizard.DisplayName: Rat Wizard
 	WaxBearer.DisplayName: Wax Bearer
 	BridgeCollision.DisplayName: Bridge Collision
 	LeftShelfCollision.DisplayName: Left Shelf Collision
 	RightShelfCollision.DisplayName: Right Shelf Collision
 	PlaneBook.DisplayName: Living Grimoire
-	ChairBook.DisplayName: Living Grimoire
 	AnimatedSofa.DisplayName: Animated Sofa
 	AnimatedChair.DisplayName: Animated Armchair
 	PlantBook.DisplayName: Living Grimoire
@@ -1345,11 +1432,11 @@ Subworlds.GuildSubworld.DisplayName: Adventurer's Guild
 
 Bestiary: {
 	ArchiveRat: A sneaky rodent with a knack for disappearing, it reemerges in a blur of speed to catch its target off guard.
+	RatWizard: A rat that learned a single spell from the Archive's stacks. It raises the furniture against intruders and slips through the floor whenever they draw near.
 	AnimatedChair: A humble chair turned hostile, it scrambles after foes with legs meant for more than just support.
 	AnimatedSofa: Once a cozy place to rest, this enchanted armchair now lunges at intruders, proving comfort can be deceiving.
 	BarrierBook: This enchanted tome weaves protective barriers for its allies, shielding them from harm with its cryptic magic.
 	BlasterBook: A cursed book that hurls magical bolts at anyone who comes too close, its pages crackle with arcane energy.
-	ChairBook: A mischievous flying book that animates chairs to serve as its loyal guardians, turning furniture into formidable foes.
 	ClockworkSpider: Powered by a gravity core and precision gears, it crawls along floors and ceilings alike enabling it to patrol even the most vertically complex areas.
 	InkWorm: A slithering parasite that hides in bookshelves, lashing out with ink-covered tendrils to blind and attack unsuspecting intruders.
 	PlantBook: An ancient tome brought to life, this flying book summons vicious plants from its enchanted pages to protect its secrets from intruders.
@@ -1361,7 +1448,6 @@ Projectiles: {
 	PlacedBearTrap.DisplayName: Bear Trap
 	SnackMushroom.DisplayName: Mushroom
 	PlaneProjectile.DisplayName: Plane Projectile
-	ChairBolt.DisplayName: Chair Bolt
 	PlantAura.DisplayName: Plant Aura
 	FlowerSummon.DisplayName: Flower Summon
 	BarrierEffect.DisplayName: Barrier Effect
@@ -1427,6 +1513,7 @@ Projectiles: {
 	ArcaneBurst.DisplayName: Arcane Burst
 	RelicExplosion.DisplayName: Relic Explosion
 	RelicBolt.DisplayName: Relic Bolt
+	ArcanePulse.DisplayName: Arcane Pulse
 	QuillArrow.DisplayName: Quill Arrow
 	BorealWoodBow_Held.DisplayName: Boreal Wood Bow_ Held
 	CopperBow_Held.DisplayName: Copper Bow_ Held
@@ -1445,6 +1532,11 @@ Projectiles: {
 	TinBow_Held.DisplayName: Tin Bow_ Held
 	TungstenBow_Held.DisplayName: Tungsten Bow_ Held
 	WoodenBow_Held.DisplayName: Wooden Bow_ Held
+	RatCrossSlash.DisplayName: Rat Cross Slash
+	RatThrownDagger.DisplayName: Rat Thrown Dagger
+	FlameVortex.DisplayName: Flame Vortex
+	ApplicatorSyringe.DisplayName: Applicator Syringe
+	ZauberwerkMop.DisplayName: Zauberwerk Mop
 }
 
 CollectibleBonus: {

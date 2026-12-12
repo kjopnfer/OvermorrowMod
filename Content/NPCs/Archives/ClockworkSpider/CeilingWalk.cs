@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Audio;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.NPCs;
+using System;
 using Terraria;
 
 namespace OvermorrowMod.Content.NPCs.Archives
@@ -41,11 +42,11 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override void Update()
         {
-            NPC.velocity.Y -= 0.1f;
+            const float CeilingGravity = 0.3f;
+            const float MaxRiseSpeed = 10f;
+            NPC.velocity.Y = Math.Max(NPC.velocity.Y - CeilingGravity, -MaxRiseSpeed);
 
-            //float maxSpeed = 1.8f;
-
-            float dropSpeed = 2f;
+            float dropSpeed = 3.5f;
 
             bool isTouchingCeiling = NPC.collideY;
             if (isTouchingCeiling)
@@ -66,7 +67,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                         solidTileCount++;
                         if (solidTileCount >= requiredHeight)
                         {
-                            dropSpeed = 3.5f;
+                            dropSpeed = 6f;
                             break;
                         }
                     }

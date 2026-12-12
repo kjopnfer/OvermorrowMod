@@ -3,6 +3,7 @@ using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Dungeons.Archive.Cells;
 using OvermorrowMod.Content.Spawners;
 using OvermorrowMod.Content.Tiles.Archives;
+using OvermorrowMod.Core.NPCs;
 using OvermorrowMod.Core.WorldGeneration.Procedural.Grid;
 using OvermorrowMod.Core.WorldGeneration.TestSubworld;
 using System;
@@ -27,6 +28,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive
 
         private const float MaxHauntedChance = 0.35f;
 
+        private const float OuterDensity = 1.15f;
+
         public ArchiveGenPass(string name, double loadWeight, Func<GridRoom> onwardExit, Func<GridRoom> inkwellExit) : base(name, loadWeight, onwardExit, inkwellExit, () => new ArchiveContent())
         {
         }
@@ -34,15 +37,15 @@ namespace OvermorrowMod.Content.Dungeons.Archive
         public override DungeonLayout CreateLayout(Random rand)
         {
             var layout = new DungeonLayout();
-            int spawn = layout.Add(new ArchiveContent { Small = true });
-            int west = layout.Add(new ArchiveContent { Small = true });
-            int waxhead = layout.Add(new ArchiveContent());
-            int inkwell = layout.Add(new ArchiveContent());
+            int spawn = layout.Add(new ArchiveContent { Small = true, EliteChance = 0f });
+            int west = layout.Add(new ArchiveContent { Small = true, BaseDensity = OuterDensity });
+            int waxhead = layout.Add(new ArchiveContent { BaseDensity = OuterDensity });
+            int inkwell = layout.Add(new ArchiveContent { BaseDensity = OuterDensity });
             layout.Connect(spawn, LayoutDirection.West, west);
             layout.Connect(spawn, LayoutDirection.East, waxhead);
             layout.Connect(spawn, LayoutDirection.SouthWest, inkwell);
             layout.Connect(west, LayoutDirection.South, inkwell);
-            layout.SetZone(waxhead, 2);
+            layout.SetZone(waxhead, ArchiveSpawnPool.EastWingZone);
             layout.SetZone(inkwell, 1);
 
             layout.AddExit(inkwell, LayoutDirection.South, _downExit);

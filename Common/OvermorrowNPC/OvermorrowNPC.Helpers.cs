@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using OvermorrowMod.Common.Utilities;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -41,5 +42,7 @@ namespace OvermorrowMod.Common
 
             return false;
         }
+
+        public int ProjectileDamage => NPC.ProjectileDamage();
     }
 }

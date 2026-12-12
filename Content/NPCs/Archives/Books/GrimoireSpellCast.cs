@@ -67,7 +67,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
         }
 
-        int chairProjectilesNeeded = 3;
         private void CastSpell(OvermorrowNPC npc)
         {
             switch (NPC.ModNPC)
@@ -135,27 +134,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
                         Projectile.NewProjectile(NPC.GetSource_FromAI(), npc.TargetingModule.Target.Center, Vector2.Zero, ModContent.ProjectileType<PlantAura>(), NPC.damage, 1f, Main.myPlayer);
                     }
                     break;
-                case ChairBook:
-                    if (chairProjectilesNeeded == 0) return;
-
-                    if (npc.AICounter % 10 == 0 && npc.AICounter < 40)
-                    {
-                        SoundEngine.PlaySound(SoundID.Item92 with
-                        {
-                            Pitch = 0.95f,
-                            PitchVariance = 0.25f
-                        });
-
-                        float angle = MathHelper.ToRadians(75);
-                        float randomDirection = Main.rand.NextBool() ? 1 : -1;
-
-                        // Make sure the x-offset is never zero
-                        Vector2 projectileVelocity = new Vector2(Main.rand.Next(-3, 2) + 1, Main.rand.Next(8, 10)).RotatedByRandom(angle);
-                        Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, projectileVelocity, ModContent.ProjectileType<ChairBolt>(), 1, 1f, Main.myPlayer, 0f, NPC.whoAmI);
-
-                        chairProjectilesNeeded--;
-                    }
-                    break;
                 default:
                     return;
             }
@@ -163,22 +141,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private bool AttackCondition(OvermorrowNPC npc)
         {
-            switch (NPC.ModNPC)
-            {
-                case ChairBook:
-                    var chairSummons = Main.npc
-                    .Where(npc => npc.active
-                        && npc.ModNPC is ChairSummon chairSummon
-                        && chairSummon.ParentID == NPC.whoAmI)
-                    .Select(npc => npc.ModNPC as ChairSummon)
-                    .ToList();
-
-                    if (chairSummons.Count == 3) return false;
-
-                    chairProjectilesNeeded = 3 - chairSummons.Count;
-                    break;
-            }
-
             float xDistance = Math.Abs(NPC.Center.X - npc.TargetingModule.Target.Center.X);
             float yDistance = Math.Abs(NPC.Center.Y - npc.TargetingModule.Target.Center.Y);
 

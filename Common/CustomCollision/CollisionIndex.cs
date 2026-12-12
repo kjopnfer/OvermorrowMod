@@ -105,11 +105,14 @@ namespace OvermorrowMod.Common.CustomCollision
                     return;
                 }
 
+                // Up to a 45 degree climb at the current horizontal speed.
+                float maxRise = 4f + Math.Abs(npc.position.X - npc.oldPosition.X);
+
                 bool resting = false;
                 float restingY = 0f;
-                TryRest(leftX, curFeetY, ref resting, ref restingY);
-                TryRest(centerX, curFeetY, ref resting, ref restingY);
-                TryRest(rightX, curFeetY, ref resting, ref restingY);
+                TryRest(leftX, curFeetY, maxRise, ref resting, ref restingY);
+                TryRest(centerX, curFeetY, maxRise, ref resting, ref restingY);
+                TryRest(rightX, curFeetY, maxRise, ref resting, ref restingY);
 
                 if (resting)
                 {
@@ -134,10 +137,10 @@ namespace OvermorrowMod.Common.CustomCollision
             }
         }
 
-        private static void TryRest(float worldX, float feetY, ref bool found, ref float bestY)
+        private static void TryRest(float worldX, float feetY, float maxRise, ref bool found, ref float bestY)
         {
-            if (!TryGetGroundBeneath(worldX, feetY - 4f, out float y)) return;
-            if (y > feetY || y < feetY - 4f) return;
+            if (!TryGetGroundBeneath(worldX, feetY - maxRise, out float y)) return;
+            if (y > feetY) return;
             if (!found || y < bestY)
             {
                 found = true;

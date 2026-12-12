@@ -38,6 +38,7 @@ namespace OvermorrowMod.Content.NPCs
         public override void Exit()
         {
             NPC.velocity.X = 0;
+            OvermorrowNPC.StartRetreatCooldown();
         }
 
         public override void Update()

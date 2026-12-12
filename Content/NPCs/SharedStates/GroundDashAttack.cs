@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.NPCs;
+using System;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
@@ -12,81 +13,120 @@ namespace OvermorrowMod.Content.NPCs
     {
         public override int Weight => 1 + (int)(OvermorrowNPC.Personality.Aggression * 5);
 
-        /// <summary>
-        /// Prevent exiting until attack is done.
-        /// </summary>
-        public override bool CanExit => IsFinished;
+        public const int TelegraphTicks = 36;
+        private const int GlideTicks = 4;
+        private const int RecoveryTicks = 30;
+        private const float Friction = 0.85f;
+        private const float StrikeSpeed = 6f;
+        private const float StopSpeed = 1f;
+        private const float ExtraGravity = 0.09f;
+        private const float MinDashSpeed = 10f;
+        private const float MaxDashSpeed = 18f;
+        private static readonly float MinRange = ModUtils.TilesToPixels(6);
+        private static readonly float MaxRange = ModUtils.TilesToPixels(12);
+        private static readonly float Overshoot = ModUtils.TilesToPixels(1.5f);
+
+        private float dashSpeed;
+        private bool flying;
+        private bool stopped;
+        private int recoveryTicks;
+
+        public Vector2 Aim { get; private set; }
+        public bool Telegraphing => OvermorrowNPC.AICounter < TelegraphTicks;
+        public bool Striking => flying;
+        public bool Recovering => stopped;
+
         public GroundDashAttack(OvermorrowNPC npc) : base(npc) { }
 
         public override bool CanExecute()
         {
-            // Check if target is close enough to melee attack
-            if (OvermorrowNPC.TargetingModule.Target is Entity target)
-            {
-                return Vector2.Distance(NPC.Center, target.Center) <= 10 * 16;
-            }
+            if (OvermorrowNPC.TargetingModule.Target is not Entity target) return false;
 
-            return false;
+            float distance = Vector2.Distance(NPC.Center, target.Center);
+            return distance >= MinRange && distance <= MaxRange;
         }
 
-        Vector2 toTarget;
         public override void Enter()
         {
-            toTarget = NPC.Center.DirectionTo(OvermorrowNPC.TargetingModule.Target.Center);
+            Vector2 targetCenter = OvermorrowNPC.TargetingModule.Target.Center;
+            Aim = NPC.Center.DirectionTo(targetCenter);
+            dashSpeed = SpeedToTravel(Vector2.Distance(NPC.Center, targetCenter) + Overshoot);
+            if (Aim.X != 0) NPC.direction = Math.Sign(Aim.X);
 
             OvermorrowNPC.AICounter = 0;
             NPC.velocity.X = 0;
-
+            flying = false;
+            stopped = false;
+            recoveryTicks = 0;
             IsFinished = false;
+
+            SoundEngine.PlaySound(SoundID.NPCDeath4 with { Pitch = 0.8f, Volume = 0.5f }, NPC.Center);
         }
 
         public override void Exit()
         {
             NPC.velocity.X = 0;
+            NPC.noGravity = false;
             NPC.RemoveStealth();
         }
-
 
         public override void Update()
         {
             OvermorrowNPC.AICounter++;
 
-            if (OvermorrowNPC.AICounter == 30)
+            if (Telegraphing)
             {
-                //NPC.velocity.X = Main.rand.Next(14, 17) * NPC.direction;
-                SoundEngine.PlaySound(SoundID.Item45 with
-                {
-                    Pitch = 0.8f,
-                    PitchVariance = 0.5f,
-                    Volume = 0.15f
-                });
-                float speed = Main.rand.Next(14, 17);
-                if (MathHelper.ToDegrees(NPC.AngleTo(OvermorrowNPC.TargetingModule.Target.Center)) < 0)
-                    speed = 12;
-
-                NPC.velocity = toTarget * speed;
+                NPC.velocity.X = 0;
+                return;
             }
-            else if (OvermorrowNPC.AICounter >= 30)
+
+            if (stopped)
             {
-                if (NPC.collideX)
-                    Collision.StepUp(ref NPC.position, ref NPC.velocity, NPC.width, NPC.height, ref NPC.stepSpeed, ref NPC.gfxOffY);
-
-                if (NPC.velocity.X != 0 && OvermorrowNPC.AICounter >= 40)
-                {
-                    NPC.velocity.X *= 0.9f;
-                }
-
-                NPC.velocity.Y += 0.09f;
-
-                if (NPC.collideX)
-                    Collision.StepUp(ref NPC.position, ref NPC.velocity, NPC.width, NPC.height, ref NPC.stepSpeed, ref NPC.gfxOffY);
-
-                if (OvermorrowNPC.AICounter++ >= 102 && NPC.collideY)
-                //if(Math.Abs(NPC.velocity.X) <= 2)
-                {
-                    IsFinished = true;
-                }
+                NPC.velocity.X = 0;
+                if (++recoveryTicks >= RecoveryTicks) IsFinished = true;
+                return;
             }
+
+            if (OvermorrowNPC.AICounter == TelegraphTicks)
+            {
+                Launch();
+                return;
+            }
+
+            if (NPC.collideX)
+                Collision.StepUp(ref NPC.position, ref NPC.velocity, NPC.width, NPC.height, ref NPC.stepSpeed, ref NPC.gfxOffY);
+
+            if (flying)
+            {
+                NPC.noGravity = true;
+                if (OvermorrowNPC.AICounter > TelegraphTicks + GlideTicks)
+                    NPC.velocity *= Friction;
+
+                flying = NPC.velocity.Length() > StrikeSpeed;
+                return;
+            }
+
+            NPC.noGravity = false;
+            NPC.velocity.X *= Friction;
+            NPC.velocity.Y += ExtraGravity;
+
+            if (NPC.collideY && Math.Abs(NPC.velocity.X) < StopSpeed)
+                stopped = true;
+        }
+
+        private void Launch()
+        {
+            SoundEngine.PlaySound(SoundID.Item45 with { Pitch = 0.8f, PitchVariance = 0.5f, Volume = 0.15f }, NPC.Center);
+
+            NPC.velocity = Aim * dashSpeed;
+            NPC.noGravity = true;
+            flying = true;
+        }
+
+        private static float SpeedToTravel(float distance)
+        {
+            float ticksOfTravel = GlideTicks + 1 + Friction / (1f - Friction);
+            return MathHelper.Clamp(distance / ticksOfTravel, MinDashSpeed, MaxDashSpeed);
         }
     }
 }

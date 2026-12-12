@@ -17,9 +17,12 @@ namespace OvermorrowMod.Content.Items.Archives
     public class CandleBurst : ModProjectile
     {
         public override string Texture => AssetDirectory.Empty;
+
+        private static readonly int BurstDiameter = ModUtils.TilesToPixels(16);
+
         public override void SetDefaults()
         {
-            Projectile.width = Projectile.height = 16;
+            Projectile.width = Projectile.height = BurstDiameter;
             Projectile.friendly = true;
             Projectile.penetrate = -1;
             Projectile.usesLocalNPCImmunity = true;

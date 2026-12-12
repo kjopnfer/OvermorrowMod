@@ -8,9 +8,9 @@ using Terraria;
 namespace OvermorrowMod.Content.NPCs
 {
     /// <summary>
-    /// Grounded backoff taken right after a dash. Distance and hop count scale with Caution.
+    /// Grounded backoff taken right after a <typeparamref name="TAttack"/>. Distance and hop count scale with Caution.
     /// </summary>
-    public class MoveBack : BaseMovementState
+    public class MoveBack<TAttack> : BaseMovementState where TAttack : BaseAttackState
     {
         public override int Weight => 5;
 
@@ -31,10 +31,10 @@ namespace OvermorrowMod.Content.NPCs
 
         public override bool CanExecute()
         {
-            if (!OvermorrowNPC.TargetingModule.HasTarget()) return false;
+            if (!OvermorrowNPC.TargetingModule.HasTarget() || !OvermorrowNPC.RetreatReady) return false;
 
             State last = OvermorrowNPC.AIStateMachine.GetPreviousSubstates().FirstOrDefault();
-            if (last is not GroundDashAttack) return false;
+            if (last is not TAttack) return false;
 
             return Main.rand.NextFloat() < OvermorrowNPC.Personality.Caution;
         }
@@ -54,6 +54,7 @@ namespace OvermorrowMod.Content.NPCs
         public override void Exit()
         {
             NPC.velocity.X = 0;
+            OvermorrowNPC.StartRetreatCooldown();
         }
 
         public override void Update()

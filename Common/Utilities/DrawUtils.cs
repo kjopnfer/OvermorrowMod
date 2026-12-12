@@ -5,17 +5,66 @@ using Terraria;
 using Microsoft.Xna.Framework.Graphics;
 using System.Reflection;
 using Microsoft.Xna.Framework;
+using Terraria.ModLoader;
 
 namespace OvermorrowMod.Common.Utilities
 {
     public static class DrawUtils
     {
+        private const float SoftGlowBrightSpan = 0.5f;
+
         public static Color ColorLerp3(Color a, Color b, Color c, float t)
         {
             if (t < 0.5f) // 0.0 to 0.5 goes to a -> b
                 return Color.Lerp(a, b, t / 0.5f);
             else // 0.5 to 1.0 goes to b -> c
                 return Color.Lerp(b, c, (t - 0.5f) / 0.5f);
+        }
+
+        public static Color GradientLerp(Color[] stops, float t)
+        {
+            float scaled = MathHelper.Clamp(t, 0f, 1f) * (stops.Length - 1);
+            int index = Math.Min((int)scaled, stops.Length - 2);
+            return Color.Lerp(stops[index], stops[index + 1], scaled - index);
+        }
+
+        public static void DrawSoftGlow(SpriteBatch spriteBatch, Vector2 center, Vector2 size, Color color)
+        {
+            Texture2D texture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "star_05").Value;
+            Vector2 textureScale = size / (texture.Width * SoftGlowBrightSpan);
+            spriteBatch.Draw(texture, center, null, color, 0f, texture.Size() / 2f, textureScale, SpriteEffects.None, 0f);
+        }
+
+        /// <summary>
+        /// Flashes in, holds, then shrinks away as progress goes from 0 to 1. Expects an additive SpriteBatch.
+        /// </summary>
+        public static void DrawCrossGlint(SpriteBatch spriteBatch, Vector2 worldPosition, Color color, float progress, float rotation = 0f)
+        {
+            if (progress < 0f || progress > 1f) return;
+
+            float alpha;
+            float widthScale;
+            if (progress <= 0.2f)
+            {
+                alpha = progress / 0.2f * 0.8f;
+                widthScale = progress / 0.2f;
+            }
+            else if (progress <= 0.4f)
+            {
+                alpha = 1f;
+                widthScale = 1f;
+            }
+            else
+            {
+                float fade = (progress - 0.4f) / 0.6f;
+                alpha = (1f - fade) * 0.8f;
+                widthScale = 1f - fade;
+            }
+
+            Texture2D texture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "star_06").Value;
+            Vector2 position = worldPosition - Main.screenPosition;
+            spriteBatch.Draw(texture, position, null, color * alpha, rotation + MathHelper.PiOver2, texture.Size() * 0.5f, new Vector2(0.05f * widthScale, 0.35f), SpriteEffects.None, 0);
+            spriteBatch.Draw(texture, position, null, color * alpha, rotation, texture.Size() * 0.5f, new Vector2(0.05f * widthScale, 0.25f), SpriteEffects.None, 0);
         }
 
         public static bool HasParameter(this Effect effect, string name)

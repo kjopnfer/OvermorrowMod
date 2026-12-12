@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Misc;
 using OvermorrowMod.Content.Tiles.Archives;
+using OvermorrowMod.Core.Loot;
 using OvermorrowMod.Core.WorldGeneration;
 using ReLogic.Utilities;
 using Terraria;
@@ -19,6 +20,7 @@ namespace OvermorrowMod.Common.RoomManager
 
         public bool HasBeenInteracted = false;
         public int SiblingTEID = -1;
+        public int Zone;
         public DoorState State = DoorState.Closed;
         public int StateTimer = 0;
 
@@ -34,6 +36,7 @@ namespace OvermorrowMod.Common.RoomManager
 
         public bool RewardPending;
         public int[] RewardOffers = [];
+        public Rarity[] RewardFloors = [];
         private bool rewardRestored;
 
         public const int OpenAnimationTicks = 90;
@@ -167,6 +170,7 @@ namespace OvermorrowMod.Common.RoomManager
             {
                 orch.LeftDoorTEID = leftDoorID;
                 orch.RightDoorTEID = rightDoorID;
+                orch.Zone = Zone;
                 return orch;
             }
             return null;
@@ -177,23 +181,27 @@ namespace OvermorrowMod.Common.RoomManager
             if (!RewardPending || rewardRestored) return;
 
             rewardRestored = true;
-            SpawnOrchestrator(0)?.RestoreEnded(RewardOffers);
+            SpawnOrchestrator(0)?.RestoreEnded(RewardOffers, RewardFloors);
         }
 
         public override void SaveData(TagCompound tag)
         {
             tag["Sibling"] = SiblingTEID;
+            tag["Zone"] = Zone;
             tag["Disabled"] = IsDisabled || DisableAfterOpen;
             tag["RewardPending"] = RewardPending;
             tag["RewardOffers"] = RewardOffers;
+            tag["RewardFloors"] = System.Array.ConvertAll(RewardFloors, floor => (int)floor);
         }
 
         public override void LoadData(TagCompound tag)
         {
             SiblingTEID = tag.Get<int>("Sibling");
+            Zone = tag.GetInt("Zone");
             IsDisabled = tag.Get<bool>("Disabled");
             RewardPending = tag.GetBool("RewardPending");
             RewardOffers = tag.GetIntArray("RewardOffers");
+            RewardFloors = System.Array.ConvertAll(tag.GetIntArray("RewardFloors"), floor => (Rarity)floor);
         }
 
         public override void Update()

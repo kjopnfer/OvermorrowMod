@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
-using OvermorrowMod.Core.Effects;
+using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.Items.RarityNames;
 using System;
 using Terraria;
@@ -42,7 +42,7 @@ namespace OvermorrowMod.Content.Items.Archives
         {
             float pulse = 0.5f - 0.5f * MathF.Cos(MathHelper.TwoPi * Main.GlobalTimeWrappedHourly / GlowPeriod);
             Vector2 spriteCenter = Item.Bottom - new Vector2(0f, TextureAssets.Item[Type].Height() / 2f);
-            SoftGlow.Draw(spriteBatch, spriteCenter - Main.screenPosition, new Vector2(GlowSize * MathHelper.Lerp(MinGlowScale, MaxGlowScale, pulse)), GlowColor with { A = 0 } * MathHelper.Lerp(MinGlowOpacity, MaxGlowOpacity, pulse));
+            DrawUtils.DrawSoftGlow(spriteBatch, spriteCenter - Main.screenPosition, new Vector2(GlowSize * MathHelper.Lerp(MinGlowScale, MaxGlowScale, pulse)), GlowColor with { A = 0 } * MathHelper.Lerp(MinGlowOpacity, MaxGlowOpacity, pulse));
             return true;
         }
 

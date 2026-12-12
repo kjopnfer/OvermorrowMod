@@ -62,17 +62,20 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
         /// Determines whether we have activated the Heal after killing an enemy.
         /// </summary>
         public bool WarriorsResolveTriggered { get; private set; } = false;
+        private bool resolveCritSpent;
+
         protected override void UpdateAccessoryEffects(Player player)
         {
             if (WarriorsEpicCooldown > 0) WarriorsEpicCooldown--;
 
             if (!player.HasBuff<WarriorsResolve>())
-                WarriorsResolveTriggered = false;
-
-            if (player.HasBuff<WarriorsResolve>() && !WarriorsResolveTriggered)
             {
-                player.GetCritChance(DamageClass.Melee) += 100; // 100% crit chance bonus
+                WarriorsResolveTriggered = false;
+                resolveCritSpent = false;
             }
+
+            if (player.HasBuff<WarriorsResolve>() && !resolveCritSpent)
+                player.GetCritChance(DamageClass.Melee) += 100;
         }   
 
         protected override void SetAccessoryEffects(AccessoryDefinition definition)
@@ -107,6 +110,8 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                     instance.WarriorsResolveTriggered = true;
                 }
             );
+
+            definition.AddStrikeEffect(condition: (player, target, hit, damageDone) => player.HasBuff<WarriorsResolve>() && hit.DamageType.CountsAsClass(DamageClass.Melee), effect: (player, target, hit, damageDone) => GetInstance<WarriorsEpic>(player).resolveCritSpent = true);
 
             definition.AddVigorEffect(
                 condition: (player) => true, // Vigor keyword already checks for 80%+ health

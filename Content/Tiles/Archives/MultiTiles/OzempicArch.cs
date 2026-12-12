@@ -4,9 +4,6 @@ using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Tiles.Archives
 {
-    /// <summary>
-    /// One column of the OzempicArch sheet, placed with the column index as its style.
-    /// </summary>
     public abstract class OzempicArchColumn : WoodenArchSplit
     {
         private static readonly int[] ColumnHeights = [6, 5, 4, 3, 3, 3, 3, 3, 3, 4, 5, 6];

@@ -55,6 +55,7 @@ namespace OvermorrowMod.Common.Items.Daggers
             Projectile.width = 1;
             Projectile.height = 1;
             Projectile.friendly = true;
+            Projectile.DamageType = DamageClass.Melee;
             Projectile.timeLeft = BaseTotalTime;
             Projectile.tileCollide = false;
             Projectile.ignoreWater = true;
@@ -166,13 +167,15 @@ namespace OvermorrowMod.Common.Items.Daggers
             SetupLayers();
         }
 
-        protected virtual void SetupLayers()
+        protected virtual void SetupLayers() => AddDaggerSlashLayers(slashRenderer, SlashColor);
+
+        public static void AddDaggerSlashLayers(SlashRenderer slashRenderer, Color slashColor)
         {
             Texture2D dissolvedTexture = ModContent.Request<Texture2D>(AssetDirectory.SlashTrails + "Blurred", AssetRequestMode.ImmediateLoad).Value;
             Texture2D laserTexture = ModContent.Request<Texture2D>(AssetDirectory.SlashTrails + "Edge", AssetRequestMode.ImmediateLoad).Value;
 
             float opacity = 0.3f;
-            slashRenderer.AddLayer(new SlashLayer(dissolvedTexture, SlashColor * opacity * 0.5f, 1f, 1f)
+            slashRenderer.AddLayer(new SlashLayer(dissolvedTexture, slashColor * opacity * 0.5f, 1f, 1f)
             {
                 Opacity = 0.5f,
                 WidthScale = 0.5f,
@@ -442,7 +445,7 @@ namespace OvermorrowMod.Common.Items.Daggers
             }
 
             UpdateSlashPath(drawProgress);
-            UpdateLayerProperties(drawProgress, fadeProgress);
+            UpdateDaggerSlashLayers(slashRenderer, drawProgress, fadeProgress);
             UpdateArmAnimation(windupProgress, drawProgress);
         }
 
@@ -497,7 +500,7 @@ namespace OvermorrowMod.Common.Items.Daggers
             slashRenderer.UpdatePath(partialPath);
         }
 
-        private void UpdateLayerProperties(float drawProgress, float fadeProgress)
+        public static void UpdateDaggerSlashLayers(SlashRenderer slashRenderer, float drawProgress, float fadeProgress)
         {
             // Set the fade progress on the renderer
             slashRenderer.FadeProgress = fadeProgress;

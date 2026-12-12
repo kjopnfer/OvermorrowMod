@@ -60,6 +60,14 @@ namespace OvermorrowMod.Core.Items.RarityNames
             return style != null;
         }
 
+        public static RarityNameStyle For(Rarity rarity) => rarity switch
+        {
+            Rarity.Rare => Rare,
+            Rarity.Epic => Epic,
+            Rarity.Legendary => Legendary,
+            _ => Common,
+        };
+
         public static readonly RarityNameStyle Common = new()
         {
             Light = new Color(196, 247, 216),

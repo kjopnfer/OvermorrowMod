@@ -20,6 +20,9 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
 {
     public class HammerSwing : ModProjectile
     {
+        private const int BaseDamage = 12;
+        private const float DefenseShare = 0.5f;
+
         public override string Texture => AssetDirectory.ArchiveItems + "ArcanistsHammer";
         public override void SetDefaults()
         {
@@ -32,6 +35,15 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
         }
 
         public override bool? CanDamage() => canDamage;
+
+        private Vector2 SweepStart => Main.player[Projectile.owner].Center;
+        private Vector2 SweepEnd => Projectile.Center + Projectile.DirectionFrom(SweepStart) * Projectile.width / 2f;
+
+        public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
+        {
+            float collisionPoint = 0f;
+            return Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(), SweepStart, SweepEnd, Projectile.width, ref collisionPoint);
+        }
 
         public override void OnSpawn(IEntitySource source)
         {
@@ -49,7 +61,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
             if (!player.active)
                 Projectile.Kill();
 
-            Projectile.damage = player.statDefense;
+            Projectile.damage = BaseDamage + (int)(player.statDefense * DefenseShare);
             Projectile.timeLeft = 5;
 
             const float fadeInTime = 30f;
@@ -150,13 +162,8 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                 Pitch = 1f
             });
 
-            var hitboxHeight = 140;
-            Vector2 swordStart = Projectile.Center;
-            Vector2 swordEnd = Projectile.Bottom + new Vector2(0, -hitboxHeight).RotatedBy(Projectile.rotation);
-
-            Vector2 hitPoint = Vector2.Lerp(swordStart, swordEnd,
-                MathHelper.Clamp(Vector2.Dot(target.Center - swordStart, swordEnd - swordStart) /
-                Vector2.DistanceSquared(swordStart, swordEnd), 0f, 1f));
+            Vector2 sweep = SweepEnd - SweepStart;
+            Vector2 hitPoint = SweepStart + sweep * MathHelper.Clamp(Vector2.Dot(target.Center - SweepStart, sweep) / sweep.LengthSquared(), 0f, 1f);
 
             Texture2D sparkTexture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "trace_01", AssetRequestMode.ImmediateLoad).Value;
             Texture2D circleTexture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05", AssetRequestMode.ImmediateLoad).Value;
@@ -189,7 +196,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
         public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
         {
             modifiers.ArmorPenetration += target.defense;
-            //modifiers.SourceDamage += target.defense;
+            modifiers.FlatBonusDamage += (int)(target.defense * DefenseShare);
         }
 
         public override void OnKill(int timeLeft)

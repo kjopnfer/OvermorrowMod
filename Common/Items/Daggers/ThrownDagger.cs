@@ -469,37 +469,12 @@ namespace OvermorrowMod.Common.Items.Daggers
         {
             if (AIState != (int)AIStates.Thrown || AICounter > 40) return;
 
-            float progress = AICounter / 40f;
             Vector2 knifeDirection = new Vector2(15, -15).RotatedBy(Projectile.rotation);
-            Vector2 center = Projectile.Center + knifeDirection;
-
-            Texture2D slashTexture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "star_06").Value;
-
-            float alpha = 0f;
-            float scaleX = 1f;
-
-            if (progress <= 0.2f)
-            {
-                alpha = (progress / 0.2f) * 0.8f;
-                scaleX = progress / 0.2f;
-            }
-            else if (progress <= 0.4f)
-            {
-                alpha = 1f;
-                scaleX = 1f;
-            }
-            else
-            {
-                float fadeProgress = (progress - 0.4f) / 0.6f;
-                alpha = (1f - fadeProgress) * 0.8f;
-                scaleX = 1f - fadeProgress;
-            }
 
             Main.spriteBatch.End();
             Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Additive, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);
 
-            Main.spriteBatch.Draw(slashTexture, center - Main.screenPosition, null, TrailColor * alpha, 0f + MathHelper.PiOver2, slashTexture.Size() * 0.5f, new Vector2(0.05f * scaleX, 0.35f), SpriteEffects.None, 0);
-            Main.spriteBatch.Draw(slashTexture, center - Main.screenPosition, null, TrailColor * alpha, 0f, slashTexture.Size() * 0.5f, new Vector2(0.05f * scaleX, 0.25f), SpriteEffects.None, 0);
+            DrawUtils.DrawCrossGlint(Main.spriteBatch, Projectile.Center + knifeDirection, TrailColor, AICounter / 40f);
 
             Main.spriteBatch.End();
             Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);

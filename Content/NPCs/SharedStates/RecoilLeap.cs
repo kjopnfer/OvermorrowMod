@@ -22,7 +22,7 @@ namespace OvermorrowMod.Content.NPCs
 
         public override bool CanExecute()
         {
-            if (!OvermorrowNPC.TookSustainedDamage()) return false;
+            if (!OvermorrowNPC.RetreatReady || !OvermorrowNPC.TookSustainedDamage()) return false;
             return Main.rand.NextFloat() < OvermorrowNPC.Personality.Reactivity;
         }
 
@@ -38,6 +38,7 @@ namespace OvermorrowMod.Content.NPCs
         public override void Exit()
         {
             NPC.velocity.X = 0;
+            OvermorrowNPC.StartRetreatCooldown();
         }
 
         public override void Update()

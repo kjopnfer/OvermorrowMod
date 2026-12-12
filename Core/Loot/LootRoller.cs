@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using OvermorrowMod.Core.Globals;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
@@ -11,14 +12,14 @@ namespace OvermorrowMod.Core.Loot
 {
     public static class LootRoller
     {
-        public static int[] RollOffers(LootPool pool, RarityModifier modifier, ItemKind allowedKinds, int count, Player player, ItemKind favoredKinds = ItemKind.None, ICollection<int> exclude = null, Rarity minRarity = Rarity.Common)
+        public static int[] RollOffers(LootPool pool, RarityModifier modifier, ItemKind allowedKinds, int count, Player player, ItemKind favoredKinds = ItemKind.None, ICollection<int> exclude = null, IReadOnlyList<Rarity> floors = null)
         {
             if (pool == null || count <= 0) return Array.Empty<int>();
 
             ItemKind chosenKind = PickOneKind(allowedKinds, favoredKinds);
             if (chosenKind == ItemKind.None) return Array.Empty<int>();
 
-            var candidates = Candidates(pool, chosenKind, exclude, minRarity);
+            var candidates = Candidates(pool, chosenKind, exclude, Rarity.Common);
             if (candidates.Count == 0) return Array.Empty<int>();
 
             ItemType activeClasses = ComputeActiveClasses(player);
@@ -26,22 +27,25 @@ namespace OvermorrowMod.Core.Loot
 
             var bagPlayer = player.GetModPlayer<LootPlayer>();
             var offered = new List<int>(count);
+            var offeredFloors = new List<Rarity>(count);
 
             for (int i = 0; i < count; i++)
             {
-                Rarity rolledRarity = SampleRarity(effectiveWeights, minRarity);
-                var bucket = SelectBucket(candidates, rolledRarity);
-                if (bucket.Count == 0) break;
+                Rarity floor = FloorAt(floors, i);
+                Rarity rolledRarity = SampleRarity(effectiveWeights, floor);
+                var bucket = SelectBucket(candidates, rolledRarity, floor);
+                if (bucket.Count == 0) continue;
 
                 int? pick = WeightedPickFromBucket(bucket, activeClasses, chosenKind, player, pool.GetType(), bagPlayer, offered);
                 if (pick == null) continue;
 
                 offered.Add(pick.Value);
+                offeredFloors.Add(floor);
                 bagPlayer.RecordOffered(pool.GetType(), pick.Value);
             }
 
-            ApplyRelevanceGuarantee(offered, candidates, activeClasses);
-            ApplyHybridSeeding(offered, candidates, activeClasses, chosenKind);
+            ApplyRelevanceGuarantee(offered, offeredFloors, candidates, activeClasses);
+            ApplyHybridSeeding(offered, offeredFloors, candidates, activeClasses, chosenKind);
 
             return offered.ToArray();
         }
@@ -62,7 +66,7 @@ namespace OvermorrowMod.Core.Loot
             var bagPlayer = player.GetModPlayer<LootPlayer>();
 
             Rarity rolledRarity = SampleRarity(effectiveWeights, minRarity);
-            var bucket = SelectBucket(candidates, rolledRarity);
+            var bucket = SelectBucket(candidates, rolledRarity, minRarity);
             if (bucket.Count == 0) return 0;
 
             int? pick = WeightedPickFromBucket(bucket, activeClasses, kind, player, pool.GetType(), bagPlayer, new List<int>());
@@ -72,16 +76,9 @@ namespace OvermorrowMod.Core.Loot
             return pick.Value;
         }
 
-        public static Rarity LowestRarity(IEnumerable<int> itemIds)
-        {
-            Rarity lowest = Rarity.Legendary;
-            foreach (int id in itemIds)
-            {
-                if (LootMetadata.TryGetAny(id, out var meta) && meta.Rarity < lowest)
-                    lowest = meta.Rarity;
-            }
-            return lowest;
-        }
+        public static Rarity[] RaritiesOf(IEnumerable<int> itemIds) => itemIds.Select(LootMetadata.RarityOf).ToArray();
+
+        public static Rarity FloorAt(IReadOnlyList<Rarity> floors, int slot) => floors != null && slot < floors.Count ? floors[slot] : Rarity.Common;
 
         /// <summary>
         /// Gives <paramref name="player"/> a reward picked from an offer: a collectible is applied directly, any other item is
@@ -177,9 +174,9 @@ namespace OvermorrowMod.Core.Loot
             return floored.Sum > 0 ? floored.Sample(Main.rand) : minRarity;
         }
 
-        private static List<(int Type, LootMetadataEntry Meta)> SelectBucket(List<(int Type, LootMetadataEntry Meta)> candidates, Rarity rolledRarity)
+        private static List<(int Type, LootMetadataEntry Meta)> SelectBucket(List<(int Type, LootMetadataEntry Meta)> candidates, Rarity rolledRarity, Rarity floor)
         {
-            for (int r = (int)rolledRarity; r >= 0; r--)
+            for (int r = (int)rolledRarity; r >= (int)floor; r--)
             {
                 var bucket = new List<(int, LootMetadataEntry)>();
                 foreach (var c in candidates)
@@ -292,7 +289,7 @@ namespace OvermorrowMod.Core.Loot
             return s != null && !s.IsAir;
         }
 
-        private static void ApplyRelevanceGuarantee(List<int> offered, List<(int Type, LootMetadataEntry Meta)> candidates, ItemType activeClasses)
+        private static void ApplyRelevanceGuarantee(List<int> offered, List<Rarity> offeredFloors, List<(int Type, LootMetadataEntry Meta)> candidates, ItemType activeClasses)
         {
             if (activeClasses == ItemType.None) return;
             if (offered.Count == 0) return;
@@ -308,23 +305,15 @@ namespace OvermorrowMod.Core.Loot
             }
             if (anyIntersect) return;
 
-            int? swap = null;
             foreach (var c in candidates)
             {
                 if (offered.Contains(c.Type)) continue;
-                if ((c.Meta.Affinities & activeClasses) != ItemType.None)
-                {
-                    swap = c.Type;
-                    break;
-                }
+                if ((c.Meta.Affinities & activeClasses) != ItemType.None && TrySwapIn(offered, offeredFloors, c))
+                    return;
             }
-            if (swap == null) return;
-
-            int replaceIdx = Main.rand.Next(offered.Count);
-            offered[replaceIdx] = swap.Value;
         }
 
-        private static void ApplyHybridSeeding(List<int> offered, List<(int Type, LootMetadataEntry Meta)> candidates, ItemType activeClasses, ItemKind chosenKind)
+        private static void ApplyHybridSeeding(List<int> offered, List<Rarity> offeredFloors, List<(int Type, LootMetadataEntry Meta)> candidates, ItemType activeClasses, ItemKind chosenKind)
         {
             if (activeClasses == ItemType.None) return;
             if (activeClasses.BitCount() != 1) return;
@@ -336,20 +325,26 @@ namespace OvermorrowMod.Core.Loot
                 if (LootMetadata.TryGetAny(t, out var m) && m.Affinities.BitCount() > 1 && (m.Affinities & activeClasses) != ItemType.None) return;
             }
 
-            int? hybrid = null;
             foreach (var c in candidates)
             {
                 if (offered.Contains(c.Type)) continue;
-                if (c.Meta.Affinities.BitCount() > 1 && (c.Meta.Affinities & activeClasses) != ItemType.None)
-                {
-                    hybrid = c.Type;
-                    break;
-                }
+                if (c.Meta.Affinities.BitCount() > 1 && (c.Meta.Affinities & activeClasses) != ItemType.None && TrySwapIn(offered, offeredFloors, c))
+                    return;
             }
-            if (hybrid == null) return;
+        }
 
-            int replaceIdx = Main.rand.Next(offered.Count);
-            offered[replaceIdx] = hybrid.Value;
+        private static bool TrySwapIn(List<int> offered, List<Rarity> offeredFloors, (int Type, LootMetadataEntry Meta) candidate)
+        {
+            var eligible = new List<int>();
+            for (int i = 0; i < offered.Count; i++)
+            {
+                if (candidate.Meta.Rarity >= offeredFloors[i])
+                    eligible.Add(i);
+            }
+            if (eligible.Count == 0) return false;
+
+            offered[eligible[Main.rand.Next(eligible.Count)]] = candidate.Type;
+            return true;
         }
     }
 }

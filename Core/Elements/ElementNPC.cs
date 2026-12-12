@@ -41,10 +41,28 @@ namespace OvermorrowMod.Core.Elements
 
         public override bool InstancePerEntity => true;
 
+        /// <summary>
+        /// Fires when a meter fills, including when the fill sets off a reaction instead of a burst.
+        /// </summary>
+        public static event Action<NPC, ElementMeter> OnTrigger;
+
         private readonly List<ElementMeter> meters = new();
         private readonly int[] bursts = new int[ElementPoints.Count];
+        private readonly float[] exposure = new float[ElementPoints.Count];
+        private readonly uint[] exposedUntil = new uint[ElementPoints.Count];
 
         public IReadOnlyList<ElementMeter> Meters => meters;
+
+        /// <summary>
+        /// Expires after the next update.
+        /// </summary>
+        public void Expose(ElementType type, float damageTakenBonus)
+        {
+            exposure[(int)type] = damageTakenBonus;
+            exposedUntil[(int)type] = Main.GameUpdateCount + 1;
+        }
+
+        public float DamageTakenMultiplier(ElementType type) => Main.GameUpdateCount <= exposedUntil[(int)type] ? 1f + exposure[(int)type] : 1f;
 
         public ElementMeter TriggeredMeter(ElementType type) => meters.Find(meter => meter.Type == type && meter.Triggered);
 
@@ -55,7 +73,7 @@ namespace OvermorrowMod.Core.Elements
             _ => 0.1f,
         };
 
-        public float Threshold(NPC npc, ElementType type) => ElementDefinition.Of(type).BaseThreshold * Math.Min(1f + bursts[(int)type] * ThresholdGrowth(npc), MaxThresholdScale);
+        public float Threshold(NPC npc, ElementType type) => ElementDefinition.Of(type).BaseThreshold * DebuffResistanceNPC.Of(npc) * Math.Min(1f + bursts[(int)type] * ThresholdGrowth(npc), MaxThresholdScale);
 
         public void AddPoints(NPC npc, ElementType type, float points, int owner)
         {
@@ -85,6 +103,7 @@ namespace OvermorrowMod.Core.Elements
                 meter.Timer = 0;
             }
 
+            OnTrigger?.Invoke(npc, meter);
             if (CursedInfernoNPC.TryReact(npc, type)) return;
 
             ElementPopups.Spawn(npc, type);
