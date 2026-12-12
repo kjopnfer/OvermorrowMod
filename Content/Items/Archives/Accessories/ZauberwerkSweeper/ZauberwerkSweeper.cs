@@ -1,17 +1,22 @@
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Items;
 using OvermorrowMod.Common.Items.Guns;
+using OvermorrowMod.Common.Tooltips;
+using OvermorrowMod.Core.Interfaces;
 using OvermorrowMod.Core.Items.Accessories;
 using OvermorrowMod.Core.Loot;
 using OvermorrowMod.Core.Loot.Pools;
+using System.Collections.Generic;
 using Terraria;
+using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.Archives.Accessories
 {
     [Loot<ArchivePool>(ItemType.Ranged | ItemType.Magic, Rarity.Rare)]
-    public class ZauberwerkSweeper : OvermorrowAccessory
+    public class ZauberwerkSweeper : OvermorrowAccessory, ITooltipEntities
     {
         private static readonly Stat ManaToCharge = Stat.Flat(100).Lower();
         private static readonly Stat SweepDamage = Stat.Flat(30);
@@ -20,6 +25,13 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
         private const float SweepKnockback = 4f;
 
         public override string Texture => AssetDirectory.ArchiveItems + Name;
+
+        public List<TooltipEntity> TooltipObjects()
+        {
+            static string Text(string key) => Language.GetTextValue(LocalizationPath.TooltipEntities + "ZauberwerkMop." + key);
+
+            return [new ProjectileTooltip(ModContent.Request<Texture2D>(AssetDirectory.Tooltips + "Default").Value, Text("DisplayName"), [Text("Description.Line0")], "{SweepDamage}", ProjectileTooltipType.Projectile, DamageClass.Magic)];
+        }
 
         private bool charged;
         private int manaSpent;
@@ -56,7 +68,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
 
         public void AddMana(int amount)
         {
-            if (charged) return;
+            if (charged || cooldown > 0) return;
 
             manaSpent += amount;
             if (manaSpent < ValueInt(ManaToCharge)) return;
@@ -74,7 +86,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
             }
 
             bool empty = gun != null && gun.ShotsFired >= gun.MaxShots;
-            if (empty && !gunWasEmpty && gun.Projectile.whoAmI == watchedGun) charged = true;
+            if (empty && !gunWasEmpty && gun.Projectile.whoAmI == watchedGun && cooldown == 0) charged = true;
 
             watchedGun = gun?.Projectile.whoAmI ?? -1;
             gunWasEmpty = empty;

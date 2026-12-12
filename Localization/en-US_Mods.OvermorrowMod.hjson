@@ -432,6 +432,11 @@ TooltipEntities: {
 		}
 	}
 
+	ZauberwerkMop: {
+		DisplayName: Zauberwerk Mop
+		Description.Line0: • Turns around when it hits a wall
+	}
+
 	CandleBurst: {
 		DisplayName: Candle Burst
 
@@ -720,7 +725,7 @@ Items: {
 		DisplayName: Zauberwerk Sweeper
 		Tooltip:
 			'''
-			Emptying a magazine or spending {ManaToCharge} mana summons a mop that sweeps across the ground for {SweepDamage} magic damage
+			Emptying a magazine or spending {ManaToCharge} mana summons a <Projectile:Zauberwerk Mop> that sweeps across the ground
 			{Cooldown} cooldown
 			'''
 	}
