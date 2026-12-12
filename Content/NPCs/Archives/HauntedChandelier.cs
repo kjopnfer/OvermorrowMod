@@ -30,7 +30,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             NPC.height = 60;
             NPC.lifeMax = 1000;
             NPC.immortal = true;
-            NPC.damage = 75;
+            NPC.damage = 35;
             //NPC.hide = true;
             NPC.dontTakeDamage = true;
             NPC.noGravity = true;
