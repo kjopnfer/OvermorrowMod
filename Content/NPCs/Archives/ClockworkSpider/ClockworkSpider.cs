@@ -167,7 +167,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
             return currentState is ClockworkSpiderPinball;
         }
 
-        public bool IsOnCeiling => NPC.noGravity;
+        public bool IsOnCeiling => NPC.noGravity && AIStateMachine.GetCurrentSubstate() is not ClockworkSpiderPinball;
+
+        public override bool UsesCustomGrounding => !IsOnCeiling;
         public override void AI()
         {
             AIStateMachine.Update(this);
@@ -224,7 +226,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                         NPC.frameCounter++;
                         if (NPC.frameCounter % 6 == 0)
                         {
-                            yFrame = (yFrame + 1) % 8;
+                            Step();
                         }
                     }
                     else
@@ -239,10 +241,10 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     xFrame = 0;
                     if (NPC.frameCounter++ % 6 == 0)
                     {
-                        yFrame = (yFrame + 1) % 8;
+                        Step();
                     }
 
-                    if (Math.Abs(NPC.velocity.X) > 3)
+                    if (Math.Abs(NPC.velocity.X) > RunSpeed)
                     {
                         xFrame = 1;
 
@@ -301,6 +303,18 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
         }
 
+        private static readonly SoundStyle StepSound = new($"{nameof(OvermorrowMod)}/Sounds/MetalSlam") { MaxInstances = 2, PitchVariance = 0.15f, Volume = 0.12f, Pitch = 1f };
+
+        private const float RunSpeed = 3f;
+
+        private void Step()
+        {
+            yFrame = (yFrame + 1) % 8;
+            bool footfall = Math.Abs(NPC.velocity.X) > RunSpeed ? yFrame is 1 or 2 : yFrame is 0 or 4;
+            if (footfall && NPC.velocity.X != 0)
+                SoundEngine.PlaySound(StepSound, NPC.Center);
+        }
+
         int xFrame = 0;
         int yFrame = 0;
         public override void FindFrame(int frameHeight)
@@ -334,10 +348,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
             var spriteEffects = NPC.direction == 1 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
             Vector2 drawOffset = new Vector2(0, -4);
 
-            var swapCondition = (currentState is ClockworkSpiderSwap || IsStunned) && NPC.noGravity;
-            if (currentState is CeilingWalk || swapCondition)
+            if (IsOnCeiling)
             {
-                spriteEffects |= SpriteEffects.FlipVertically; // Add vertical flip
+                spriteEffects |= SpriteEffects.FlipVertically;
                 drawOffset = new Vector2(0, 4);
             }
 
@@ -384,7 +397,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public override void ModifyNPCLoot(NPCLoot npcLoot)
         {
             npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<ArchiveKey>(), chanceDenominator: 10));
-            npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<MonkeyStoneGreen>(), chanceDenominator: 1));
+            npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<MonkeyStoneBlue>(), chanceDenominator: 4));
         }
     }
 }
