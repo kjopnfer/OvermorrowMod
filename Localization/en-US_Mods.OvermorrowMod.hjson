@@ -9,7 +9,7 @@ UI: {
 	ReloadBindHint: Reload key unbound: bind one in Controls
 	PlaceTrapHint: Press {0} to place a trap
 	UnboundKey: "[unbound]"
-	ElementDamage: "{0} {{Keyword:{1}}}"
+	ElementDamage: "{0} {{Keyword:{1}}} affliction"
 
 	ElementPopup: {
 		Burn: ON FIRE!
@@ -589,17 +589,17 @@ LoadingTips: {
 Keywords: {
 	Burn: {
 		DisplayName: Burn
-		Description: Fills a meter. When full, deals damage and sets the target on fire.
+		Description: Burn affliction fills a meter. When full, deals damage and sets the target on fire.
 	}
 
 	Poison: {
 		DisplayName: Poison
-		Description: Fills a small meter. When full, the target takes 10% of the meter as damage each second
+		Description: Poison affliction fills a small meter. When full, the target takes 10% of the meter as damage each second
 	}
 
 	Necrotic: {
 		DisplayName: Necrotic
-		Description: Fills a large meter. Bursts for 10% of max life when full. Weaker on bosses
+		Description: Necrotic affliction fills a large meter. Bursts for 10% of max life when full. Weaker on bosses
 	}
 
 	Collectible: {
@@ -848,7 +848,7 @@ Items: {
 		DisplayName: Phoenix Blaster
 		Tooltip:
 			'''
-			{Keyword:Reload}: Release a burst of flame that adds 40 {Keyword:Burn} and inflicts <Debuff:Phoenix Mark>
+			{Keyword:Reload}: Release a burst of flame that applies 40 {Keyword:Burn} affliction and inflicts <Debuff:Phoenix Mark>
 			{Keyword:Misfire}: Damage yourself, inflicting <Debuff:On Fire!>
 			'''
 	}
@@ -1047,7 +1047,7 @@ Items: {
 		DisplayName: Snakebite
 		Tooltip:
 			'''
-			Melee and ranged weapons gain {Increase:{PoisonPoints}} {Keyword:Poison}
+			Melee and ranged weapons deal {Increase:{PoisonPoints}} {Keyword:Poison} affliction
 			Melee and ranged weapons gain {Increase:{ArmorPenetration}} armor penetration
 			'''
 	}
@@ -1056,8 +1056,8 @@ Items: {
 		DisplayName: Sickening Snack
 		Tooltip:
 			'''
-			Ranged weapons gain {Increase:{PoisonPoints}} {Keyword:Poison}
-			Poisoned enemies sprout mushrooms that deal {BurstShare} of their current {Keyword:Poison} as damage
+			Ranged weapons deal {Increase:{PoisonPoints}} {Keyword:Poison} affliction
+			Poisoned enemies sprout mushrooms that deal {BurstShare} of their current {Keyword:Poison} affliction as damage
 			'''
 	}
 
