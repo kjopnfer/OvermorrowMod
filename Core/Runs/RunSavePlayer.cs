@@ -106,8 +106,7 @@ namespace OvermorrowMod.Core.Runs
             if (Collision.SolidCollision(position, Player.width, Player.height) || !HasSolidGround(position, Player.width, Player.height)) return;
 
             Player.position = position;
-            Player.velocity = Vector2.Zero;
-            Player.fallStart = (int)(position.Y / 16f);
+            GlobalPlayer.RequestTeleport(position);
         }
 
         public override void PostUpdate()
