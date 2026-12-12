@@ -3,6 +3,7 @@ using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Misc;
 using OvermorrowMod.Content.Tiles.Archives;
 using OvermorrowMod.Core.Loot;
+using OvermorrowMod.Core.Runs;
 using OvermorrowMod.Core.WorldGeneration;
 using ReLogic.Utilities;
 using Terraria;
@@ -118,7 +119,10 @@ namespace OvermorrowMod.Common.RoomManager
             }
 
             if (firstInteractionInPair)
+            {
+                RunSave.Checkpoint();
                 SpawnOrchestrator(OrchestratorTilesAboveFloor);
+            }
         }
 
         public void MarkRewardPending()
