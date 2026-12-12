@@ -1,6 +1,4 @@
-using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
-using OvermorrowMod.Common.CustomCollision;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.NPCs;
 using System;
@@ -18,8 +16,6 @@ namespace OvermorrowMod.Content.NPCs
         private const float HopSpeed = 3.5f;
         private const int MinDriftTicks = 40;
         private const int MaxDriftTicks = 100;
-        private const float MaxColliderRise = 24f;
-        private const float MaxColliderDrop = 24f;
         private static readonly float Margin = ModUtils.TilesToPixels(1.5f);
 
         private readonly float minRange;
@@ -82,20 +78,12 @@ namespace OvermorrowMod.Content.NPCs
                 speed = DriftSpeed;
             }
 
-            if (move != 0 && NPC.collideY && !HasFloorAhead(move))
+            if (move != 0 && NPC.collideY && !NPC.HasFloorAhead(move))
                 move = 0;
 
             NPC.velocity.X = move * speed;
             if (move != 0 && NPC.collideX && NPC.collideY)
                 NPC.velocity.Y = -HopSpeed;
-        }
-
-        private bool HasFloorAhead(int direction)
-        {
-            Vector2 ahead = new Vector2(NPC.Center.X + direction * (NPC.width / 2f + 8), NPC.Bottom.Y + 8);
-            if (TileUtils.IsStandable(ahead) || TileUtils.IsStandable(ahead + new Vector2(0, 16))) return true;
-
-            return CollisionIndex.TryGetGroundBeneath(ahead.X, NPC.Bottom.Y - MaxColliderRise, out float surfaceY) && surfaceY <= NPC.Bottom.Y + MaxColliderDrop;
         }
     }
 }

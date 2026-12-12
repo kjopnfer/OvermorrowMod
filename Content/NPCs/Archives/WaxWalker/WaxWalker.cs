@@ -8,7 +8,6 @@ using OvermorrowMod.Content.Particles;
 using OvermorrowMod.Core.NPCs;
 using OvermorrowMod.Core.Particles;
 using ReLogic.Content;
-using System;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.Audio;
@@ -105,11 +104,10 @@ namespace OvermorrowMod.Content.NPCs.Archives
             new WaxFlameLob(this),
             new WaxFlameRing(this),
             new WaxHomingFlame(this),
-            new WaxPushBack(this),
         };
 
         public override List<BaseMovementState> InitializeMovementStates() => new List<BaseMovementState> {
-            new KeepDistance(this, ModUtils.TilesToPixels(12), ModUtils.TilesToPixels(22), RetreatSpeed),
+            new KeepDistance(this, RetreatRange, ModUtils.TilesToPixels(22), RetreatSpeed),
         };
 
 
@@ -125,11 +123,11 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public float DebuffResistance => 2f;
 
-        private const float RetreatSpeed = 1.2f;
+        public const float RetreatSpeed = 1.2f;
         private const float ModeSwitchChance = 0.7f;
         private const int AttackCooldownTicks = 120;
 
-        public static readonly float PushBackRange = ModUtils.TilesToPixels(5);
+        public static readonly float RetreatRange = ModUtils.TilesToPixels(12);
         private static readonly float MaxFiringRange = ModUtils.TilesToPixels(30);
 
         private uint nextAttackTick;
@@ -140,7 +138,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public bool AttackReady => Main.GameUpdateCount >= nextAttackTick;
 
-        public static bool InFiringRange(float distance) => distance > PushBackRange && distance <= MaxFiringRange;
+        public static bool InFiringRange(float distance) => distance <= MaxFiringRange;
 
         public void FinishAttack()
         {
@@ -153,9 +151,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public override void AI()
         {
             AIStateMachine.Update(this);
-
-            if ((yFrame == 4 || yFrame == 12) && NPC.frameCounter % 6 == 0)
-                SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/MetalSlam") { MaxInstances = 2, PitchVariance = 0.1f, Volume = 0.4f, Pitch = 0.7f }, NPC.Center);
 
             SpawnFlameParticles(FlamePosition);
         }
@@ -223,7 +218,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 if (NPC.frameCounter++ % 6 == 0)
                 {
                     yFrame++;
-                    if (yFrame >= 18) yFrame = 0;
+                    if (yFrame >= WalkFrames) yFrame = 0;
                 }
 
                 return;
@@ -234,19 +229,21 @@ namespace OvermorrowMod.Content.NPCs.Archives
             {
                 case IdleState:
                 case MovementState:
-                    xFrame = 1;
-                    if (Math.Abs(NPC.velocity.X) > 0)
+                case AttackState:
+                    if (NPC.velocity.X != 0)
                     {
-                        NPC.frameCounter++;
-                        if (NPC.frameCounter % 6 == 0)
-                        {
-                            yFrame = (yFrame + 1) % 18;
-                        }
+                        const float GroundPerFrame = 7f;
+                        walkCycle = (walkCycle + NPC.velocity.X * NPC.direction / GroundPerFrame + WalkFrames) % WalkFrames;
+
+                        int previousFrame = yFrame;
+                        xFrame = 1;
+                        yFrame = (int)walkCycle;
+                        if (yFrame != previousFrame && (yFrame == 4 || yFrame == 13))
+                            SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/MetalSlam") { MaxInstances = 2, PitchVariance = 0.1f, Volume = 0.2f, Pitch = 1f }, NPC.Center);
                     }
                     else
                     {
-                        NPC.frameCounter = 0;
-
+                        walkCycle = 0f;
                         xFrame = 0;
                         yFrame = 0;
                     }
@@ -258,8 +255,11 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
         }
 
+        private const int WalkFrames = 18;
+
         int xFrame = 0;
         int yFrame = 0;
+        float walkCycle;
         public override void FindFrame(int frameHeight)
         {
             SetFrame();

@@ -1,6 +1,7 @@
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.NPCs;
+using System;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
@@ -47,7 +48,14 @@ namespace OvermorrowMod.Content.NPCs.Archives
         {
             NPC.velocity.X = 0;
             if (OvermorrowNPC.TargetingModule.HasTarget())
+            {
                 NPC.direction = NPC.GetDirectionFrom(Target.Center);
+
+                int away = -NPC.direction;
+                bool tooClose = Math.Abs(Target.Center.X - NPC.Center.X) < WaxWalker.RetreatRange;
+                if (tooClose && (!NPC.collideY || NPC.HasFloorAhead(away)))
+                    NPC.velocity.X = away * WaxWalker.RetreatSpeed;
+            }
 
             int tick = (int)++OvermorrowNPC.AICounter;
             Walker.WindupProgress = tick < WindupTicks ? tick / (float)WindupTicks : 0f;

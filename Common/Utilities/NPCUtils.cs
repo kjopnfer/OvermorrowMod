@@ -15,6 +15,17 @@ namespace OvermorrowMod.Common.Utilities
         /// </summary>
         public static int ProjectileDamage(this NPC npc) => (int)(npc.damage / (2 * Main.GameModeInfo.EnemyDamageMultiplier));
 
+        public static bool HasFloorAhead(this NPC npc, int direction)
+        {
+            const float MaxColliderRise = 24f;
+            const float MaxColliderDrop = 24f;
+
+            Vector2 ahead = new Vector2(npc.Center.X + direction * (npc.width / 2f + 8), npc.Bottom.Y + 8);
+            if (TileUtils.IsStandable(ahead) || TileUtils.IsStandable(ahead + new Vector2(0, 16))) return true;
+
+            return CollisionIndex.TryGetGroundBeneath(ahead.X, npc.Bottom.Y - MaxColliderRise, out float surfaceY) && surfaceY <= npc.Bottom.Y + MaxColliderDrop;
+        }
+
         /// <summary>
         /// Moves the NPC toward a target position, applying horizontal and vertical movement, and calculates the absolute horizontal and vertical distances to the target.
         /// </summary>
