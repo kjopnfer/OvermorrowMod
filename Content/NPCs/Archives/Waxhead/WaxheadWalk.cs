@@ -18,6 +18,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public override void Enter()
         {
             const int KeepDistance = 150;
+            const int BackOffDistance = 380;
 
             IsFinished = false;
             OvermorrowNPC.AICounter = 0;
@@ -26,6 +27,13 @@ namespace OvermorrowMod.Content.NPCs.Archives
             float offset = Waxhead.TargetCenter.X - Rig.Hip.X;
             float distance = Math.Abs(offset);
             int direction = offset == 0 ? Rig.Facing : Math.Sign(offset);
+
+            if (Waxhead.BackingOff)
+            {
+                if (distance < BackOffDistance && Rig.StepBack(Rig.ClampToArena(Waxhead.TargetCenter.X - direction * BackOffDistance, 80))) return;
+                Waxhead.StopBackingOff();
+            }
+
             float stopX = Rig.ClampToArena(Waxhead.TargetCenter.X - direction * KeepDistance, 80);
 
             if (distance > KeepDistance + 12 && Rig.StepToward(stopX)) return;

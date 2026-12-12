@@ -24,10 +24,16 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public override bool CanBeStunned => false;
 
         public WaxheadRig Rig { get; private set; }
+
         public int AttackCooldown;
+        public int Stomps;
+        public bool BackingOff;
+        private int closeTicks;
 
         public Vector2 TargetCenter => TargetingModule.Target.Center;
+        public float TargetDistance => Math.Abs(TargetCenter.X - Rig.Hip.X);
         public bool TargetBehind => (TargetCenter.X - Rig.Hip.X) * Rig.Facing < -24;
+        public bool CanAttack => AttackCooldown <= 0 && !BackingOff && !TargetBehind;
 
         public override void SafeSetDefaults()
         {
@@ -50,7 +56,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override List<BaseMovementState> InitializeMovementStates() => [new WaxheadWalk(this), new WaxheadTurn(this)];
 
-        public override List<BaseAttackState> InitializeAttackStates() => [new WaxheadFlailThrow(this)];
+        public override List<BaseAttackState> InitializeAttackStates() => [new WaxheadFlailThrow(this), new WaxheadStomp(this)];
 
         public override void OnSpawn(IEntitySource source)
         {
@@ -64,6 +70,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             if (AttackCooldown > 0)
                 AttackCooldown--;
 
+            WatchCloseQuarters();
             AIStateMachine.Update(this);
             Rig.Update();
 
@@ -74,10 +81,33 @@ namespace OvermorrowMod.Content.NPCs.Archives
             SpawnWickFlame();
         }
 
+        private void WatchCloseQuarters()
+        {
+            const int CloseDistance = 200;
+
+            if (TargetDistance <= CloseDistance)
+                closeTicks++;
+            else if (TargetDistance > 260)
+            {
+                closeTicks = 0;
+                Stomps = 0;
+            }
+
+            if (TargetDistance <= CloseDistance && (closeTicks > 240 || Stomps >= 3))
+                BackingOff = true;
+        }
+
+        public void StopBackingOff()
+        {
+            BackingOff = false;
+            closeTicks = 0;
+            Stomps = 0;
+        }
+
         public void PickGait()
         {
             const int ChargeDistance = 690;
-            Rig.Gait = Math.Abs(TargetCenter.X - Rig.Hip.X) > ChargeDistance ? WaxheadGait.Charging : WaxheadGait.Stalking;
+            Rig.Gait = BackingOff || TargetDistance > ChargeDistance ? WaxheadGait.Charging : WaxheadGait.Stalking;
         }
 
         public void HitPlayers(Rectangle area, int damage)
@@ -91,6 +121,12 @@ namespace OvermorrowMod.Content.NPCs.Archives
         }
 
         public void ShakeScreen(Vector2 source, float strength) => Main.instance.CameraModifiers.Add(new PunchCameraModifier(source, Main.rand.NextVector2Unit(), strength, 12f, 10, 1200f));
+
+        public void RollScreen(Vector2 source, float strength)
+        {
+            Main.instance.CameraModifiers.Add(new PunchCameraModifier(source, Vector2.UnitY, strength, 4.8f, 45, 1200f));
+            Main.instance.CameraModifiers.Add(new PunchCameraModifier(source, Vector2.UnitX, strength * 0.3f, 7.9f, 45, 1200f));
+        }
 
         private void SpawnWickFlame()
         {

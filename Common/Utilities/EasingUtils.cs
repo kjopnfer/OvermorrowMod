@@ -18,6 +18,11 @@ namespace OvermorrowMod.Common.Utilities
             return (float)Math.Sqrt(1 - Math.Pow(x - 1, 2));
         }
 
+        public static float EaseOutCubic(float x)
+        {
+            return (float)(1 - Math.Pow(1 - x, 3));
+        }
+
         public static float EaseOutQuint(float x)
         {
             return (float)(1 - Math.Pow(1 - x, 5));
