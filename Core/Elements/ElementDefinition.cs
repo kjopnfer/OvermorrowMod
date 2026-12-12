@@ -47,7 +47,7 @@ namespace OvermorrowMod.Core.Elements
 
         public virtual void Burst(NPC npc, ElementMeter meter) { }
 
-        public static void Strike(NPC npc, int damage, ElementType type, bool dot = false, bool dramatic = false) => Strike(npc, damage, Of(type).Palette.DamageText, dot, dramatic);
+        public static void Strike(NPC npc, int damage, ElementType type, bool dot = false, bool dramatic = false) => Strike(npc, (int)MathF.Round(damage * npc.GetGlobalNPC<ElementNPC>().DamageTakenMultiplier(type)), Of(type).Palette.DamageText, dot, dramatic);
 
         public static void Strike(NPC npc, int damage, Color color, bool dot = false, bool dramatic = false)
         {

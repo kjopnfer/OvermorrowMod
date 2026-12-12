@@ -269,6 +269,11 @@ Biomes: {
 }
 
 Buffs: {
+	FlameVortexCooldown: {
+		DisplayName: Flame Vortex Cooldown
+		Description: Cannot create another Flame Vortex
+	}
+
 	Stealth: {
 		DisplayName: Stealth
 		Description: Mods.OvermorrowMod.Buffs.Stealth.Description
@@ -413,6 +418,17 @@ TooltipEntities: {
 			Line0: • Idles near the player and attacks all nearby enemies
 			Line1: • Whenever you gain another <Projectile:Black Echo>, refresh this minion's expiration time
 			Line2: • Does not take any minion slots
+		}
+	}
+
+	FlameVortex: {
+		DisplayName: Flame Vortex
+
+		Description: {
+			Line0: • Pulls nearby enemies inward
+			Line1: • Deals {Keyword:Burn} damage every {TickInterval}, from {EdgeDamageShare} at the edge up to full damage at the core
+			Line2: • Enemies inside take {BurnDamageTaken} more {Keyword:Burn} damage
+			Line3: • Only one can exist at a time. Creating one inflicts <Debuff:Flame Vortex Cooldown> for {Cooldown}
 		}
 	}
 
@@ -681,6 +697,32 @@ Items: {
 	Spellshot: {
 		DisplayName: Spellshot
 		Tooltip: "{Keyword:Reload}: Converts the last bullet in your magazine to an <Projectile:Arcane Shot>"
+	}
+
+	HeartflameBellows: {
+		DisplayName: Heartflame Bellows
+		Tooltip:
+			'''
+			On {Keyword:Burn} reaction, create a <Projectile:Flame Vortex> for {Duration}
+			'''
+	}
+
+	ContaminatedApplicator: {
+		DisplayName: Contaminated Applicator
+		Tooltip:
+			'''
+			Weapons deal {Increase:{PoisonPoints}} {Keyword:Poison} affliction
+			The first hit on an enemy jabs it with a syringe that applies {InjectPoints} {Keyword:Poison} affliction
+			'''
+	}
+
+	ZauberwerkSweeper: {
+		DisplayName: Zauberwerk Sweeper
+		Tooltip:
+			'''
+			Emptying a magazine or spending {ManaToCharge} mana summons a mop that sweeps across the ground for {SweepDamage} magic damage
+			{Cooldown} cooldown
+			'''
 	}
 
 	QuillcrestHelm: {
@@ -1487,6 +1529,9 @@ Projectiles: {
 	WoodenBow_Held.DisplayName: Wooden Bow_ Held
 	RatCrossSlash.DisplayName: Rat Cross Slash
 	RatThrownDagger.DisplayName: Rat Thrown Dagger
+	FlameVortex.DisplayName: Flame Vortex
+	ApplicatorSyringe.DisplayName: Applicator Syringe
+	ZauberwerkMop.DisplayName: Zauberwerk Mop
 }
 
 CollectibleBonus: {

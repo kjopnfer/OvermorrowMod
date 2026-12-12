@@ -26,13 +26,15 @@ namespace OvermorrowMod.Content.NPCs.Archives
             spriteBatch.Draw(texture, feet, source, color, 0f, origin, scale, effects, 0f);
         }
 
-        public static void DrawGlowBand(SpriteBatch spriteBatch, Vector2 feet, int width, float alpha)
+        public static void DrawGlowBand(SpriteBatch spriteBatch, Vector2 feet, int width, float alpha) => DrawGlowBand(spriteBatch, feet, width, alpha, Color.Orange, Color.HotPink);
+
+        public static void DrawGlowBand(SpriteBatch spriteBatch, Vector2 feet, int width, float alpha, Color bottom, Color top)
         {
             for (int i = 0; i < GlowBandHeight; i++)
             {
                 float progress = i / (float)GlowBandHeight;
                 Rectangle line = new Rectangle((int)(feet.X - width / 2f), (int)feet.Y - i, width, 1);
-                spriteBatch.Draw(TextureAssets.MagicPixel.Value, line, GlowColor(progress) * (alpha * GlowBandAlpha - progress));
+                spriteBatch.Draw(TextureAssets.MagicPixel.Value, line, Color.Lerp(bottom, top, progress) * (alpha * GlowBandAlpha - progress));
             }
         }
 
