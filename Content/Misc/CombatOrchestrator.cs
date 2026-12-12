@@ -417,9 +417,13 @@ namespace OvermorrowMod.Content.Misc
             return new Rectangle((left.Position.X + 1) * 16, top * 16, (right.Position.X - left.Position.X - 1) * 16, (ArchiveLights.CombatRoomHeight + 1) * 16);
         }
 
+        private static CombatOrchestrator OrchestratorOf(OvermorrowNPC enemy) => enemy.CombatOrchestratorWhoAmI is int index && Main.npc[index] is { active: true, ModNPC: CombatOrchestrator orchestrator } ? orchestrator : null;
+
+        public static bool AwaitingFight(OvermorrowNPC enemy) => OrchestratorOf(enemy)?.phase == Phase.Setup;
+
         public static Rectangle? RoomOf(OvermorrowNPC enemy)
         {
-            if (enemy.CombatOrchestratorWhoAmI is not int index || Main.npc[index] is not { active: true, ModNPC: CombatOrchestrator orchestrator }) return null;
+            if (OrchestratorOf(enemy) is not CombatOrchestrator orchestrator) return null;
             if (orchestrator.LeftDoor is not CombatDoor_TE left || orchestrator.RightDoor is not CombatDoor_TE right) return null;
             return RoomInterior(left, right);
         }

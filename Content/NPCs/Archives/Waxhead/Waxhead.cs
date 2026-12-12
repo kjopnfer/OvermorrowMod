@@ -24,16 +24,18 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public override bool CanBeStunned => false;
 
         public WaxheadRig Rig { get; private set; }
+        public bool Awake;
+        public float FlameScale;
 
         public int AttackCooldown;
         public int Stomps;
         public bool BackingOff;
         private int closeTicks;
 
-        public Vector2 TargetCenter => TargetingModule.Target.Center;
+        public Vector2 TargetCenter { get; private set; }
         public float TargetDistance => Math.Abs(TargetCenter.X - Rig.Hip.X);
         public bool TargetBehind => (TargetCenter.X - Rig.Hip.X) * Rig.Facing < -24;
-        public bool CanAttack => AttackCooldown <= 0 && !BackingOff && !TargetBehind;
+        public bool CanAttack => Awake && AttackCooldown <= 0 && !BackingOff && !TargetBehind;
 
         public override void SafeSetDefaults()
         {
@@ -52,7 +54,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override NPCTargetingConfig TargetingConfig() => new NPCTargetingConfig(maxAggroTime: ModUtils.SecondsToTicks(60f), aggroLossRate: 1f, aggroCooldownTime: 0f, aggroRadius: AggroRadius.Circle(ModUtils.TilesToPixels(120)), attackRadius: AggroRadius.Circle(ModUtils.TilesToPixels(120)), alertRadius: null, prioritizeAggro: false);
 
-        public override List<BaseIdleState> InitializeIdleStates() => [];
+        public override List<BaseIdleState> InitializeIdleStates() => [new WaxheadWake(this)];
 
         public override List<BaseMovementState> InitializeMovementStates() => [new WaxheadWalk(this), new WaxheadTurn(this)];
 
@@ -60,16 +62,22 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override void OnSpawn(IEntitySource source)
         {
-            Rig = new WaxheadRig(this, NPC.Bottom);
+            Player nearest = Main.player[Player.FindClosest(NPC.position, NPC.width, NPC.height)];
+            Rig = new WaxheadRig(this, NPC.Bottom, nearest.Center.X < NPC.Center.X ? -1 : 1);
+            TargetCenter = nearest.Center;
         }
 
         public override bool CheckActive() => false;
 
         public override void AI()
         {
+            if (TargetingModule.HasTarget())
+                TargetCenter = TargetingModule.Target.Center;
+
             if (AttackCooldown > 0)
                 AttackCooldown--;
 
+            NPC.dontTakeDamage = !Awake;
             WatchCloseQuarters();
             AIStateMachine.Update(this);
             Rig.Update();
@@ -130,19 +138,25 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private void SpawnWickFlame()
         {
+            if (FlameScale <= 0.05f) return;
+
             Vector2 wick = Rig.BodyPoint(WaxheadRig.WickTip, false);
-            Lighting.AddLight(wick, 0.7f, 0.4f, 0.1f);
+            Lighting.AddLight(wick, new Vector3(1.3f, 0.75f, 0.2f) * Math.Min(1, FlameScale));
 
             if (NPC.localAI[0]++ % 2 != 0) return;
 
-            Texture2D flameTexture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "flame_0" + Main.rand.Next(1, 4), AssetRequestMode.ImmediateLoad).Value;
             Vector2 rising = -Vector2.UnitY.RotatedBy(Rig.FlameLean + Rig.Rotation);
-
-            var flame = new Circle(flameTexture, 0f, useSineFade: false) { endColor = Color.Red };
-            ParticleManager.CreateParticleDirect(flame, wick, rising, Color.DarkOrange, 1f, 0.095f, Main.rand.NextFloat(MathHelper.TwoPi), ParticleDrawLayer.BehindProjectiles, useAdditiveBlending: true);
+            SpawnFlame(wick, rising, 0.095f * FlameScale);
 
             var glow = new Circle(ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05").Value, 0f, useSineFade: false);
-            ParticleManager.CreateParticleDirect(glow, wick, rising, Color.DarkOrange * 0.2f, 1f, 0.245f, Main.rand.NextFloat(MathHelper.TwoPi), ParticleDrawLayer.BehindNPCs, useAdditiveBlending: true);
+            ParticleManager.CreateParticleDirect(glow, wick, rising, Color.DarkOrange * 0.2f, 1f, 0.245f * FlameScale, Main.rand.NextFloat(MathHelper.TwoPi), ParticleDrawLayer.BehindNPCs, useAdditiveBlending: true);
+        }
+
+        public void SpawnFlame(Vector2 position, Vector2 velocity, float scale)
+        {
+            Texture2D flameTexture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "flame_0" + Main.rand.Next(1, 4), AssetRequestMode.ImmediateLoad).Value;
+            var flame = new Circle(flameTexture, 0f, useSineFade: false) { endColor = Color.Red };
+            ParticleManager.CreateParticleDirect(flame, position, velocity, Color.DarkOrange, 1f, scale, Main.rand.NextFloat(MathHelper.TwoPi), ParticleDrawLayer.BehindProjectiles, useAdditiveBlending: true);
         }
 
         public override bool DrawOvermorrowNPC(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)

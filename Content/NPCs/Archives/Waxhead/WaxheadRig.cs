@@ -30,7 +30,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public class Arm
         {
-            public float Angle = MathHelper.PiOver2;
+            public float Angle = float.NaN;
             public float Length;
             public bool Near;
 
@@ -85,6 +85,13 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private static readonly float HandArmLength = Vector2.Distance(HandForearmTop, HandWrist);
         private static readonly float AnkleHeight = SoleRow - AnkleSocket.Y;
 
+        private const int KneeRadius = 10;
+        private const int KneeBehindHip = 8;
+        private const int KneelSlumpDegrees = 14;
+
+        private static readonly float KneelHeight = KneeRadius + MathF.Sqrt(ThighLength * ThighLength - KneeBehindHip * KneeBehindHip);
+        private static readonly float KneelFootBehind = KneeBehindHip + MathF.Sqrt(ShinLength * ShinLength - (AnkleHeight - KneeRadius) * (AnkleHeight - KneeRadius));
+
         private const int StanceWidth = 56;
         private const int BallHoldOffset = 8;
 
@@ -94,6 +101,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public int Facing = -1;
         public float TurnScale = -1;
         public float TurnCrouch;
+        public float Kneel = 1;
 
         public float PoseLeanDegrees;
         public float PoseRise;
@@ -117,19 +125,30 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private float speed;
         private float stepRise;
 
-        public WaxheadRig(Waxhead waxhead, Vector2 floor)
+        public WaxheadRig(Waxhead waxhead, Vector2 floor, int facing)
         {
             this.waxhead = waxhead;
-            Hip = new Vector2(floor.X, floor.Y - Gait.HipHeight);
+            Facing = facing;
+            TurnScale = facing;
+
+            Hip = floor;
+            Hip.Y = GroundAt(floor.X) - KneelHeight;
             previousHipX = Hip.X;
+            Rotation = Facing * MathHelper.ToRadians(KneelSlumpDegrees);
 
             feet = [new Foot { Near = true }, new Foot { Near = false }];
-            feet[0].Position.X = floor.X - Facing * StanceWidth / 2f;
-            feet[1].Position.X = floor.X + Facing * StanceWidth / 2f;
+            feet[0].Position.X = Hip.X - Facing * KneelFootBehind;
+            feet[1].Position.X = Hip.X + Facing * StanceWidth / 2f;
             foreach (Foot foot in feet)
                 SetOnGround(foot);
 
             Arms = [new Arm { Near = true, Length = UpperArmLength + ForearmLength }, new Arm { Near = false, Length = UpperArmLength + HandArmLength }];
+        }
+
+        public void Jolt(float lift, float twist)
+        {
+            hipVelocity -= lift;
+            rotationVelocity += twist;
         }
 
         public float GroundAt(float x)
@@ -326,8 +345,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public void Update()
         {
             float support = (feet[0].Ground + feet[1].Ground) / 2;
-            float breathe = !Stepping && TurnCrouch == 0 ? MathF.Sin(Main.GameUpdateCount * 0.05f) * 1.2f : 0;
-            float hipGoal = support - Gait.HipHeight - stepRise - PoseRise + TurnCrouch + breathe;
+            float breathe = !Stepping && TurnCrouch == 0 && Kneel == 0 ? MathF.Sin(Main.GameUpdateCount * 0.05f) * 1.2f : 0;
+            float standingGoal = support - Gait.HipHeight - stepRise - PoseRise + TurnCrouch + breathe;
+            float hipGoal = MathHelper.Lerp(standingGoal, GroundAt(Hip.X) - KneelHeight, Kneel);
             hipVelocity = (hipVelocity + (hipGoal - Hip.Y) * 0.16f) * 0.72f;
             Hip.Y = Math.Min(Hip.Y + hipVelocity, support - 40);
 
@@ -350,7 +370,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             float walkSpeed = Gait.StrideLength / (float)Gait.StepTicks;
             float forward = Math.Sign(velocityX) == Facing ? 1 : -0.5f;
-            float targetRotation = Facing * MathHelper.ToRadians(Gait.MaxLeanDegrees * Math.Min(1, Math.Abs(velocityX) / walkSpeed) * forward + PoseLeanDegrees);
+            float targetRotation = Facing * MathHelper.ToRadians(Gait.MaxLeanDegrees * Math.Min(1, Math.Abs(velocityX) / walkSpeed) * forward + PoseLeanDegrees + Kneel * KneelSlumpDegrees);
             rotationVelocity = (rotationVelocity + (targetRotation - Rotation) * 0.12f) * 0.7f;
             Rotation += rotationVelocity;
 
@@ -388,11 +408,14 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 float reach = UpperArmLength + forearmLength;
                 Foot sameSideFoot = feet.First(foot => foot.Near == arm.Near);
                 float footOffset = MathHelper.Clamp((sameSideFoot.Position.X - Hip.X) * Facing / (Gait.StrideLength / 2f), -1, 1);
-                float swingAngle = MathF.Atan2(Gait.HandForward, reach) - swingAmplitude * footOffset;
+                float swingAngle = MathF.Atan2(Gait.HandForward, reach) + Kneel * 0.25f - swingAmplitude * footOffset;
 
                 Vector2 goal = new(Facing * MathF.Sin(swingAngle), MathF.Cos(swingAngle));
                 if (arm == FlailArm && Flail.ArmAim is Vector2 aim)
                     goal = aim;
+
+                if (float.IsNaN(arm.Angle))
+                    arm.Angle = goal.ToRotation();
 
                 arm.Angle += MathHelper.WrapAngle(goal.ToRotation() - arm.Angle) * ArmStiffness;
                 arm.Length += (reach - arm.Length) * ArmStiffness;

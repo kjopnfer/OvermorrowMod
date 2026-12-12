@@ -13,7 +13,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public WaxheadWalk(OvermorrowNPC npc) : base(npc) { }
 
-        public override bool CanExecute() => !Waxhead.TargetBehind;
+        public override bool CanExecute() => Waxhead.Awake && !Waxhead.TargetBehind;
 
         public override void Enter()
         {
