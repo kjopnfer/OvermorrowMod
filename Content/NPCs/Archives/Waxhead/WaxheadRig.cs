@@ -1,0 +1,482 @@
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using OvermorrowMod.Common;
+using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Content.Misc;
+using System;
+using System.Linq;
+using Terraria;
+using Terraria.Audio;
+using Terraria.GameContent;
+using Terraria.ModLoader;
+
+namespace OvermorrowMod.Content.NPCs.Archives
+{
+    public class WaxheadRig
+    {
+        private class Foot
+        {
+            public Vector2 Position;
+            public float Ground;
+            public float Pitch;
+            public bool InAir;
+            public bool Near;
+
+            public Vector2 Hip;
+            public Vector2 Knee;
+            public Vector2 SolvedAnkle;
+        }
+
+        public class Arm
+        {
+            public float Angle = MathHelper.PiOver2;
+            public float Length;
+            public bool Near;
+
+            public Vector2 Shoulder;
+            public Vector2 Elbow;
+            public Vector2 Hand;
+        }
+
+        private class FootSwing
+        {
+            public Foot Foot;
+            public Foot Planted;
+
+            public Vector2 From;
+            public Vector2 To;
+
+            public float GroundFrom;
+            public float GroundTo;
+
+            public float HipFrom;
+            public float HipTo;
+
+            public float Lift;
+            public int Tick;
+        }
+
+        private static readonly Vector2 HipSocket = new(30, 173);
+        private static readonly Vector2 ShoulderSocket = new(34, 112);
+        public static readonly Vector2 WickTip = new(31, 30);
+        private static readonly Vector2 FarLimbOffset = new(5, -3);
+
+        private static readonly Vector2 ThighTop = new(19, 12);
+        private static readonly Vector2 ThighSocket = new(21, 80);
+        private static readonly Vector2 ShinTop = new(23, 11);
+        private static readonly Vector2 AnkleSocket = new(24, 82);
+
+        private static readonly Vector2 UpperArmTop = new(15, 10);
+        private static readonly Vector2 UpperArmSocket = new(13, 72);
+        private static readonly Vector2 ForearmTop = new(19, 12);
+        private static readonly Vector2 ForearmSocket = new(18, 53);
+        private static readonly Vector2 HandForearmTop = new(17, 12);
+        private static readonly Vector2 HandWrist = new(16, 52);
+
+        private const int ShinRows = 88;
+        private const int FootTopRow = 84;
+        private const int SoleRow = 96;
+
+        private static readonly float ThighLength = Vector2.Distance(ThighTop, ThighSocket);
+        private static readonly float ShinLength = Vector2.Distance(ShinTop, AnkleSocket);
+        private static readonly float UpperArmLength = Vector2.Distance(UpperArmTop, UpperArmSocket);
+        private static readonly float ForearmLength = Vector2.Distance(ForearmTop, ForearmSocket);
+        private static readonly float HandArmLength = Vector2.Distance(HandForearmTop, HandWrist);
+        private static readonly float AnkleHeight = SoleRow - AnkleSocket.Y;
+
+        private const int StanceWidth = 56;
+        private const int BallHoldOffset = 8;
+
+        public Vector2 Hip;
+        public float Rotation;
+
+        public int Facing = -1;
+        public float TurnScale = -1;
+        public float TurnCrouch;
+
+        public float PoseLeanDegrees;
+        public float FlameLean;
+
+        public WaxheadGait Gait = WaxheadGait.Stalking;
+        public readonly FlailBall Flail = new();
+
+        public Arm FlailArm => arms[0];
+        public bool Stepping => swing != null;
+
+        private readonly Waxhead waxhead;
+        private readonly Foot[] feet;
+        private readonly Arm[] arms;
+
+        private FootSwing swing;
+
+        private float hipVelocity;
+        private float rotationVelocity;
+        private float previousHipX;
+        private float speed;
+        private float stepRise;
+
+        public WaxheadRig(Waxhead waxhead, Vector2 floor)
+        {
+            this.waxhead = waxhead;
+            Hip = new Vector2(floor.X, floor.Y - Gait.HipHeight);
+            previousHipX = Hip.X;
+
+            feet = [new Foot { Near = true }, new Foot { Near = false }];
+            feet[0].Position.X = floor.X - Facing * StanceWidth / 2f;
+            feet[1].Position.X = floor.X + Facing * StanceWidth / 2f;
+            foreach (Foot foot in feet)
+                SetOnGround(foot);
+
+            arms = [new Arm { Near = true, Length = UpperArmLength + ForearmLength }, new Arm { Near = false, Length = UpperArmLength + HandArmLength }];
+        }
+
+        public float GroundAt(float x)
+        {
+            int column = (int)(x / 16);
+            int top = (int)((Hip.Y - 32) / 16);
+            for (int row = top; row < top + 40; row++)
+            {
+                Tile tile = Framing.GetTileSafely(column, row);
+                if (tile.HasUnactuatedTile && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType])
+                    return row * 16 + (tile.IsHalfBlock ? 8 : 0);
+            }
+
+            return (top + 40) * 16;
+        }
+
+        public float ClampToArena(float x, float margin)
+        {
+            Rectangle room = CombatOrchestrator.RoomOf(waxhead) ?? new Rectangle(0, 0, Main.maxTilesX * 16, Main.maxTilesY * 16);
+            return MathHelper.Clamp(x, room.Left + margin, room.Right - margin);
+        }
+
+        public Vector2 BodyPoint(Vector2 spritePoint, bool far)
+        {
+            Vector2 local = spritePoint - HipSocket + (far ? FarLimbOffset : Vector2.Zero);
+            local.X *= (TurnScale <= 0 ? 1 : -1) * Math.Max(0.6f, Math.Abs(TurnScale));
+            return Hip + local.RotatedBy(Rotation);
+        }
+
+        public void SwapSides()
+        {
+            Facing = -Facing;
+            foreach (Foot foot in feet)
+                foot.Near = !foot.Near;
+            foreach (Arm arm in arms)
+                arm.Near = !arm.Near;
+        }
+
+        private (Foot back, Foot front) BackAndFront() => (feet[0].Position.X - feet[1].Position.X) * Facing < 0 ? (feet[0], feet[1]) : (feet[1], feet[0]);
+
+        public bool StepToward(float stopX)
+        {
+            (Foot back, Foot planted) = BackAndFront();
+
+            float hipEnd = planted.Position.X + Facing * Gait.StrideLength / 2f;
+            if ((hipEnd - stopX) * Facing > 0) hipEnd = stopX;
+            if ((hipEnd - Hip.X) * Facing < 0) hipEnd = Hip.X;
+
+            float landX = 2 * hipEnd - planted.Position.X;
+            if (Math.Abs(landX - planted.Position.X) < StanceWidth)
+            {
+                float ahead = planted.Position.X + Facing * StanceWidth / 2f;
+                float behind = planted.Position.X - Facing * StanceWidth / 2f;
+                hipEnd = Math.Abs(ahead - stopX) <= Math.Abs(behind - stopX) ? ahead : behind;
+                landX = 2 * hipEnd - planted.Position.X;
+            }
+
+            if (Math.Abs(landX - back.Position.X) < 6) return false;
+
+            BeginSwing(back, landX, hipEnd);
+            return true;
+        }
+
+        public bool StepBack(float stopX)
+        {
+            (Foot back, Foot front) = BackAndFront();
+
+            float hipEnd = back.Position.X - Facing * Gait.StrideLength / 2f;
+            if ((hipEnd - stopX) * Facing < 0) hipEnd = stopX;
+            if ((hipEnd - Hip.X) * Facing > 0) hipEnd = Hip.X;
+
+            float landX = 2 * hipEnd - back.Position.X;
+            if (Math.Abs(landX - back.Position.X) < StanceWidth)
+            {
+                landX = back.Position.X - Facing * StanceWidth;
+                hipEnd = (landX + back.Position.X) / 2;
+            }
+
+            KeepInsideArena(ref landX, ref hipEnd);
+            if ((front.Position.X - landX) * Facing <= 6) return false;
+
+            BeginSwing(front, landX, hipEnd);
+            return true;
+        }
+
+        public bool Settle()
+        {
+            float middle = (feet[0].Position.X + feet[1].Position.X) / 2;
+            float spread = Math.Abs(feet[0].Position.X - feet[1].Position.X);
+            if (Math.Abs(middle - Hip.X) <= 10 && spread <= Gait.StrideLength * 1.05f && spread >= StanceWidth * 0.6f) return false;
+
+            (Foot back, Foot planted) = BackAndFront();
+            float landX = planted.Position.X - Facing * StanceWidth;
+            if (Math.Abs(landX - back.Position.X) < 6) return false;
+
+            BeginSwing(back, landX, (landX + planted.Position.X) / 2);
+            return true;
+        }
+
+        private void KeepInsideArena(ref float landX, ref float hipEnd)
+        {
+            float bounded = ClampToArena(landX, 40);
+            hipEnd += (bounded - landX) / 2;
+            landX = bounded;
+        }
+
+        private void BeginSwing(Foot foot, float landX, float hipEnd)
+        {
+            KeepInsideArena(ref landX, ref hipEnd);
+
+            float landY = GroundAt(landX) - AnkleHeight;
+            float highest = Math.Min(foot.Position.Y, landY);
+            for (float x = Math.Min(foot.Position.X, landX); x <= Math.Max(foot.Position.X, landX); x += 8)
+                highest = Math.Min(highest, GroundAt(x) - AnkleHeight);
+
+            foot.InAir = true;
+            swing = new FootSwing
+            {
+                Foot = foot,
+                Planted = feet.First(other => other != foot),
+                From = foot.Position,
+                To = new Vector2(landX, landY),
+                GroundFrom = foot.Ground,
+                GroundTo = landY + AnkleHeight,
+                HipFrom = Hip.X,
+                HipTo = hipEnd,
+                Lift = Math.Max(Gait.StepLift, (foot.Position.Y + landY) / 2 - highest + 8)
+            };
+        }
+
+        public void AdvanceSwing()
+        {
+            const float SupportShift = 0.7f;
+
+            Foot foot = swing.Foot;
+            float progress = Math.Min(1f, ++swing.Tick / (float)Gait.StepTicks);
+            float eased = MathHelper.SmoothStep(0, 1, progress);
+            float arc = MathF.Sin(MathHelper.Pi * progress);
+
+            foot.Position = Vector2.Lerp(swing.From, swing.To, eased);
+            foot.Position.Y -= swing.Lift * arc;
+            foot.Ground = MathHelper.Lerp(swing.GroundFrom, swing.GroundTo, eased);
+            foot.Pitch = 0.35f * MathF.Sin(MathHelper.TwoPi * progress) * (progress < 0.5f ? 1 : 0.45f);
+
+            float hipBase = MathHelper.Lerp(swing.HipFrom, swing.HipTo, MathHelper.Lerp(progress, eased, Gait.HipEasing));
+            Hip.X = hipBase + SupportShift * arc * (swing.Planted.Position.X - hipBase);
+            stepRise = Gait.StepRise * arc;
+
+            if (progress < 1) return;
+
+            Plant(foot);
+            swing = null;
+        }
+
+        private void SetOnGround(Foot foot)
+        {
+            foot.InAir = false;
+            foot.Pitch = 0;
+            foot.Ground = GroundAt(foot.Position.X);
+            foot.Position.Y = foot.Ground - AnkleHeight;
+        }
+
+        private void Plant(Foot foot)
+        {
+            SetOnGround(foot);
+
+            Collision.HitTiles(new Vector2(foot.Position.X - 12, foot.Ground - 4), Vector2.UnitY * 4, 24, 8);
+            waxhead.ShakeScreen(foot.Position, Gait.PlantDip * 0.25f);
+
+            float distance = Vector2.Distance(foot.Position, Main.LocalPlayer.Center);
+            float nearness = MathHelper.Clamp(1f - (distance - ModUtils.TilesToPixels(60)) / ModUtils.TilesToPixels(50), 0f, 1f);
+            SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/MetalSlam") { MaxInstances = 4, PitchVariance = 0.1f, Volume = MathHelper.Lerp(0.1f, 1f, EasingUtils.EaseInOutCirc(nearness)), Pitch = -0.85f }, foot.Position);
+            hipVelocity += Gait.PlantDip * 0.45f;
+        }
+
+        public void Update()
+        {
+            float support = (feet[0].Ground + feet[1].Ground) / 2;
+            float breathe = !Stepping && TurnCrouch == 0 ? MathF.Sin(Main.GameUpdateCount * 0.05f) * 1.2f : 0;
+            float hipGoal = support - Gait.HipHeight - stepRise + TurnCrouch + breathe;
+            hipVelocity = (hipVelocity + (hipGoal - Hip.Y) * 0.16f) * 0.72f;
+            Hip.Y = Math.Min(Hip.Y + hipVelocity, support - 40);
+
+            float legReach = ThighLength + ShinLength - 2;
+            foreach (Foot foot in feet)
+            {
+                float dx = foot.Position.X - Hip.X;
+                if (foot.InAir || Math.Abs(dx) >= legReach) continue;
+
+                float highestHip = foot.Position.Y - MathF.Sqrt(legReach * legReach - dx * dx);
+                if (Hip.Y < highestHip)
+                {
+                    Hip.Y = highestHip;
+                    hipVelocity = Math.Max(hipVelocity, 0);
+                }
+            }
+
+            float velocityX = Hip.X - previousHipX;
+            previousHipX = Hip.X;
+
+            float walkSpeed = Gait.StrideLength / (float)Gait.StepTicks;
+            float forward = Math.Sign(velocityX) == Facing ? 1 : -0.5f;
+            float targetRotation = Facing * MathHelper.ToRadians(Gait.MaxLeanDegrees * Math.Min(1, Math.Abs(velocityX) / walkSpeed) * forward + PoseLeanDegrees);
+            rotationVelocity = (rotationVelocity + (targetRotation - Rotation) * 0.12f) * 0.7f;
+            Rotation += rotationVelocity;
+
+            FlameLean += (MathHelper.Clamp(-velocityX * 0.2f - rotationVelocity * 4, -0.9f, 0.9f) - FlameLean) * 0.15f;
+            speed += (Math.Abs(velocityX) - speed) * 0.05f;
+
+            foreach (Foot foot in feet)
+            {
+                foot.Hip = BodyPoint(HipSocket, !foot.Near);
+                (foot.Knee, foot.SolvedAnkle) = SolveTwoBone(foot.Hip, foot.Position, ThighLength, ShinLength, TurnScale);
+            }
+
+            UpdateArms();
+
+            if (Flail.Held)
+            {
+                Vector2 forearm = Vector2.Normalize(FlailArm.Hand - FlailArm.Elbow);
+                Flail.Position = FlailArm.Hand + forearm * BallHoldOffset;
+                Flail.Position.Y = Math.Min(Flail.Position.Y, GroundAt(Flail.Position.X) - FlailBall.Radius);
+                Flail.Spin = forearm.ToRotation() - MathHelper.PiOver2;
+            }
+
+            stepRise = 0;
+            TurnCrouch = 0;
+        }
+
+        private void UpdateArms()
+        {
+            const float ArmStiffness = 0.2f;
+
+            float swingAmplitude = MathHelper.ToRadians(Gait.ArmSwingDegrees) * MathHelper.Clamp(speed / 3, 0.2f, 1.6f);
+            foreach (Arm arm in arms)
+            {
+                float forearmLength = arm == FlailArm ? ForearmLength : HandArmLength;
+                float reach = UpperArmLength + forearmLength;
+                Foot sameSideFoot = feet.First(foot => foot.Near == arm.Near);
+                float footOffset = MathHelper.Clamp((sameSideFoot.Position.X - Hip.X) * Facing / (Gait.StrideLength / 2f), -1, 1);
+                float swingAngle = MathF.Atan2(Gait.HandForward, reach) - swingAmplitude * footOffset;
+
+                Vector2 goal = new(Facing * MathF.Sin(swingAngle), MathF.Cos(swingAngle));
+                if (arm == FlailArm && Flail.ArmAim is Vector2 aim)
+                    goal = aim;
+
+                arm.Angle += MathHelper.WrapAngle(goal.ToRotation() - arm.Angle) * ArmStiffness;
+                arm.Length += (reach - arm.Length) * ArmStiffness;
+                arm.Shoulder = BodyPoint(ShoulderSocket, !arm.Near);
+                (arm.Elbow, arm.Hand) = SolveTwoBone(arm.Shoulder, arm.Shoulder + arm.Angle.ToRotationVector2() * arm.Length, UpperArmLength, forearmLength, -TurnScale);
+            }
+        }
+
+        private static (Vector2 joint, Vector2 end) SolveTwoBone(Vector2 root, Vector2 target, float upper, float lower, float bendSide)
+        {
+            Vector2 toTarget = target - root;
+            float distance = Math.Max(toTarget.Length(), 0.001f);
+            float reach = MathHelper.Clamp(distance, Math.Abs(upper - lower) + 0.5f, upper + lower - 0.5f);
+            float baseAngle = toTarget.ToRotation();
+            float spread = MathF.Acos(MathHelper.Clamp((upper * upper + reach * reach - lower * lower) / (2 * upper * reach), -1, 1));
+
+            Vector2 bentOneWay = root + (baseAngle - spread).ToRotationVector2() * upper;
+            Vector2 bentOtherWay = root + (baseAngle + spread).ToRotationVector2() * upper;
+            return (Vector2.Lerp(bentOtherWay, bentOneWay, (bendSide + 1) / 2), root + toTarget / distance * reach);
+        }
+
+        public void Draw(SpriteBatch spriteBatch)
+        {
+            Foot nearFoot = feet.First(foot => foot.Near);
+            Arm nearArm = arms.First(arm => arm.Near);
+
+            DrawArm(spriteBatch, arms.First(arm => arm != nearArm));
+            DrawLeg(spriteBatch, feet.First(foot => foot != nearFoot));
+            DrawBody(spriteBatch);
+            DrawLeg(spriteBatch, nearFoot);
+            DrawArm(spriteBatch, nearArm);
+        }
+
+        private static Color LightAt(Vector2 position, bool far)
+        {
+            Color light = Lighting.GetColor(position.ToTileCoordinates());
+            return far ? Color.Lerp(light, Color.Black, 0.55f) : light;
+        }
+
+        private static Texture2D Sprite(string name) => ModContent.Request<Texture2D>(AssetDirectory.ArchiveNPCs + name).Value;
+
+        private void DrawBody(SpriteBatch spriteBatch)
+        {
+            Texture2D body = TextureAssets.Npc[waxhead.Type].Value;
+            bool mirrored = TurnScale > 0;
+            Vector2 origin = new(mirrored ? body.Width - HipSocket.X : HipSocket.X, HipSocket.Y);
+            Vector2 scale = new(Math.Max(0.6f, Math.Abs(TurnScale)), 1);
+            spriteBatch.Draw(body, Hip - Main.screenPosition, null, LightAt(Hip, false), Rotation, origin, scale, mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
+        }
+
+        private void DrawLeg(SpriteBatch spriteBatch, Foot foot)
+        {
+            Color color = LightAt(foot.Knee, !foot.Near);
+            Texture2D thigh = Sprite("BrassLeg1");
+            Texture2D shin = Sprite("BrassLeg2");
+
+            DrawBone(spriteBatch, thigh, thigh.Height, ThighTop, ThighSocket, foot.Hip, foot.Knee, color);
+            DrawFoot(spriteBatch, shin, foot, color);
+            DrawBone(spriteBatch, shin, ShinRows, ShinTop, AnkleSocket, foot.Knee, foot.SolvedAnkle, color);
+        }
+
+        private void DrawArm(SpriteBatch spriteBatch, Arm arm)
+        {
+            Color color = LightAt(arm.Elbow, !arm.Near);
+            Texture2D upperArm = Sprite("BrassArm1");
+            DrawBone(spriteBatch, upperArm, upperArm.Height, UpperArmTop, UpperArmSocket, arm.Shoulder, arm.Elbow, color);
+
+            if (arm == FlailArm)
+            {
+                Texture2D forearm = Sprite("BrassArm2");
+                DrawBone(spriteBatch, forearm, forearm.Height, ForearmTop, ForearmSocket, arm.Elbow, arm.Hand, color);
+                Flail.Draw(spriteBatch, arm.Hand);
+            }
+            else
+            {
+                Texture2D handArm = Sprite("BrassArm3");
+                DrawBone(spriteBatch, handArm, handArm.Height, HandForearmTop, HandWrist, arm.Elbow, arm.Hand, color);
+            }
+        }
+
+        private void DrawBone(SpriteBatch spriteBatch, Texture2D texture, int rows, Vector2 spriteTop, Vector2 spriteBottom, Vector2 top, Vector2 bottom, Color color)
+        {
+            bool mirrored = TurnScale > 0;
+            float width = Math.Max(0.5f, Math.Abs(TurnScale));
+            if (mirrored)
+            {
+                spriteTop.X = texture.Width - spriteTop.X;
+                spriteBottom.X = texture.Width - spriteBottom.X;
+            }
+
+            Vector2 bone = spriteBottom - spriteTop;
+            float length = Vector2.Distance(top, bottom);
+            float stretch = MathF.Sqrt(Math.Max(length * length - bone.X * bone.X * width * width, 1)) / Math.Abs(bone.Y);
+            float rotation = (bottom - top).ToRotation() - new Vector2(bone.X * width, bone.Y * stretch).ToRotation();
+
+            spriteBatch.Draw(texture, top - Main.screenPosition, new Rectangle(0, 0, texture.Width, rows), color, rotation, spriteTop, new Vector2(width, stretch), mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
+        }
+
+        private void DrawFoot(SpriteBatch spriteBatch, Texture2D shin, Foot foot, Color color)
+        {
+            bool mirrored = TurnScale > 0;
+            Vector2 origin = new(mirrored ? shin.Width - AnkleSocket.X : AnkleSocket.X, AnkleSocket.Y - FootTopRow);
+            Vector2 scale = new(Math.Max(0.5f, Math.Abs(TurnScale)), 1);
+            spriteBatch.Draw(shin, foot.SolvedAnkle - Main.screenPosition, new Rectangle(0, FootTopRow, shin.Width, SoleRow - FootTopRow), color, mirrored ? foot.Pitch : -foot.Pitch, origin, scale, mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
+        }
+    }
+}

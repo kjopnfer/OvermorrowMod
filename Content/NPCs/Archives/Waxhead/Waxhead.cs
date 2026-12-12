@@ -1,0 +1,118 @@
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using OvermorrowMod.Common;
+using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Content.Biomes;
+using OvermorrowMod.Content.Particles;
+using OvermorrowMod.Core.NPCs;
+using OvermorrowMod.Core.Particles;
+using ReLogic.Content;
+using System;
+using System.Collections.Generic;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.Graphics.CameraModifiers;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace OvermorrowMod.Content.NPCs.Archives
+{
+    public class Waxhead : OvermorrowNPC
+    {
+        public override string Texture => AssetDirectory.ArchiveNPCs + "WaxheadBody";
+        public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;
+        public override bool CanBeStunned => false;
+
+        public WaxheadRig Rig { get; private set; }
+        public int AttackCooldown;
+
+        public Vector2 TargetCenter => TargetingModule.Target.Center;
+        public bool TargetBehind => (TargetCenter.X - Rig.Hip.X) * Rig.Facing < -24;
+
+        public override void SafeSetDefaults()
+        {
+            NPC.width = 80;
+            NPC.height = 300;
+            NPC.lifeMax = 3000;
+            NPC.defense = 16;
+            NPC.damage = 30;
+            NPC.aiStyle = -1;
+            NPC.knockBackResist = 0f;
+            NPC.noGravity = true;
+            NPC.noTileCollide = true;
+            NPC.HitSound = SoundID.NPCHit4;
+            SpawnModBiomes = [ModContent.GetInstance<GrandArchives>().Type];
+        }
+
+        public override NPCTargetingConfig TargetingConfig() => new NPCTargetingConfig(maxAggroTime: ModUtils.SecondsToTicks(60f), aggroLossRate: 1f, aggroCooldownTime: 0f, aggroRadius: AggroRadius.Circle(ModUtils.TilesToPixels(120)), attackRadius: AggroRadius.Circle(ModUtils.TilesToPixels(120)), alertRadius: null, prioritizeAggro: false);
+
+        public override List<BaseIdleState> InitializeIdleStates() => [];
+
+        public override List<BaseMovementState> InitializeMovementStates() => [new WaxheadWalk(this), new WaxheadTurn(this)];
+
+        public override List<BaseAttackState> InitializeAttackStates() => [new WaxheadFlailThrow(this)];
+
+        public override void OnSpawn(IEntitySource source)
+        {
+            Rig = new WaxheadRig(this, NPC.Bottom);
+        }
+
+        public override bool CheckActive() => false;
+
+        public override void AI()
+        {
+            if (AttackCooldown > 0)
+                AttackCooldown--;
+
+            AIStateMachine.Update(this);
+            Rig.Update();
+
+            NPC.velocity = Vector2.Zero;
+            NPC.Bottom = new Vector2(Rig.Hip.X, Rig.GroundAt(Rig.Hip.X));
+            NPC.direction = NPC.spriteDirection = Rig.Facing;
+
+            SpawnWickFlame();
+        }
+
+        public void PickGait()
+        {
+            const int ChargeDistance = 690;
+            Rig.Gait = Math.Abs(TargetCenter.X - Rig.Hip.X) > ChargeDistance ? WaxheadGait.Charging : WaxheadGait.Stalking;
+        }
+
+        public void HitPlayers(Rectangle area, int damage)
+        {
+            foreach (Player player in Main.ActivePlayers)
+            {
+                int cooldownSlot = -1;
+                if (!player.immune && player.Hitbox.Intersects(area) && PlayerLoader.CanBeHitByNPC(player, NPC, ref cooldownSlot))
+                    player.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), damage, Math.Sign(player.Center.X - area.Center.X));
+            }
+        }
+
+        public void ShakeScreen(Vector2 source, float strength) => Main.instance.CameraModifiers.Add(new PunchCameraModifier(source, Main.rand.NextVector2Unit(), strength, 12f, 10, 1200f));
+
+        private void SpawnWickFlame()
+        {
+            Vector2 wick = Rig.BodyPoint(WaxheadRig.WickTip, false);
+            Lighting.AddLight(wick, 0.7f, 0.4f, 0.1f);
+
+            if (NPC.localAI[0]++ % 2 != 0) return;
+
+            Texture2D flameTexture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "flame_0" + Main.rand.Next(1, 4), AssetRequestMode.ImmediateLoad).Value;
+            Vector2 rising = -Vector2.UnitY.RotatedBy(Rig.FlameLean + Rig.Rotation);
+
+            var flame = new Circle(flameTexture, 0f, useSineFade: false) { endColor = Color.Red };
+            ParticleManager.CreateParticleDirect(flame, wick, rising, Color.DarkOrange, 1f, 0.095f, Main.rand.NextFloat(MathHelper.TwoPi), ParticleDrawLayer.BehindProjectiles, useAdditiveBlending: true);
+
+            var glow = new Circle(ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05").Value, 0f, useSineFade: false);
+            ParticleManager.CreateParticleDirect(glow, wick, rising, Color.DarkOrange * 0.2f, 1f, 0.245f, Main.rand.NextFloat(MathHelper.TwoPi), ParticleDrawLayer.BehindNPCs, useAdditiveBlending: true);
+        }
+
+        public override bool DrawOvermorrowNPC(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
+        {
+            Rig.Draw(spriteBatch);
+            return false;
+        }
+    }
+}
