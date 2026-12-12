@@ -16,7 +16,8 @@ namespace OvermorrowMod.Core.Globals
         private const float SlideDecay = 0.75f;
         public const int MaxCharges = 2;
         private const int RechargeTicks = 90;
-        private const int DodgeTicks = 20;
+        private const int DodgeTicks = 30;
+        private const int DodgedHitImmuneTicks = 40;
 
         /// <summary>
         /// Index order of <see cref="Player.doubleTapCardinalTimer"/>.
@@ -44,9 +45,18 @@ namespace OvermorrowMod.Core.Globals
 
         public override void UpdateDead() => ResetDash();
 
-        public override bool CanBeHitByNPC(NPC npc, ref int cooldownSlot) => dodgeTicksLeft == 0 || npc.type == ModContent.NPCType<GhostCrawler>() || npc.type == ModContent.NPCType<GhostHead>();
+        public override bool CanBeHitByNPC(NPC npc, ref int cooldownSlot) => npc.type == ModContent.NPCType<GhostCrawler>() || npc.type == ModContent.NPCType<GhostHead>() || !Dodged();
 
-        public override bool CanBeHitByProjectile(Projectile proj) => dodgeTicksLeft == 0;
+        public override bool CanBeHitByProjectile(Projectile proj) => !Dodged();
+
+        private bool Dodged()
+        {
+            if (dodgeTicksLeft == 0) return false;
+
+            Player.immune = true;
+            Player.immuneTime = Math.Max(Player.immuneTime, DodgedHitImmuneTicks);
+            return true;
+        }
 
         public override void PostUpdateEquips()
         {
