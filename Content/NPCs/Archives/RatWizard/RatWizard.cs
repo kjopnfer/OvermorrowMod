@@ -32,8 +32,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private static readonly float PreferredMinRange = ModUtils.TilesToPixels(11);
         private static readonly float PreferredMaxRange = ModUtils.TilesToPixels(17);
 
-        private const int MaxSummons = 6;
-        public const int SummonsPerCast = 3;
+        private const int MaxSummons = 4;
+        public const int SummonsPerCast = 2;
         private const int SummonRangeTiles = 25;
         private static readonly float MinSummonDistance = ModUtils.TilesToPixels(5);
         private const int SummonPickPool = 3;
