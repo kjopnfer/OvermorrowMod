@@ -1392,6 +1392,23 @@ ArmorSets: {
 			'''
 		ThreePieceBonus: Melee hits restore mana equal to {Increase:15%} of damage dealt
 	}
+
+	HunterSet: {
+		DisplayName: Hunter's Set
+		Title: Big Game Hunter
+		TwoPieceName: On the Hunt
+		ThreePieceName: Go for the Kill
+		TwoPieceBonus:
+			'''
+			Ranged hits mark an enemy for 15 seconds, up to a maximum of 1 enemy
+			Your ranged hits on a marked enemy deal {Increase:15%} more damage and have {Increase:+15%} critical strike chance
+			'''
+		ThreePieceBonus:
+			'''
+			Maximum numbers of marks increased to 3
+			Marked enemies below half health take {Increase:10%} more damage from your ranged hits
+			'''
+	}
 }
 
 NPCs: {
