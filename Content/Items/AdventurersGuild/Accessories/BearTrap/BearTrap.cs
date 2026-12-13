@@ -70,9 +70,13 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
         public override void ModifyTooltips(List<TooltipLine> tooltips)
         {
-            string key = OvermorrowKeybinds.PlaceTrapKey?.GetAssignedKeys().FirstOrDefault() ?? Language.GetTextValue(LocalizationPath.UI + "UnboundKey");
+            string key = OvermorrowKeybinds.PlaceTrapKey?.GetAssignedKeys().FirstOrDefault();
+            // A color tag's text ends at its first ']', so the closing bracket gets its own tag.
+            string keyText = $"[c/808080:[{key ?? Language.GetTextValue(LocalizationPath.UI + "UnboundKey")}][c/808080:]]";
             int index = tooltips.FindLastIndex(line => line.Mod == "Terraria" && line.Name.StartsWith("Tooltip"));
-            tooltips.Insert(index + 1, new TooltipLine(Mod, "PlaceTrapHint", Language.GetTextValue(LocalizationPath.UI + "PlaceTrapHint", key)));
+            tooltips.Insert(index + 1, new TooltipLine(Mod, "TooltipPlaceTrapHint", Language.GetTextValue(LocalizationPath.UI + "PlaceTrapHint", keyText)));
+            if (key == null)
+                tooltips.Insert(index + 2, new TooltipLine(Mod, "TooltipPlaceTrapBindHint", $"[c/969696:{Language.GetTextValue(LocalizationPath.UI + "PlaceTrapBindHint")}]"));
         }
 
         private void GainTrap(Player player)

@@ -7,8 +7,9 @@ Keybinds: {
 
 UI: {
 	ReloadBindHint: Reload key unbound: bind one in Controls
-	PlaceTrapHint: Press {0} to place a trap
-	UnboundKey: "[unbound]"
+	PlaceTrapHint: Press {0} to place a Bear Trap
+	PlaceTrapBindHint: Item unbound, assign a key to use!
+	UnboundKey: "?"
 	ElementDamage: "{0} {{Keyword:{1}}} affliction"
 
 	ElementPopup: {
@@ -1008,7 +1009,7 @@ Items: {
 	TrustyArmband: {
 		DisplayName: Trusty Armband
 		Tooltip: "{Keyword:Vigor}: Gain {CritPerHealthPercent}% critical strike chance for each 1% of health above 80% (up to {MaxCrit}%)"
-		CurrentBonus: "Current bonus: {0}% critical strike chance"
+		CurrentBonus: Current bonus: {0}% critical strike chance
 	}
 
 	Pentacle: {
