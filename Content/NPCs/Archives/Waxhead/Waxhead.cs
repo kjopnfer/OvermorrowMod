@@ -53,7 +53,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         {
             NPC.width = 80;
             NPC.height = 300;
-            NPC.lifeMax = 3000;
+            NPC.lifeMax = 2000;
             NPC.defense = 16;
             NPC.damage = 30;
             NPC.aiStyle = -1;
