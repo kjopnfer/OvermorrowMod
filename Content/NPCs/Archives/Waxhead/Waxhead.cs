@@ -131,7 +131,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
         }
 
-        public void ShakeScreen(Vector2 source, float strength) => Main.instance.CameraModifiers.Add(new PunchCameraModifier(source, Main.rand.NextVector2Unit(), strength, 12f, 10, 1200f));
+        public void ShakeScreen(Vector2 source, float strength) => Main.instance.CameraModifiers.Add(new PunchCameraModifier(source, Main.rand.NextVector2Unit(), strength, 30f, 14, 2000f));
 
         public void RollScreen(Vector2 source, float strength)
         {

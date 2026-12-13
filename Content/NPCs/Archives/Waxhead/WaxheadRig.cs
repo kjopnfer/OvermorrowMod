@@ -342,7 +342,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 SoundEngine.PlaySound(SoundID.DD2_OgreGroundPound, foot.Position);
             }
             else
-                waxhead.ShakeScreen(foot.Position, Gait.PlantDip * 0.25f);
+                waxhead.ShakeScreen(foot.Position, Gait.PlantDip * 0.75f);
 
             float distance = Vector2.Distance(foot.Position, Main.LocalPlayer.Center);
             float nearness = MathHelper.Clamp(1f - (distance - ModUtils.TilesToPixels(60)) / ModUtils.TilesToPixels(50), 0f, 1f);
