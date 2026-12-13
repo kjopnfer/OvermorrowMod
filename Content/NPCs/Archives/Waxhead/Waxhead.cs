@@ -19,8 +19,9 @@ using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.NPCs.Archives
 {
-    public class Waxhead : OvermorrowNPC
+    public class Waxhead : OvermorrowNPC, ITieredEnemy
     {
+        public EnemyTier Tier => EnemyTier.Miniboss;
         public override string Texture => AssetDirectory.ArchiveNPCs + "WaxheadBody";
         public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;
         public override bool CanBeStunned => false;
