@@ -1089,6 +1089,33 @@ Items: {
 			'''
 	}
 
+	HuntersCap: {
+		DisplayName: Hunter's Cap
+		Tooltip:
+			'''
+			15% faster gun reloads
+			5% increased ranged critical strike chance
+			'''
+	}
+
+	HuntersCoat: {
+		DisplayName: Hunter's Coat
+		Tooltip:
+			'''
+			7% increased ranged damage
+			Increases maximum life by 20
+			'''
+	}
+
+	HuntersTreads: {
+		DisplayName: Hunter's Treads
+		Tooltip:
+			'''
+			8% increased movement speed
+			15% increased trap damage
+			'''
+	}
+
 	OrnateChalice: {
 		DisplayName: Ornate Chalice
 		Tooltip:
