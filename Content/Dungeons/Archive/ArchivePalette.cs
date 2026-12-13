@@ -72,6 +72,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [(114, 70, 123)] = TexPlaceAction.PlaceObject(ModContent.TileType<Moose>()),
             [(246, 178, 185)] = TexPlaceAction.PlaceObject(ModContent.TileType<ArchiveBridge>()),
             [(198, 183, 242)] = TexPlaceAction.PlaceObject(ModContent.TileType<NormalWizardStatue>()),
+            [(255, 128, 0)] = TexPlaceAction.PlaceObject(ModContent.TileType<WreckedBookshelves>()),
 
             [(19, 215, 73)] = TexPlaceAction.CustomPlaceObject((x, y) =>
             {
