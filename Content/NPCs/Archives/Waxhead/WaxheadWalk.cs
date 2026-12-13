@@ -18,7 +18,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public override void Enter()
         {
             const int KeepDistance = 150;
-            const int BackOffDistance = 380;
 
             IsFinished = false;
             OvermorrowNPC.AICounter = 0;
@@ -30,7 +29,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             if (Waxhead.BackingOff)
             {
-                if (distance < BackOffDistance && Rig.StepBack(Rig.ClampToArena(Waxhead.TargetCenter.X - direction * BackOffDistance, 80))) return;
+                if (distance < Waxhead.BackOffDistance && Rig.StepBack(Rig.ClampToArena(Waxhead.TargetCenter.X - direction * Waxhead.BackOffDistance, 80))) return;
                 Waxhead.StopBackingOff();
             }
 
