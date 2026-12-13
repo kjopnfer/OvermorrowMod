@@ -13,7 +13,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public WaxheadWalk(OvermorrowNPC npc) : base(npc) { }
 
-        public override bool CanExecute() => Waxhead.Awake && !Waxhead.TargetBehind;
+        public override bool CanExecute() => Waxhead.Awake && !Waxhead.TargetBehind && !Waxhead.BackingOff;
 
         public override void Enter()
         {
@@ -26,12 +26,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
             float offset = Waxhead.TargetCenter.X - Rig.Hip.X;
             float distance = Math.Abs(offset);
             int direction = offset == 0 ? Rig.Facing : Math.Sign(offset);
-
-            if (Waxhead.BackingOff)
-            {
-                if (distance < Waxhead.BackOffDistance && Rig.StepBack(Rig.ClampToArena(Waxhead.TargetCenter.X - direction * Waxhead.BackOffDistance, 80))) return;
-                Waxhead.StopBackingOff();
-            }
 
             float stopX = Rig.ClampToArena(Waxhead.TargetCenter.X - direction * KeepDistance, 80);
 

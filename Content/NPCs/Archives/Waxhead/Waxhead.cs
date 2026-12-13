@@ -38,6 +38,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public BaseAttackState LastAttack;
         public int Stomps;
         public bool BackingOff;
+        public int BackOffJumps;
         private int closeTicks;
 
         public Vector2 TargetCenter { get; private set; }
@@ -65,7 +66,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override List<BaseIdleState> InitializeIdleStates() => [new WaxheadWake(this)];
 
-        public override List<BaseMovementState> InitializeMovementStates() => [new WaxheadWalk(this), new WaxheadTurn(this)];
+        public override List<BaseMovementState> InitializeMovementStates() => [new WaxheadWalk(this), new WaxheadTurn(this), new WaxheadBackOff(this)];
 
         public override List<BaseAttackState> InitializeAttackStates() => [new WaxheadFlailThrow(this), new WaxheadStomp(this), new WaxheadOverheadSlam(this), new WaxheadLeap(this), new WaxheadFlamethrower(this)];
 
@@ -123,6 +124,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public void StopBackingOff()
         {
             BackingOff = false;
+            BackOffJumps = 0;
             closeTicks = 0;
             Stomps = 0;
         }
@@ -130,7 +132,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public void PickGait()
         {
             const int ChargeDistance = 690;
-            Rig.Gait = BackingOff || TargetDistance > ChargeDistance ? WaxheadGait.Charging : WaxheadGait.Stalking;
+            Rig.Gait = TargetDistance > ChargeDistance ? WaxheadGait.Charging : WaxheadGait.Stalking;
         }
 
         public void HitPlayers(Rectangle area, int damage, Action<Player> onHit = null)
