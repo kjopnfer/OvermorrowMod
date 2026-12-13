@@ -13,10 +13,25 @@ namespace OvermorrowMod.Content.NPCs.Archives
 {
     public class GhostCrawler : ModNPC
     {
-        public override string Texture => AssetDirectory.ArchiveNPCs + "GhostBody";
+        public override string Texture => AssetDirectory.ArchiveNPCs + "DeerSpine";
 
-        private const float UpperArmLength = 216f;
-        private const float ForearmLength = 240f;
+        private const int SpineFrames = 11;
+        public const int TailSheetFrames = 8;
+        private const int TailFrames = 5;
+        private const int HandFrames = 4;
+
+        private static readonly int[] VertebraCenterY = { 68, 70, 72, 72, 74, 76, 78, 76, 70, 64, 60 };
+        public static readonly Vector2 TailSocket = new(65, 40);
+        private static readonly Vector2 BicepShoulder = new(100, 85);
+        private static readonly Vector2 BicepElbow = new(462, 86);
+        private static readonly Vector2 ArmElbow = new(16, 22);
+        private static readonly Vector2 ArmWrist = new(258, 22);
+        private static readonly Vector2 HandWrist = new(39, 112);
+
+        private static readonly float UpperArmLength = Vector2.Distance(BicepShoulder, BicepElbow);
+        private static readonly float ForearmLength = Vector2.Distance(ArmElbow, ArmWrist);
+        private const float BodyHalfWidth = 85f;
+        private const float ShoulderBack = 70f;
         private const float ReachDistance = 420f;
         private const float DragEndDistance = 160f;
         private const float ReachSpread = 40f;
@@ -45,10 +60,16 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private Limb[] limbs;
 
-        private const int SegmentCount = 10;
+        private const int TailSegments = 10;
+        private const int SegmentCount = SpineFrames - 1 + TailSegments;
+        private const float SpineSpacing = 33f;
+        private const float PelvisSpacing = 30f;
+        private const float TailSpacing = 44f;
         private readonly Vector2[] segmentPos = new Vector2[SegmentCount];
 
-        private int headWhoAmI = -1;
+        public int HeadWhoAmI { get; set; } = -1;
+
+        private GhostHead Head => HeadWhoAmI >= 0 && Main.npc[HeadWhoAmI].active && Main.npc[HeadWhoAmI].ModNPC is GhostHead head ? head : null;
 
         /// <summary>
         /// The body's current facing direction.
@@ -66,14 +87,19 @@ namespace OvermorrowMod.Content.NPCs.Archives
             public float Side;
             public float Upper;
             public float Fore;
+            public float Thickness;
             public float Reach;
             public float ReachAngle;
             public float Period;
             public float Phase;
             public float PrevPhase;
-            public int Thickness;
             public Vector2 HandWorld;
             public Vector2 PlantWorld;
+        }
+
+        public override void SetStaticDefaults()
+        {
+            Main.npcFrameCount[Type] = SpineFrames;
         }
 
         public override void SetDefaults()
@@ -97,17 +123,13 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public override void OnSpawn(IEntitySource source)
         {
             if (Main.netMode != NetmodeID.MultiplayerClient)
-                headWhoAmI = NPC.NewNPC(NPC.GetSource_FromAI(), (int)NPC.Center.X, (int)NPC.Center.Y, ModContent.NPCType<GhostHead>(), 0, NPC.whoAmI);
+                HeadWhoAmI = NPC.NewNPC(NPC.GetSource_FromAI(), (int)NPC.Center.X, (int)NPC.Center.Y, ModContent.NPCType<GhostHead>(), 0, NPC.whoAmI);
         }
 
         public override void OnKill()
         {
-            if (headWhoAmI >= 0 && headWhoAmI < Main.maxNPCs)
-            {
-                NPC head = Main.npc[headWhoAmI];
-                if (head.active && head.ModNPC is GhostHead)
-                    head.active = false;
-            }
+            if (Head is GhostHead head)
+                head.NPC.active = false;
         }
 
         public override void AI()
@@ -144,23 +166,18 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 for (int i = 0; i < 2; i++)
                     DrawArm(spriteBatch, i);
 
+            Head?.DrawNeckAndHead(spriteBatch);
             return false;
         }
 
-        private float HalfWidth() => TextureAssets.Npc[NPC.type].Value.Width / 2f;
-        private float HalfLength() => TextureAssets.Npc[NPC.type].Value.Height / 2f;
         private static Vector2 Perp(Vector2 v) => new Vector2(-v.Y, v.X);
         private static float Side(int armIndex) => armIndex == 0 ? 1f : -1f;
+        private Vector2 Shoulder(int armIndex) => NPC.Center - forward * ShoulderBack + Perp(forward) * (Side(armIndex) * BodyHalfWidth);
 
         private void InitGait()
         {
-            float halfWidth = HalfWidth();
-            Vector2 perp = Perp(forward);
             for (int i = 0; i < 2; i++)
-            {
-                Vector2 shoulder = NPC.Center + perp * (Side(i) * halfWidth);
-                handWorld[i] = plantWorld[i] = shoulder + forward * ReachDistance;
-            }
+                handWorld[i] = plantWorld[i] = Shoulder(i) + forward * ReachDistance;
             activeArm = 0;
             StartPull(forward);
 
@@ -179,16 +196,21 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
         }
 
-        private float SegmentScale(int i) => MathHelper.Lerp(0.8f, 0.45f, i / (float)(SegmentCount - 1));
-        private float SegmentSpacing(int i) => HalfLength() * SegmentScale(i) * 1.2f;
+        private static bool IsSpineSegment(int i) => i < SpineFrames - 1;
+        private static float SegmentSpacing(int i)
+        {
+            if (IsSpineSegment(i))
+                return SpineSpacing;
+
+            return i == SpineFrames - 1 ? PelvisSpacing : TailSpacing;
+        }
+        private static int TailFrame(int tailIndex) => tailIndex == TailSegments - 1 ? 0 : Math.Max(TailFrames - 1 - tailIndex, 1);
 
         /// <summary>
         /// Builds the extra arms
         /// </summary>
         private void CreateLimbs()
         {
-            float halfWidth = HalfWidth();
-            float halfLength = HalfLength();
             Vector2 perp = Perp(forward);
             float fwdAngle = forward.ToRotation();
 
@@ -212,8 +234,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 var limb = new Limb
                 {
                     Side = side,
-                    SideOffset = side * halfWidth * Main.rand.NextFloat(0.45f, 1f),
-                    ForwardOffset = Main.rand.NextFloat(-halfLength, halfLength),
+                    SideOffset = side * BodyHalfWidth * Main.rand.NextFloat(0.45f, 1f),
+                    ForwardOffset = Main.rand.NextFloat(-180f, 0f),
                     Upper = Main.rand.NextFloat(90f, 200f),
                     Fore = Main.rand.NextFloat(90f, 200f),
                     ReachAngle = side * Main.rand.NextFloat(0.15f, 0.7f),
@@ -222,7 +244,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 };
                 limb.Reach = (limb.Upper + limb.Fore) * Main.rand.NextFloat(0.78f, 0.9f);
                 limb.PrevPhase = limb.Phase;
-                limb.Thickness = (int)MathHelper.Clamp(limb.Upper / 22f, 4f, 11f);
+                limb.Thickness = limb.Upper / UpperArmLength;
 
                 Vector2 socket = NPC.Center + forward * limb.ForwardOffset + perp * limb.SideOffset;
                 Vector2 reachDir = (fwdAngle + limb.ReachAngle).ToRotationVector2();
@@ -345,10 +367,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private void UpdateReachArm(float linear, Vector2 reachDir, float turnFactor, float turnSide)
         {
             int reaching = 1 - activeArm;
-            float halfWidth = HalfWidth();
-            Vector2 perp = Perp(forward);
-            Vector2 shoulder = NPC.Center + perp * (Side(reaching) * halfWidth);
-            Vector2 target = ArmTarget(reaching, shoulder, perp, reachDir, turnFactor, turnSide);
+            Vector2 target = ArmTarget(reaching, Shoulder(reaching), Perp(forward), reachDir, turnFactor, turnSide);
             handWorld[reaching] = Vector2.Lerp(plantWorld[reaching], target, Smooth(linear));
         }
 
@@ -364,26 +383,60 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private void DrawArm(SpriteBatch spriteBatch, int armIndex)
         {
-            float side = Side(armIndex);
-            Vector2 perp = Perp(forward);
-            Vector2 shoulder = NPC.Center + perp * (side * HalfWidth());
-
-            SolveArm(shoulder, handWorld[armIndex], side, UpperArmLength, ForearmLength, out Vector2 elbow, out Vector2 hand);
-
-            DrawBar(spriteBatch, shoulder, elbow, 16, new Color(120, 130, 165));
-            DrawBar(spriteBatch, elbow, hand, 12, new Color(80, 88, 120));
+            int handFrame = HandFrame(armIndex == activeArm, pullProgress);
+            DrawArmBones(spriteBatch, Shoulder(armIndex), handWorld[armIndex], Side(armIndex), UpperArmLength, ForearmLength, 1f, handFrame, Color.White);
         }
 
         private void DrawLimb(SpriteBatch spriteBatch, Limb limb)
         {
             Vector2 perp = Perp(forward);
             Vector2 socket = NPC.Center + forward * limb.ForwardOffset + perp * limb.SideOffset;
+            bool planted = limb.Phase >= 0.5f;
+            int handFrame = HandFrame(planted, planted ? (limb.Phase - 0.5f) * 2f : limb.Phase * 2f);
 
-            SolveArm(socket, limb.HandWorld, limb.Side, limb.Upper, limb.Fore, out Vector2 elbow, out Vector2 hand);
-
-            DrawBar(spriteBatch, socket, elbow, limb.Thickness, new Color(70, 76, 104));
-            DrawBar(spriteBatch, elbow, hand, Math.Max(3, limb.Thickness - 2), new Color(50, 56, 82));
+            DrawArmBones(spriteBatch, socket, limb.HandWorld, limb.Side, limb.Upper, limb.Fore, limb.Thickness, handFrame, new Color(150, 150, 170));
         }
+
+        private static int HandFrame(bool planted, float progress)
+        {
+            int curl = (int)MathHelper.Clamp(progress * 8f, 0f, HandFrames - 1);
+            return planted ? curl : HandFrames - 1 - curl;
+        }
+
+        private static void DrawArmBones(SpriteBatch spriteBatch, Vector2 shoulder, Vector2 target, float side, float upper, float fore, float thickness, int handFrame, Color tint)
+        {
+            SolveArm(shoulder, target, side, upper, fore, out Vector2 elbow, out Vector2 hand);
+
+            bool flipped = side > 0f;
+            DrawBone(spriteBatch, Sprite("DeerBicep"), BicepShoulder, BicepElbow, shoulder, elbow, thickness, flipped, tint);
+            DrawBone(spriteBatch, Sprite("DeerArm"), ArmElbow, ArmWrist, elbow, hand, thickness, flipped, tint);
+
+            Texture2D handTexture = Sprite("DeerHand");
+            Rectangle frame = handTexture.Frame(1, HandFrames, 0, handFrame);
+            bool mirrored = side < 0f;
+            Vector2 origin = new(mirrored ? frame.Width - HandWrist.X : HandWrist.X, HandWrist.Y);
+            float rotation = (hand - elbow).ToRotation() + MathHelper.PiOver2;
+            Color color = Lighting.GetColor(hand.ToTileCoordinates()).MultiplyRGB(tint);
+            spriteBatch.Draw(handTexture, hand - Main.screenPosition, frame, color, rotation, origin, thickness, mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
+        }
+
+        private static void DrawBone(SpriteBatch spriteBatch, Texture2D texture, Vector2 spriteStart, Vector2 spriteEnd, Vector2 start, Vector2 end, float thickness, bool flipped, Color tint)
+        {
+            if (flipped)
+            {
+                spriteStart.Y = texture.Height - spriteStart.Y;
+                spriteEnd.Y = texture.Height - spriteEnd.Y;
+            }
+
+            Vector2 bone = spriteEnd - spriteStart;
+            float length = Vector2.Distance(start, end);
+            float stretch = MathF.Sqrt(Math.Max(length * length - bone.Y * bone.Y * thickness * thickness, 1f)) / Math.Abs(bone.X);
+            float rotation = (end - start).ToRotation() - new Vector2(bone.X * stretch, bone.Y * thickness).ToRotation();
+            Color color = Lighting.GetColor(start.ToTileCoordinates()).MultiplyRGB(tint);
+            spriteBatch.Draw(texture, start - Main.screenPosition, null, color, rotation, spriteStart, new Vector2(stretch, thickness), flipped ? SpriteEffects.FlipVertically : SpriteEffects.None, 0f);
+        }
+
+        private static Texture2D Sprite(string name) => ModContent.Request<Texture2D>(AssetDirectory.ArchiveNPCs + name).Value;
 
         /// <summary>
         /// Places a fixed-length upper arm and forearm so the hand reaches toward the target,
@@ -407,37 +460,35 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private void DrawBody(SpriteBatch spriteBatch)
         {
-            Texture2D texture = TextureAssets.Npc[NPC.type].Value;
-            spriteBatch.Draw(texture, NPC.Center - Main.screenPosition, null, Color.White, forward.ToRotation() + MathHelper.PiOver2, texture.Size() / 2f, 1f, SpriteEffects.None, 0f);
+            Texture2D spine = TextureAssets.Npc[NPC.type].Value;
+            DrawSpineFrame(spriteBatch, spine, SpineFrames - 1, NPC.Center, forward);
         }
 
         private void DrawSegments(SpriteBatch spriteBatch)
         {
-            Texture2D texture = TextureAssets.Npc[NPC.type].Value;
-            Vector2 origin = texture.Size() / 2f;
+            Texture2D spine = TextureAssets.Npc[NPC.type].Value;
+            Texture2D tail = Sprite("DeerTail");
 
             for (int i = SegmentCount - 1; i >= 0; i--)
             {
                 Vector2 ahead = i == 0 ? NPC.Center : segmentPos[i - 1];
                 Vector2 dir = (ahead - segmentPos[i]).SafeNormalize(forward);
-                float rotation = dir.ToRotation() + MathHelper.PiOver2;
-                Color tint = Color.White * MathHelper.Lerp(0.9f, 0.6f, i / (float)(SegmentCount - 1));
 
-                spriteBatch.Draw(texture, segmentPos[i] - Main.screenPosition, null, tint, rotation, origin, SegmentScale(i), SpriteEffects.None, 0f);
+                if (IsSpineSegment(i))
+                    DrawSpineFrame(spriteBatch, spine, SpineFrames - 2 - i, segmentPos[i], dir);
+                else
+                    DrawVertebra(spriteBatch, tail, tail.Frame(1, TailSheetFrames, 0, TailFrame(i - (SpineFrames - 1))), TailSocket, segmentPos[i], dir);
             }
         }
 
-        private static void DrawBar(SpriteBatch spriteBatch, Vector2 from, Vector2 to, int thickness, Color color)
+        private static void DrawSpineFrame(SpriteBatch spriteBatch, Texture2D spine, int frame, Vector2 position, Vector2 facing)
         {
-            Texture2D pixel = TextureAssets.MagicPixel.Value;
-            Vector2 edge = to - from;
-            float angle = (float)Math.Atan2(edge.Y, edge.X);
-            int length = (int)edge.Length();
+            DrawVertebra(spriteBatch, spine, spine.Frame(1, SpineFrames, 0, frame), new Vector2(spine.Width / 2, VertebraCenterY[frame]), position, facing);
+        }
 
-            Vector2 perp = new Vector2(-(float)Math.Sin(angle), (float)Math.Cos(angle));
-            Vector2 start = from - Main.screenPosition - perp * (thickness / 2f);
-
-            spriteBatch.Draw(pixel, new Rectangle((int)start.X, (int)start.Y, length, thickness), null, color, angle, Vector2.Zero, SpriteEffects.None, 0f);
+        private static void DrawVertebra(SpriteBatch spriteBatch, Texture2D texture, Rectangle frame, Vector2 socket, Vector2 position, Vector2 facing)
+        {
+            spriteBatch.Draw(texture, position - Main.screenPosition, frame, Lighting.GetColor(position.ToTileCoordinates()), facing.ToRotation() - MathHelper.PiOver2, socket, 1f, SpriteEffects.None, 0f);
         }
 
         private static float Frac(float value) => value - (float)Math.Floor(value);

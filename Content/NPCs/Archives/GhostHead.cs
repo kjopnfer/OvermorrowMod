@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using OvermorrowMod.Common;
 using System;
 using Terraria;
 using Terraria.GameContent;
@@ -10,13 +11,16 @@ namespace OvermorrowMod.Content.NPCs.Archives
 {
     public class GhostHead : ModNPC
     {
-        public override string Texture => $"Terraria/Images/NPC_{NPCID.Zombie}";
+        public override string Texture => AssetDirectory.ArchiveNPCs + "DeerHead";
 
-        private const float NeckBaseOffset = 40f;
+        private static readonly Vector2 NeckSocket = new(134, 130);
+
+        private const float NeckBaseOffset = 30f;
         private const float MinNeckLength = 240f;
         private const float MaxNeckLength = 440f;
-        private const float SegmentSpacing = 24f;
-        private const int MaxSegments = 30;
+        private const int NeckVertebrae = 12;
+        private const int CurveSamples = 32;
+        private const int NeckVertebraFrames = 3;
 
         private const float ExtendSpeed = 0.02f;
         private const float PeekSway = 70f;
@@ -33,17 +37,12 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private const float MaxPeekAngle = 1.2f;
         private const float MaxLookAngle = 0.8f;
 
-        private const float HeadLength = 64f;
-        private const int HeadThickness = 48;
-        private const int NeckBaseThickness = 26;
-        private const int NeckTipThickness = 12;
-
         private float time;
         private float neckLength;
         private float aimAngle;
         private bool initialized;
-        private Vector2[] neckPoints;
-        private int neckCount;
+        private readonly Vector2[] curve = new Vector2[CurveSamples + 1];
+        private readonly Vector2[] neckPoints = new Vector2[NeckVertebrae];
 
         private int ParentId => (int)NPC.ai[0];
 
@@ -79,6 +78,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 NPC.active = false;
                 return;
             }
+
+            body.HeadWhoAmI = NPC.whoAmI;
 
             NPC.velocity = Vector2.Zero;
             time += 1f;
@@ -158,55 +159,59 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Vector2 p2 = head - headForward * HandleLen + perpAim * w2;
             Vector2 p3 = head;
 
-            int n = (int)MathHelper.Clamp((float)Math.Round(neckLength / SegmentSpacing), 1f, MaxSegments);
-            if (neckPoints == null || neckPoints.Length != n + 1)
-                neckPoints = new Vector2[n + 1];
+            float curveLength = 0f;
+            for (int i = 0; i <= CurveSamples; i++)
+            {
+                curve[i] = Bezier(p0, p1, p2, p3, i / (float)CurveSamples);
+                if (i > 0)
+                    curveLength += Vector2.Distance(curve[i - 1], curve[i]);
+            }
 
-            for (int i = 0; i <= n; i++)
-                neckPoints[i] = Bezier(p0, p1, p2, p3, i / (float)n);
+            int sample = 0;
+            float walked = 0f;
+            for (int k = 0; k < NeckVertebrae; k++)
+            {
+                float target = curveLength * k / (NeckVertebrae - 1);
+                float step = Vector2.Distance(curve[sample], curve[sample + 1]);
+                while (sample < CurveSamples - 1 && walked + step < target)
+                {
+                    walked += step;
+                    sample++;
+                    step = Vector2.Distance(curve[sample], curve[sample + 1]);
+                }
 
-            neckCount = n + 1;
+                float t = step > 0f ? MathHelper.Clamp((target - walked) / step, 0f, 1f) : 0f;
+                neckPoints[k] = Vector2.Lerp(curve[sample], curve[sample + 1], t);
+            }
         }
 
-        public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
+        public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) => false;
+
+        public void DrawNeckAndHead(SpriteBatch spriteBatch)
         {
-            if (neckPoints != null && neckCount >= 2)
+            if (initialized)
                 DrawNeck(spriteBatch);
 
             DrawHead(spriteBatch);
-            return false;
         }
 
         private void DrawNeck(SpriteBatch spriteBatch)
         {
-            for (int i = 0; i < neckCount - 1; i++)
+            Texture2D sheet = ModContent.Request<Texture2D>(AssetDirectory.ArchiveNPCs + "DeerTail").Value;
+            for (int i = 0; i < NeckVertebrae; i++)
             {
-                float t = i / (float)(neckCount - 1);
-                int thickness = (int)MathHelper.Lerp(NeckBaseThickness, NeckTipThickness, t);
-                Color color = Color.Lerp(new Color(60, 66, 96), new Color(92, 100, 138), t);
-                DrawBar(spriteBatch, neckPoints[i], neckPoints[i + 1], thickness, color);
+                int fromSkull = NeckVertebrae - i;
+                Rectangle frame = sheet.Frame(1, GhostCrawler.TailSheetFrames, 0, GhostCrawler.TailSheetFrames - Math.Min(fromSkull, NeckVertebraFrames));
+                Vector2 facing = i < NeckVertebrae - 1 ? neckPoints[i + 1] - neckPoints[i] : NPC.rotation.ToRotationVector2();
+                float rotation = facing.ToRotation() - MathHelper.PiOver2;
+                spriteBatch.Draw(sheet, neckPoints[i] - Main.screenPosition, frame, Lighting.GetColor(neckPoints[i].ToTileCoordinates()), rotation, GhostCrawler.TailSocket, 1f, SpriteEffects.None, 0f);
             }
         }
 
         private void DrawHead(SpriteBatch spriteBatch)
         {
-            Vector2 fwd = NPC.rotation.ToRotationVector2();
-            Vector2 back = NPC.Center - fwd * (HeadLength * 0.5f);
-            Vector2 front = NPC.Center + fwd * (HeadLength * 0.5f);
-            DrawBar(spriteBatch, back, front, HeadThickness, new Color(110, 120, 162));
-        }
-
-        private static void DrawBar(SpriteBatch spriteBatch, Vector2 from, Vector2 to, int thickness, Color color)
-        {
-            Texture2D pixel = TextureAssets.MagicPixel.Value;
-            Vector2 edge = to - from;
-            float angle = (float)Math.Atan2(edge.Y, edge.X);
-            int length = (int)edge.Length();
-
-            Vector2 perp = new Vector2(-(float)Math.Sin(angle), (float)Math.Cos(angle));
-            Vector2 start = from - Main.screenPosition - perp * (thickness / 2f);
-
-            spriteBatch.Draw(pixel, new Rectangle((int)start.X, (int)start.Y, length, thickness), null, color, angle, Vector2.Zero, SpriteEffects.None, 0f);
+            Texture2D texture = TextureAssets.Npc[NPC.type].Value;
+            spriteBatch.Draw(texture, NPC.Center - Main.screenPosition, null, Lighting.GetColor(NPC.Center.ToTileCoordinates()), NPC.rotation - MathHelper.PiOver2, NeckSocket, 1f, SpriteEffects.None, 0f);
         }
 
         private static Vector2 Bezier(Vector2 a, Vector2 b, Vector2 c, Vector2 d, float t)
