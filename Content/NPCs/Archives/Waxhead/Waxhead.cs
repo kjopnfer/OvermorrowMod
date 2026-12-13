@@ -41,6 +41,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public int BackOffJumps;
         private int closeTicks;
 
+        private WaxheadDeath death;
+
         public Vector2 TargetCenter { get; private set; }
         public float TargetDistance => Math.Abs(TargetCenter.X - Rig.Hip.X);
         public bool TargetBehind => (TargetCenter.X - Rig.Hip.X) * Rig.Facing < -24;
@@ -79,7 +81,34 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override bool CheckActive() => false;
 
+        public override bool CheckDead()
+        {
+            if (death != null) return true;
+
+            death = new WaxheadDeath(this);
+            NPC.life = 1;
+            NPC.dontTakeDamage = true;
+            return false;
+        }
+
         public override void AI()
+        {
+            if (death != null)
+                death.Update();
+            else
+                Fight();
+
+            Rig.Update();
+
+            NPC.velocity = Vector2.Zero;
+            NPC.Bottom = new Vector2(Rig.Hip.X, Math.Min(Rig.GroundAt(Rig.Hip.X), Rig.Hip.Y + Rig.Gait.HipHeight));
+            NPC.direction = NPC.spriteDirection = Rig.Facing;
+
+            SpawnWickFlame();
+            BurnPlayers();
+        }
+
+        private void Fight()
         {
             if (TargetingModule.HasTarget())
                 TargetCenter = TargetingModule.Target.Center;
@@ -93,14 +122,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             WatchCloseQuarters();
             AIStateMachine.Update(this);
-            Rig.Update();
-
-            NPC.velocity = Vector2.Zero;
-            NPC.Bottom = new Vector2(Rig.Hip.X, Math.Min(Rig.GroundAt(Rig.Hip.X), Rig.Hip.Y + Rig.Gait.HipHeight));
-            NPC.direction = NPC.spriteDirection = Rig.Facing;
-
-            SpawnWickFlame();
-            BurnPlayers();
         }
 
         private void WatchCloseQuarters()

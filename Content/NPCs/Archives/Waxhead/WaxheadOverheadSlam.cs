@@ -152,7 +152,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     }
 
                     float length = MathHelper.Lerp(reelFrom, WaxheadRig.BallHoldOffset, reeled);
-                    DragBall(length);
+                    Flail.Drag(Rig.FlailArm.Hand, length, Rig.GroundAt);
                     BendChain(length, false);
 
                     Rectangle reach = Flail.Hitbox;
@@ -218,51 +218,21 @@ namespace OvermorrowMod.Content.NPCs.Archives
             OvermorrowNPC.AICounter = 0;
         }
 
-        private void DragBall(float length)
-        {
-            Vector2 hand = Rig.FlailArm.Hand;
-            Vector2 from = Flail.Position;
-
-            Flail.Position += Flail.Velocity * 0.99f + Vector2.UnitY * 0.45f;
-            float floor = Rig.GroundAt(Flail.Position.X) - FlailBall.Radius;
-            float drop = floor - hand.Y;
-            Vector2 fromHand = Flail.Position - hand;
-            if (fromHand.Length() > length)
-            {
-                if (Flail.Position.Y >= floor - 1 && length > drop)
-                    Flail.Position = new Vector2(hand.X + Math.Sign(fromHand.X) * MathF.Sqrt(length * length - drop * drop), floor);
-                else
-                    Flail.Position = hand + Vector2.Normalize(fromHand) * length;
-            }
-
-            floor = Rig.GroundAt(Flail.Position.X) - FlailBall.Radius;
-            bool onFloor = Flail.Position.Y > floor;
-            if (onFloor)
-                Flail.Position.Y = floor;
-
-            Flail.Velocity = Flail.Position - from;
-            if (onFloor)
-                Flail.Velocity.X *= 0.7f;
-        }
-
         private void BendChain(float slack, bool swinging)
         {
             const float CastBend = 0.55f;
 
             Vector2 hand = Rig.FlailArm.Hand;
-            float span = Vector2.Distance(hand, Flail.Position);
-            float sag = MathF.Sqrt(Math.Max(0, (slack - span) * span * 0.375f));
-            Vector2 goal = (hand + Flail.Position) / 2 + Vector2.UnitY * 2 * sag;
+            Vector2 goal = Flail.SagPoint(hand, slack);
 
             if (swinging)
             {
                 float whip = Math.Min(1, Math.Abs(armAngle - ballAngle) / MathHelper.PiOver2);
-                Vector2 rodTip = hand + new Vector2(Rig.Facing * MathF.Cos(armAngle), MathF.Sin(armAngle)) * CastBend * span;
+                Vector2 rodTip = hand + new Vector2(Rig.Facing * MathF.Cos(armAngle), MathF.Sin(armAngle)) * CastBend * Vector2.Distance(hand, Flail.Position);
                 goal = Vector2.Lerp(goal, rodTip, whip);
             }
 
-            Flail.ChainBend = Vector2.Lerp(Flail.ChainBend.Value, goal, 0.5f);
-            Flail.Spin = (Flail.Position - Flail.ChainBend.Value).ToRotation() - MathHelper.PiOver2;
+            Flail.BendChainToward(goal);
         }
     }
 }

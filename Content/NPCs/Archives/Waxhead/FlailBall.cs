@@ -16,11 +16,59 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public float Spin;
         public bool Held = true;
 
+        public Vector2 Motion { get; private set; }
+        private Vector2 previousPosition;
+
         public Vector2? ArmAim;
         public float? ArmAngle;
         public Vector2? ChainBend;
 
         public Rectangle Hitbox => Utils.CenteredRectangle(Position, new Vector2(Radius * 2));
+
+        public void TrackMotion()
+        {
+            Motion = Position - previousPosition;
+            previousPosition = Position;
+        }
+
+        public void Drag(Vector2 hand, float length, Func<float, float> groundAt)
+        {
+            Vector2 from = Position;
+
+            Position += Velocity * 0.99f + Vector2.UnitY * 0.45f;
+            float floor = groundAt(Position.X) - Radius;
+            float drop = floor - hand.Y;
+            Vector2 fromHand = Position - hand;
+            if (fromHand.Length() > length)
+            {
+                if (Position.Y >= floor - 1 && length > drop)
+                    Position = new Vector2(hand.X + Math.Sign(fromHand.X) * MathF.Sqrt(length * length - drop * drop), floor);
+                else
+                    Position = hand + Vector2.Normalize(fromHand) * length;
+            }
+
+            floor = groundAt(Position.X) - Radius;
+            bool onFloor = Position.Y > floor;
+            if (onFloor)
+                Position.Y = floor;
+
+            Velocity = Position - from;
+            if (onFloor)
+                Velocity.X *= 0.7f;
+        }
+
+        public Vector2 SagPoint(Vector2 hand, float slack)
+        {
+            float span = Vector2.Distance(hand, Position);
+            float sag = MathF.Sqrt(Math.Max(0, (slack - span) * span * 0.375f));
+            return (hand + Position) / 2 + Vector2.UnitY * 2 * sag;
+        }
+
+        public void BendChainToward(Vector2 goal)
+        {
+            ChainBend = Vector2.Lerp(ChainBend ?? goal, goal, 0.5f);
+            Spin = (Position - ChainBend.Value).ToRotation() - MathHelper.PiOver2;
+        }
 
         public void Draw(SpriteBatch spriteBatch, Vector2 hand, Func<float, float> groundAt)
         {
