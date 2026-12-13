@@ -80,8 +80,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private const int FootTopRow = 84;
         private const int SoleRow = 96;
 
-        private static readonly float ThighLength = Vector2.Distance(ThighTop, ThighSocket);
-        private static readonly float ShinLength = Vector2.Distance(ShinTop, AnkleSocket);
+        public static readonly float ThighLength = Vector2.Distance(ThighTop, ThighSocket);
+        public static readonly float ShinLength = Vector2.Distance(ShinTop, AnkleSocket);
         private static readonly float UpperArmLength = Vector2.Distance(UpperArmTop, UpperArmSocket);
         private static readonly float ForearmLength = Vector2.Distance(ForearmTop, ForearmSocket);
         private static readonly float HandArmLength = Vector2.Distance(HandForearmTop, HandWrist);
@@ -94,8 +94,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private static readonly float KneelHeight = KneeRadius + MathF.Sqrt(ThighLength * ThighLength - KneeBehindHip * KneeBehindHip);
         private static readonly float KneelFootBehind = KneeBehindHip + MathF.Sqrt(ShinLength * ShinLength - (AnkleHeight - KneeRadius) * (AnkleHeight - KneeRadius));
 
-        private const int StanceWidth = 56;
+        public const int StanceWidth = 56;
         public const int BallHoldOffset = 8;
+        public const int CrouchDepth = 52;
 
         public Vector2 Hip;
         public float Rotation;
@@ -104,6 +105,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public float TurnScale = -1;
         public float TurnCrouch;
         public float Kneel = 1;
+        public bool Airborne;
 
         public float PoseLeanDegrees;
         public float PoseRise;
@@ -321,7 +323,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             swing = null;
         }
 
-        private void SetOnGround(Foot foot)
+        public void SetOnGround(Foot foot)
         {
             foot.InAir = false;
             foot.Pitch = 0;
@@ -335,12 +337,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Collision.HitTiles(new Vector2(foot.Position.X - 12, foot.Ground - 4), Vector2.UnitY * 4, 24, 8);
 
             if (heavy)
-            {
-                Collision.HitTiles(new Vector2(foot.Position.X - 32, foot.Ground - 4), Vector2.UnitY * 8, 64, 8);
-                waxhead.RollScreen(foot.Position, 8);
-                Shockwave(foot.Position.X);
-                SoundEngine.PlaySound(SoundID.DD2_OgreGroundPound, foot.Position);
-            }
+                Impact(foot.Position.X, 64, 8);
             else
                 waxhead.ShakeScreen(foot.Position, Gait.PlantDip * 0.75f);
 
@@ -350,7 +347,14 @@ namespace OvermorrowMod.Content.NPCs.Archives
             hipVelocity += Gait.PlantDip * (heavy ? 0.9f : 0.45f);
         }
 
-        public void Shockwave(float x) => shockwaves.Add((x, 0));
+        public void Impact(float x, int width, float roll)
+        {
+            Vector2 ground = new(x, GroundAt(x));
+            Collision.HitTiles(new Vector2(x - width / 2f, ground.Y - 4), Vector2.UnitY * 8, width, 8);
+            waxhead.RollScreen(ground, roll);
+            shockwaves.Add((x, 0));
+            SoundEngine.PlaySound(SoundID.DD2_OgreGroundPound, ground);
+        }
 
         private void SpreadShockwaves()
         {
@@ -374,14 +378,17 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public void Update()
         {
-            const int CrouchDepth = 52;
-
             float support = (feet[0].Ground + feet[1].Ground) / 2;
-            float breathe = !Stepping && TurnCrouch == 0 && Kneel == 0 ? MathF.Sin(Main.GameUpdateCount * 0.05f) * 1.2f : 0;
-            float standingGoal = support - Gait.HipHeight - stepRise - PoseRise + PoseCrouch * CrouchDepth + TurnCrouch + breathe;
-            float hipGoal = MathHelper.Lerp(standingGoal, GroundAt(Hip.X) - KneelHeight, Kneel);
-            hipVelocity = (hipVelocity + (hipGoal - Hip.Y) * 0.16f) * 0.72f;
-            Hip.Y = Math.Min(Hip.Y + hipVelocity, support - 40);
+            if (Airborne)
+                hipVelocity = 0;
+            else
+            {
+                float breathe = !Stepping && TurnCrouch == 0 && Kneel == 0 ? MathF.Sin(Main.GameUpdateCount * 0.05f) * 1.2f : 0;
+                float standingGoal = support - Gait.HipHeight - stepRise - PoseRise + PoseCrouch * CrouchDepth + TurnCrouch + breathe;
+                float hipGoal = MathHelper.Lerp(standingGoal, GroundAt(Hip.X) - KneelHeight, Kneel);
+                hipVelocity = (hipVelocity + (hipGoal - Hip.Y) * 0.16f) * 0.72f;
+                Hip.Y = Math.Min(Hip.Y + hipVelocity, support - 40);
+            }
 
             float legReach = ThighLength + ShinLength - 2;
             foreach (Foot foot in feet)

@@ -3,8 +3,6 @@ using OvermorrowMod.Common;
 using OvermorrowMod.Core.NPCs;
 using System;
 using Terraria;
-using Terraria.Audio;
-using Terraria.ID;
 
 namespace OvermorrowMod.Content.NPCs.Archives
 {
@@ -212,10 +210,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Flail.Position.Y = Math.Min(Flail.Position.Y, ground.Y - FlailBall.Radius);
             chainOut = chainReach;
 
-            Collision.HitTiles(new Vector2(ground.X - 40, ground.Y - 4), Vector2.UnitY * 8, 80, 8);
-            Waxhead.RollScreen(ground, 14);
-            Rig.Shockwave(ground.X);
-            SoundEngine.PlaySound(SoundID.DD2_OgreGroundPound, ground);
+            Rig.Impact(ground.X, 80, 14);
             foreach (WaxheadRig.Arm arm in Rig.Arms)
                 arm.Length -= 20;
 

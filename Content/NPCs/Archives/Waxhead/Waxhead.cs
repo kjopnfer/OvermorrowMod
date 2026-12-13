@@ -59,7 +59,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override List<BaseMovementState> InitializeMovementStates() => [new WaxheadWalk(this), new WaxheadTurn(this)];
 
-        public override List<BaseAttackState> InitializeAttackStates() => [new WaxheadFlailThrow(this), new WaxheadStomp(this), new WaxheadOverheadSlam(this)];
+        public override List<BaseAttackState> InitializeAttackStates() => [new WaxheadFlailThrow(this), new WaxheadStomp(this), new WaxheadOverheadSlam(this), new WaxheadLeap(this)];
 
         public override void OnSpawn(IEntitySource source)
         {
@@ -84,7 +84,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Rig.Update();
 
             NPC.velocity = Vector2.Zero;
-            NPC.Bottom = new Vector2(Rig.Hip.X, Rig.GroundAt(Rig.Hip.X));
+            NPC.Bottom = new Vector2(Rig.Hip.X, Math.Min(Rig.GroundAt(Rig.Hip.X), Rig.Hip.Y + Rig.Gait.HipHeight));
             NPC.direction = NPC.spriteDirection = Rig.Facing;
 
             SpawnWickFlame();
