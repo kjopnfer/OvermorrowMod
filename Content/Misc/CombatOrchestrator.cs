@@ -758,7 +758,7 @@ namespace OvermorrowMod.Content.Misc
 
             Main.NewText("Room cleared!", Color.Gold);
             Main.LocalPlayer.GetModPlayer<RunRecordPlayer>().RoomsCleared++;
-            SubworldTimer.AddTime(30);
+            SubworldTimer.AddTime(MinibossType > 0 ? 75 : 30);
 
             Texture2D circleTex = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_01", AssetRequestMode.ImmediateLoad).Value;
             Texture2D pulseTex = ModContent.Request<Texture2D>(AssetDirectory.Textures + "pulse", AssetRequestMode.ImmediateLoad).Value;

@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Biomes;
+using OvermorrowMod.Content.Items.Archives;
 using OvermorrowMod.Content.Particles;
 using OvermorrowMod.Core.NPCs;
 using OvermorrowMod.Core.Particles;
@@ -11,6 +12,7 @@ using System;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.DataStructures;
+using Terraria.GameContent.ItemDropRules;
 using Terraria.Graphics.CameraModifiers;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -80,6 +82,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
         }
 
         public override bool CheckActive() => false;
+
+        public override void ModifyNPCLoot(NPCLoot npcLoot) => npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<MonkeyStoneOrange>()));
 
         public override bool CheckDead()
         {
