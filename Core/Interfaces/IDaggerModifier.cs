@@ -42,12 +42,6 @@ namespace OvermorrowMod.Core.Interfaces
         void OnComboBreak(HeldDagger dagger, Player player, int currentComboLength);
 
         /// <summary>
-        /// Called when dual wielding daggers both hit the same target simultaneously.
-        /// This can happen during regular slashes or cross slash attacks.
-        /// </summary>
-        void OnDualWieldHit(HeldDagger mainDagger, HeldDagger offDagger, Player player, NPC target);
-
-        /// <summary>
         /// Called when a cross slash attack (final combo attack) is performed.
         /// This happens when both daggers are available and the combo reaches its maximum.
         /// </summary>
@@ -82,12 +76,6 @@ namespace OvermorrowMod.Core.Interfaces
         /// Draws visual effects on thrown daggers during flight, idle, and impaled states.
         /// </summary>
         void DrawThrownDaggerEffects(ThrownDagger thrownDagger, Player player, SpriteBatch spriteBatch, ThrownDagger.AIStates currentState);
-
-        /// <summary>
-        /// Draws special effects when daggers are dual wielded.
-        /// Called during regular dual wielding and cross slash attacks.
-        /// </summary>
-        void DrawDualWieldEffects(HeldDagger mainDagger, HeldDagger offDagger, Player player, SpriteBatch spriteBatch, bool isCrossSlash);
 
         /// <summary>
         /// Draws effects when a dagger is impaled in an enemy.

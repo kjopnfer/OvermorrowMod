@@ -632,11 +632,6 @@ Keywords: {
 		Description: Activates while below 20% health
 	}
 
-	DualWield: {
-		DisplayName: Dual Wield
-		Description: Two of this item can be stacked, upgrading its attacks.
-	}
-
 	Execute: {
 		DisplayName: Execute
 		Description: Triggers after killing an enemy with this item
@@ -706,10 +701,7 @@ Items: {
 
 	HeartflameBellows: {
 		DisplayName: Heartflame Bellows
-		Tooltip:
-			'''
-			On {Keyword:Burn} reaction, create a <Projectile:Flame Vortex> for {Duration}
-			'''
+		Tooltip: On {Keyword:Burn} reaction, create a <Projectile:Flame Vortex> for {Duration}
 	}
 
 	ContaminatedApplicator: {
@@ -717,7 +709,7 @@ Items: {
 		Tooltip:
 			'''
 			Weapons deal {Increase:{PoisonPoints}} {Keyword:Poison} affliction
-			The first hit on an enemy jabs it with a syringe that applies {InjectPoints} {Keyword:Poison} affliction
+			Hitting an enemy for the first time applies {InjectPoints} {Keyword:Poison} affliction
 			'''
 	}
 
@@ -1145,7 +1137,6 @@ Items: {
 		DisplayName: Carving Knife
 		Tooltip:
 			'''
-			{Keyword:DualWield}
 			{Keyword:Secondary}:
 			• Throw the knife towards the cursor
 			• Retrieving the knife after a {Keyword:Strike} grants <Buff:Invisibility> for 4 seconds
@@ -1406,7 +1397,7 @@ NPCs: {
 	WoodenLadderCollision.DisplayName: Wooden Ladder Collision
 	CartShopkeeper.DisplayName: Cart Shopkeeper
 	GhostCrawler.DisplayName: ???
-	GhostHead.DisplayName: Ghost Head
+	GhostHead.DisplayName: ???
 	Moxley.DisplayName: Moxley
 }
 

@@ -78,18 +78,6 @@ namespace OvermorrowMod.Core.Items.Daggers
         }
 
         /// <summary>
-        /// Triggers dual wield hit events when both daggers hit the same target.
-        /// </summary>
-        public static void TriggerDualWieldHit(HeldDagger mainDagger, HeldDagger offDagger, Player player, NPC target)
-        {
-            var daggerPlayer = player.GetModPlayer<DaggerPlayer>();
-            foreach (var modifier in daggerPlayer.ActiveModifiers)
-            {
-                modifier.OnDualWieldHit(mainDagger, offDagger, player, target);
-            }
-        }
-
-        /// <summary>
         /// Triggers cross slash events for all applicable modifiers.
         /// </summary>
         public static void TriggerCrossSlash(HeldDagger mainDagger, HeldDagger offDagger, Player player)

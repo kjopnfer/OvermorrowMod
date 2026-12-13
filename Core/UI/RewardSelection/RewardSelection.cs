@@ -182,7 +182,6 @@ namespace OvermorrowMod.Core.UI
             return arranged;
         }
 
-        /// <summary>Begins the fade-out. Update finalizes the hide once drawCounter hits 0.</summary>
         public void Hide()
         {
             if (!visible) return;

@@ -20,12 +20,6 @@ namespace OvermorrowMod.Core.Items.Daggers
         public float ScaleMultiplier = 1f;
         public float SpeedMultiplier = 1f;
 
-        // Dual Wielding
-        public bool IsDualWielded = true;
-        public float DualWieldSpeedBonus = 1.2f;
-        public float DualWieldDamageMultiplier = 0.9f;
-        public Vector2 DualWieldOffset = new Vector2(2, 0);
-
         // Combo System
         public List<DaggerAttack> ComboSequence = new List<DaggerAttack> { DaggerAttack.Slash, DaggerAttack.Stab };
         public float ComboSpeedMultiplier = 1f;
