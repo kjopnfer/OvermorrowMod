@@ -32,6 +32,8 @@ namespace OvermorrowMod.Content.Misc
         public int RightDoorTEID = -1;
         public int Zone;
 
+        public int MinibossType;
+
         private Phase phase = Phase.Setup;
         private int entrySide;
         private readonly List<int> spawnedNPCs = new();
@@ -41,6 +43,7 @@ namespace OvermorrowMod.Content.Misc
         private int lastPlayerLife;
 
         private const int TotalWaves = 2;
+        private int Waves => MinibossType > 0 ? 1 : TotalWaves;
         private int currentWave = 0;
         private int waveDelayTimer = 0;
         private const int WaveDelayTicks = 90;
@@ -374,6 +377,9 @@ namespace OvermorrowMod.Content.Misc
                 return;
             }
 
+            if (MinibossType > 0 && currentWave == 0)
+                SpawnWave();
+
             Rectangle room = RoomInterior(left, right);
             Vector2 playerCenter = Main.LocalPlayer.Center;
             bool playerInside = room.Contains(playerCenter.ToPoint());
@@ -396,6 +402,8 @@ namespace OvermorrowMod.Content.Misc
             {
                 left.HasBeenInteracted = false;
                 right.HasBeenInteracted = false;
+                foreach (int index in spawnedNPCs)
+                    Main.npc[index].active = false;
                 NPC.active = false;
                 return;
             }
@@ -403,7 +411,9 @@ namespace OvermorrowMod.Content.Misc
             left.IsLocked = true;
             right.IsLocked = true;
 
-            SpawnWave();
+            if (currentWave == 0)
+                SpawnWave();
+
             IgniteRoomLights(left, right);
             phase = Phase.Combat;
         }
@@ -467,7 +477,8 @@ namespace OvermorrowMod.Content.Misc
 
                 NPC enemy = Main.npc[idx];
                 if (!enemy.active) continue;
-                if (enemy.ModNPC is not OvermorrowNPC modNPC || modNPC.CombatOrchestratorWhoAmI != NPC.whoAmI) continue;
+                bool ours = enemy.ModNPC is OvermorrowNPC owned ? owned.CombatOrchestratorWhoAmI == NPC.whoAmI : enemy.type == MinibossType;
+                if (!ours) continue;
 
                 Point centerTile = enemy.Center.ToTileCoordinates();
                 embeddedTicks[idx] = !enemy.noTileCollide && WorldGen.SolidTile(centerTile.X, centerTile.Y) ? embeddedTicks.GetValueOrDefault(idx) + 1 : 0;
@@ -480,7 +491,7 @@ namespace OvermorrowMod.Content.Misc
                 alive.Add(enemy);
                 enemyLife += enemy.life;
 
-                if (!modNPC.TargetingModule.HasTarget())
+                if (enemy.ModNPC is OvermorrowNPC modNPC && !modNPC.TargetingModule.HasTarget())
                 {
                     target ??= FindCombatTarget();
                     if (target != null) modNPC.TargetingModule.SetTarget(target);
@@ -497,7 +508,7 @@ namespace OvermorrowMod.Content.Misc
                 return;
             }
 
-            if (currentWave < TotalWaves)
+            if (currentWave < Waves)
             {
                 if (++waveDelayTimer < WaveDelayTicks) return;
 
@@ -607,8 +618,15 @@ namespace OvermorrowMod.Content.Misc
             int ratAX = Main.rand.Next(leftMinX, leftMaxX + 1);
             int ratBX = Main.rand.Next(rightMinX, rightMaxX + 1);
 
-            QueueSpawn(PickWaveEnemy(), ratAX, floorRow, 1);
-            QueueSpawn(PickWaveEnemy(), ratBX, floorRow, -1);
+            if (MinibossType > 0)
+            {
+                SpawnEnemy(MinibossType, midX, floorRow, null);
+            }
+            else
+            {
+                QueueSpawn(PickWaveEnemy(), ratAX, floorRow, 1);
+                QueueSpawn(PickWaveEnemy(), ratBX, floorRow, -1);
+            }
 
             telegraphTimer = TelegraphDuration;
         }
@@ -650,7 +668,10 @@ namespace OvermorrowMod.Content.Misc
         {
             Player target = FindCombatTarget();
             foreach (PendingSpawn spawn in pendingSpawns)
-                SpawnEnemy(spawn.Type, spawn.TileX, spawn.FloorRow, target);
+            {
+                if (SpawnEnemy(spawn.Type, spawn.TileX, spawn.FloorRow, target) is NPC enemy)
+                    SpawnRedBurst(enemy.Center);
+            }
 
             pendingSpawns.Clear();
         }
@@ -658,13 +679,13 @@ namespace OvermorrowMod.Content.Misc
         // Tiles above the floor that gravity-less enemies are lifted to when spawned.
         private const int FlyingSpawnHeightTiles = 6;
 
-        private void SpawnEnemy(int npcType, int tileX, int floorRow, Player target)
+        private NPC SpawnEnemy(int npcType, int tileX, int floorRow, Player target)
         {
             int worldX = tileX * 16 + 8;
             int worldYBottom = (floorRow + 1) * 16;
 
             int index = NPC.NewNPC(new ZoneSpawnSource(Zone), worldX, worldYBottom, npcType);
-            if (index < 0 || index >= Main.npc.Length) return;
+            if (index < 0 || index >= Main.npc.Length) return null;
 
             NPC enemy = Main.npc[index];
             Vector2 anchor = new Vector2(worldX, worldYBottom);
@@ -684,7 +705,7 @@ namespace OvermorrowMod.Content.Misc
             }
 
             spawnedNPCs.Add(index);
-            SpawnRedBurst(enemy.Center);
+            return enemy;
         }
 
         private Player FindCombatTarget()

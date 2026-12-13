@@ -109,6 +109,13 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public virtual bool IsHubJunction => false;
 
         /// <summary>
+        /// A miniboss arena on the spine. The dungeon's waypoint is placed on the walk in to it.
+        /// </summary>
+        public virtual bool IsArena => false;
+
+        public virtual bool IsWaypoint => false;
+
+        /// <summary>
         /// Paints the padding strip on one outward side; called once per side per room.
         /// </summary>
         public virtual void BuildPadding(PaddingContext ctx) { }

@@ -16,6 +16,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         public override int CellWidth => 2;
         public override int CellHeight => 1;
 
+        public override bool IsWaypoint => true;
+
         // Cozy rooms always sit between bookshelves on both horizontal sides.
         private static readonly IReadOnlySet<string> HorizontalTags = new HashSet<string> { ArchiveTags.Shelf };
 

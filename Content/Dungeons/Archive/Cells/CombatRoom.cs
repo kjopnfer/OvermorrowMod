@@ -37,17 +37,11 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         {
             if (IsInternalEdge(subCol, subRow, side)) return false;
             if (subCol == 0 && side == Direction.Left) return true;
-            if (subCol == 2 && side == Direction.Right) return true;
+            if (subCol == CellWidth - 1 && side == Direction.Right) return true;
             return false;
         }
 
-        public override bool IsInternalEdge(int subCol, int subRow, Direction side)
-        {
-            if (subCol == 0 && side == Direction.Right) return true;
-            if (subCol == 1 && (side == Direction.Left || side == Direction.Right)) return true;
-            if (subCol == 2 && side == Direction.Left) return true;
-            return false;
-        }
+        public override bool IsInternalEdge(int subCol, int subRow, Direction side) => (side == Direction.Left && subCol > 0) || (side == Direction.Right && subCol < CellWidth - 1);
 
         /// <summary>
         /// Keep combat rooms away from every <see cref="DoorRoom"/> (the starting room included) and from each other,
@@ -89,7 +83,9 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             return grid.CountPlacements(typeof(CombatRoom)) + (pending?.Count(typeof(CombatRoom)) ?? 0) < MaxInstancesPerDungeon;
         }
 
-        private const string AsepritePath = AssetDirectory.GrandArchives + "CombatRoom.aseprite";
+        protected virtual string AsepritePath => AssetDirectory.GrandArchives + "CombatRoom.aseprite";
+
+        protected virtual int MinibossType => 0;
 
         private static Dictionary<(byte, byte, byte), TexPlaceFunction> BuildObjectMap(DungeonPalette palette) => new()
         {
@@ -191,12 +187,14 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             {
                 leftDoor.SiblingTEID = rightId;
                 leftDoor.Zone = ctx.Zone;
+                leftDoor.MinibossType = MinibossType;
             }
 
             if (TileEntity.ByID.TryGetValue(rightId, out var rightTE) && rightTE is CombatDoor_TE rightDoor)
             {
                 rightDoor.SiblingTEID = leftId;
                 rightDoor.Zone = ctx.Zone;
+                rightDoor.MinibossType = MinibossType;
             }
         }
     }

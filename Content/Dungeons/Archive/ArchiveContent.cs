@@ -21,6 +21,11 @@ namespace OvermorrowMod.Content.Dungeons.Archive
         /// </summary>
         public bool Small { get; init; }
 
+        /// <summary>
+        /// A miniboss arena that takes the combat room's place on the spine.
+        /// </summary>
+        public Func<GridRoom> Arena { get; init; }
+
         public override int Cols => Small ? 32 : 44;
         public override int Rows => 30;
 
@@ -98,7 +103,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
 
         public override List<Func<GridRoom>> RequiredRooms => new()
         {
-            () => new CombatRoom(),
+            Arena ?? (() => new CombatRoom()),
         };
 
         public override List<Func<GridRoom>[]> RequiredRoomChoices

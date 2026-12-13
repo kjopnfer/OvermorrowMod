@@ -145,9 +145,14 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             // one way out can't satisfy (PassThroughSuffices). _spineRequiredRooms adds the per-dungeon extras (e.g. a portal
             // door) the spine must place exactly once, kept out of the fork's feature picker so they are never duplicated.
             _requiredRooms = requiredRooms.Concat(placedRooms.Select(slot => slot[0])).Where(factory => PassThroughSuffices(factory())).ToList();
-            _placedRooms = placedRooms;
+            _placedRooms = new List<Func<GridRoom>[]>(placedRooms);
             _spineRequiredRooms = new List<Func<GridRoom>>(requiredRooms);
             if (extraRequiredRooms != null) _spineRequiredRooms.AddRange(extraRequiredRooms);
+            if (_spineRequiredRooms.Any(factory => factory().IsArena) && _placedRooms.FirstOrDefault(slot => slot.Any(factory => factory().IsWaypoint)) is { } waypointSlot)
+            {
+                _placedRooms.Remove(waypointSlot);
+                _spineRequiredRooms.Add(waypointSlot.First(factory => factory().IsWaypoint));
+            }
             _dungeonIndex = dungeonIndex;
             _diagnostics = options.Diagnostics;
             _validateReachability = options.ValidateReachability;
@@ -1349,6 +1354,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             const int MaxPositionAttempts = 20;
             int beforeCap = System.Math.Min(8, beforeNodes.Count);
             int afterCap = System.Math.Min(8, afterNodes.Count);
+            MoveMask legForbidden = !spineCombat.IsArena ? MoveMask.None : _marchesDown ? MoveMask.Up : MoveMask.Left;
 
             for (int posAttempt = 0; posAttempt < MaxPositionAttempts; posAttempt++)
             {
@@ -1365,14 +1371,16 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 }
                 else
                 {
-                    int row = positive ? spineCombatAnchor.Y + depth : spineCombatAnchor.Y - depth;
+                    int belowRow = spineCombatAnchor.Y + spineCombat.CellHeight - 1 + depth;
+                    int aboveRow = spineCombatAnchor.Y - bh + 1 - depth;
+                    int row = positive ? belowRow : aboveRow;
                     if (row < EdgeBorder || row + bh - 1 >= gridRows - EdgeBorder)
-                        row = positive ? spineCombatAnchor.Y - depth : spineCombatAnchor.Y + depth;
+                        row = positive ? aboveRow : belowRow;
                     if (row < EdgeBorder) continue;
                     if (row + bh - 1 >= gridRows - EdgeBorder) continue;
 
                     int colJitter = rand.Next(-MaxColumnJitter, MaxColumnJitter + 1);
-                    int col = spineCombatAnchor.X + colJitter;
+                    int col = spineCombatAnchor.X + (spineCombat.CellWidth - bw) / 2 + colJitter;
                     if (col < EdgeBorder + 1) continue;
                     if (col + bw > gridCols - EdgeBorder - 1) continue;
                     posCandidate = new Point(col, row);
@@ -1391,7 +1399,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 for (int aIdx = 0; aIdx < beforeCap && !success.HasValue; aIdx++)
                 {
                     var nodeA = beforeNodes[aIdx];
-                    var leg1 = _search.FindPath(nodeA.Anchor, posCandidate, nodeA.Cell, costFn, LegMaxExpansions);
+                    var leg1 = _search.FindPath(nodeA.Anchor, posCandidate, nodeA.Cell, costFn, LegMaxExpansions, legForbidden);
                     if (leg1 == null || leg1.Count > MaxLegRooms) continue;
 
                     foreach (var step in leg1)
@@ -1401,7 +1409,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     for (int bIdx = 0; bIdx < afterCap; bIdx++)
                     {
                         var nodeB = afterNodes[bIdx];
-                        leg2 = _search.FindPath(posCandidate, nodeB.Anchor, branchCombat, costFn, LegMaxExpansions);
+                        leg2 = _search.FindPath(posCandidate, nodeB.Anchor, branchCombat, costFn, LegMaxExpansions, legForbidden);
                         if (leg2 != null && leg2.Count <= MaxLegRooms) break;
                         leg2 = null;
                     }

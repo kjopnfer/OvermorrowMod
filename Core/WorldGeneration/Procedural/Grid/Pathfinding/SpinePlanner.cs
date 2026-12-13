@@ -55,7 +55,9 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
                 for (int i = 0; i < OrderShuffles; i++)
                 {
                     Shuffle(rooms, rand);
+                    WaypointBeforeArena(rooms);
                     targets = Targets(rooms.Select(r => march.Extent(r.Prototype)).ToList(), march.Along(startDoorPos), march.Along(endDoorPos));
+                    LeadIntoArena(rooms, targets, march);
                     if (Enumerable.Range(0, rooms.Count).All(r => march.TargetAllowed(grid, rooms[r].Prototype, targets[r], edgeBorder, allowAnchor))) break;
                 }
 
@@ -123,6 +125,27 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
             Commit(grid, lastLeg, steps);
 
             return new PlanResult { Steps = steps, RequiredAnchors = anchors, Success = true };
+        }
+
+        /// <summary>
+        /// Cells of path between a waypoint and the arena it leads into.
+        /// </summary>
+        private const int ArenaLead = 6;
+
+        private static void WaypointBeforeArena(List<(Func<GridRoom> Factory, GridRoom Prototype)> rooms)
+        {
+            int waypoint = rooms.FindIndex(r => r.Prototype.IsWaypoint);
+            if (waypoint < 0 || !rooms.Any(r => r.Prototype.IsArena)) return;
+            var room = rooms[waypoint];
+            rooms.RemoveAt(waypoint);
+            rooms.Insert(rooms.FindIndex(r => r.Prototype.IsArena), room);
+        }
+
+        private static void LeadIntoArena(List<(Func<GridRoom> Factory, GridRoom Prototype)> rooms, List<int> targets, SpineMarch march)
+        {
+            int arena = rooms.FindIndex(r => r.Prototype.IsArena);
+            if (arena < 1 || !rooms[arena - 1].Prototype.IsWaypoint) return;
+            targets[arena - 1] = Math.Max(targets[arena - 1], targets[arena] - march.Extent(rooms[arena - 1].Prototype) - ArenaLead);
         }
 
         private static int LegBudget(Point from, Point to) => Math.Max(LegMinExpansions, LegExpansionsPerCell * (Math.Abs(to.X - from.X) + Math.Abs(to.Y - from.Y)));

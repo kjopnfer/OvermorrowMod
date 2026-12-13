@@ -39,7 +39,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             var layout = new DungeonLayout();
             int spawn = layout.Add(new ArchiveContent { Small = true, EliteChance = 0f });
             int west = layout.Add(new ArchiveContent { Small = true, BaseDensity = OuterDensity });
-            int waxhead = layout.Add(new ArchiveContent { BaseDensity = OuterDensity });
+            int waxhead = layout.Add(new ArchiveContent { BaseDensity = OuterDensity, Arena = () => new WaxheadArena() });
             int inkwell = layout.Add(new ArchiveContent { BaseDensity = OuterDensity });
             layout.Connect(spawn, LayoutDirection.West, west);
             layout.Connect(spawn, LayoutDirection.East, waxhead);
