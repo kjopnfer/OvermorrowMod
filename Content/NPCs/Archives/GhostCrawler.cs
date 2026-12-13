@@ -146,6 +146,12 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 InitGait();
 
             Vector2 toPlayer = target.Center - NPC.Center;
+            if (toPlayer.Length() > 2400f)
+            {
+                TeleportNear(target, 1100f);
+                toPlayer = target.Center - NPC.Center;
+            }
+
             UpdateGait(toPlayer);
 
             NPC.direction = NPC.spriteDirection = forward.X >= 0f ? 1 : -1;
@@ -168,6 +174,32 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             Head?.DrawNeckAndHead(spriteBatch);
             return false;
+        }
+
+        private void TeleportNear(Player target, float distance)
+        {
+            Vector2 side = (NPC.Center - target.Center).SafeNormalize(-forward);
+            Vector2 shift = target.Center + side * distance - NPC.Center;
+
+            NPC.Center += shift;
+            pullStartCenter += shift;
+            for (int i = 0; i < 2; i++)
+            {
+                handWorld[i] += shift;
+                plantWorld[i] += shift;
+            }
+
+            foreach (Limb limb in limbs)
+            {
+                limb.HandWorld += shift;
+                limb.PlantWorld += shift;
+            }
+
+            for (int i = 0; i < SegmentCount; i++)
+                segmentPos[i] += shift;
+
+            if (Head is GhostHead head)
+                head.NPC.Center += shift;
         }
 
         private static Vector2 Perp(Vector2 v) => new Vector2(-v.Y, v.X);
