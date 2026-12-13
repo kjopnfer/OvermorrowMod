@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Core.Items;
 using System;
 using Terraria;
 using Terraria.Audio;
@@ -44,6 +45,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
             Projectile.width = 32;
             Projectile.height = Height;
             Projectile.friendly = true;
+            Projectile.DamageType = ModContent.GetInstance<TrapDamageClass>();
             Projectile.tileCollide = false;
             Projectile.penetrate = -1;
             Projectile.timeLeft = ModUtils.SecondsToTicks(30);
