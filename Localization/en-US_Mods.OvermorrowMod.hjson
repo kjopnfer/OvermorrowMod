@@ -1005,6 +1005,12 @@ Items: {
 		Flavor: Turns out it's really hard to focus if you're dying.
 	}
 
+	TrustyArmband: {
+		DisplayName: Trusty Armband
+		Tooltip: "{Keyword:Vigor}: Gain {CritPerHealthPercent}% critical strike chance for each 1% of health above 80% (up to {MaxCrit}%)"
+		CurrentBonus: "Current bonus: {0}% critical strike chance"
+	}
+
 	Pentacle: {
 		DisplayName: Pentacle
 		Tooltip: Enchants the accessory in the slot above, increasing every number on it by {EnchantBonus}
