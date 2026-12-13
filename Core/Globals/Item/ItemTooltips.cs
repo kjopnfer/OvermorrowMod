@@ -186,7 +186,7 @@ namespace OvermorrowMod.Core.Globals
             if (set == null) return;
 
             int worn = Main.LocalPlayer.GetModPlayer<ArmorSetPlayer>().PiecesWorn(set);
-            tooltips.Add(new TooltipLine(Mod, "ArmorSetName", $"[c/FFA500:{set.DisplayName.Value} ({worn}/{set.Pieces.Length})]"));
+            tooltips.Add(new TooltipLine(Mod, "ArmorSetName", $"[c/FFA500:{set.Title.Value} ({worn}/{set.Pieces.Length})]"));
 
             string[] bonus = [.. ArmorSetTier(set.TwoPieceName, set.TwoPieceBonus, 2, worn), .. ArmorSetTier(set.ThreePieceName, set.ThreePieceBonus, 3, worn)];
             TooltipEntities.RemoveAll(entity => entity is SetBonusTooltip);
