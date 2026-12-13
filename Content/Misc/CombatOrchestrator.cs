@@ -47,7 +47,7 @@ namespace OvermorrowMod.Content.Misc
         private int currentWave = 0;
         private int waveDelayTimer = 0;
         private const int WaveDelayTicks = 90;
-        private const float WaveBlasterBookChance = 0.35f;
+        private const float WaveBookChance = 0.35f;
         private bool waveEliteSpawned;
 
         private const int TelegraphDuration = 70;
@@ -640,8 +640,8 @@ namespace OvermorrowMod.Content.Misc
                 return SpawnPool.PickWeighted(pool.Elites, Main.rand.NextDouble()).NpcType;
             }
 
-            if (Main.rand.NextFloat() < WaveBlasterBookChance)
-                return ModContent.NPCType<BlasterBook>();
+            if (Main.rand.NextFloat() < WaveBookChance)
+                return SpawnPool.PickWeighted(ArchiveSpawnPool.WallPool.Entries, Main.rand.NextDouble()).NpcType;
             return ModContent.NPCType<ArchiveRat>();
         }
 

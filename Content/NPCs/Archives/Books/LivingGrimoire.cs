@@ -70,10 +70,11 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override bool? CanFallThroughPlatforms() => true;
         public virtual int CastTime => 120;
+        protected virtual bool StartsHidden => true;
 
         public override void OnSpawn(IEntitySource source)
         {
-            AIStateMachine.SetSubstate<GrimoireHidden>(AIStateType.Idle, NPC.ModNPC as OvermorrowNPC);
+            if (StartsHidden) AIStateMachine.SetSubstate<GrimoireHidden>(AIStateType.Idle, NPC.ModNPC as OvermorrowNPC);
         }
 
         public void RevealAndFly()
@@ -82,7 +83,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         }
 
         public override List<BaseIdleState> InitializeIdleStates() => new List<BaseIdleState> {
-            new GrimoireHidden(this)
+            StartsHidden ? new GrimoireHidden(this) : new GrimoireIdle(this)
         };
 
         public override List<BaseAttackState> InitializeAttackStates() => new List<BaseAttackState> {
@@ -93,7 +94,19 @@ namespace OvermorrowMod.Content.NPCs.Archives
             new GrimoireFly(this),
         };
 
-        public override NPCTargetingConfig TargetingConfig()
+        public override NPCTargetingConfig TargetingConfig() => GrimoireTargeting(revealed: !StartsHidden);
+
+        /// <summary>
+        /// Exposes the config in order to allow for the NPC to have an alert indicator when it is no longer hidden.
+        /// </summary>
+        public void ReenableAlertIndicator()
+        {
+            var currentTarget = TargetingModule.Target;
+            TargetingModule = new NPCTargetingModule(NPC, GrimoireTargeting(revealed: true));
+            TargetingModule.SetTarget(currentTarget);
+        }
+
+        private static NPCTargetingConfig GrimoireTargeting(bool revealed)
         {
             return new NPCTargetingConfig(
                 maxAggroTime: ModUtils.SecondsToTicks(10f),
@@ -106,49 +119,22 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     down: ModUtils.TilesToPixels(20),
                     flipWithDirection: true
                 ),
-                attackRadius: null,
-                alertRadius: null,
-                prioritizeAggro: true
-            );
-        }
-
-        /// <summary>
-        /// Exposes the config in order to allow for the NPC to have an alert indicator when it is no longer hidden.
-        /// </summary>
-        public void ReenableAlertIndicator()
-        {
-            var currentTarget = TargetingModule.Target;
-            TargetingModule =
-                new NPCTargetingModule(NPC,
-                new NPCTargetingConfig(
-                maxAggroTime: ModUtils.SecondsToTicks(10f),
-                aggroLossRate: 0.5f,
-                aggroCooldownTime: ModUtils.SecondsToTicks(4f),
-                aggroRadius: new AggroRadius(
-                    right: ModUtils.TilesToPixels(30),
-                    left: ModUtils.TilesToPixels(30),
-                    up: ModUtils.TilesToPixels(2),
-                    down: ModUtils.TilesToPixels(20),
-                    flipWithDirection: true
-                ),
-                attackRadius: new AggroRadius(
+                attackRadius: revealed ? new AggroRadius(
                     right: ModUtils.TilesToPixels(50),
                     left: ModUtils.TilesToPixels(50),
                     up: ModUtils.TilesToPixels(25),
                     down: ModUtils.TilesToPixels(10),
                     flipWithDirection: true
-                ),
-                alertRadius: new AggroRadius(
+                ) : null,
+                alertRadius: revealed ? new AggroRadius(
                     right: ModUtils.TilesToPixels(35),
                     left: ModUtils.TilesToPixels(35),
                     up: ModUtils.TilesToPixels(25),
                     down: ModUtils.TilesToPixels(5),
                     flipWithDirection: true
-                ),
-                prioritizeAggro: true)
-           );
-
-            TargetingModule.SetTarget(currentTarget);
+                ) : null,
+                prioritizeAggro: true
+            );
         }
 
         public override void AI()
@@ -157,7 +143,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             UpdateFlapSound(substate);
 
-            if (substate is not GrimoireSpellCast)
+            if (substate is not (GrimoireSpellCast or GrimoireRam))
             {
                 if (TargetingModule.HasTarget())
                 {
@@ -177,7 +163,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             AIStateMachine.Update(NPC.ModNPC as OvermorrowNPC);
 
-            NPC.rotation = NPC.velocity.Y * 0.08f;
+            NPC.rotation = AIStateMachine.GetCurrentSubstate() is GrimoireRam { Recovering: false } ram ? ram.Tilt : NPC.velocity.Y * 0.08f;
 
             base.AI();
         }
@@ -232,11 +218,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             {
                 yFrame = 8;
 
-                if (NPC.frameCounter++ % 3 == 0)
-                {
-                    yFrameWing++;
-                    if (yFrameWing >= 3) yFrameWing = 0;
-                }
+                AnimateWings();
             }
 
             drawWings = true;
@@ -266,34 +248,28 @@ namespace OvermorrowMod.Content.NPCs.Archives
                             }
                             break;
                         case GrimoireIdle:
-                            if (NPC.frameCounter++ % 3 == 0)
-                            {
-                                yFrameWing++;
-                                if (yFrameWing >= 3) yFrameWing = 0;
-                            }
+                            AnimateWings();
                             break;
                     }
                     break;
                 case MovementState movementState when movementState.currentSubstate is GrimoireFly:
                     yFrame = 8;
 
-                    if (NPC.frameCounter++ % 3 == 0)
-                    {
-                        yFrameWing++;
-                        if (yFrameWing >= 3) yFrameWing = 0;
-                    }
+                    AnimateWings();
                     break;
                 case AttackState attackState when attackState.currentSubstate is GrimoireSpellCast:
                     drawRuneCircle = true;
                     yFrame = AICounter <= 6 || AICounter >= CastTime - 6 ? 9 : 10;
 
-                    if (NPC.frameCounter++ % 3 == 0)
-                    {
-                        yFrameWing++;
-                        if (yFrameWing >= 3) yFrameWing = 0;
-                    }
+                    AnimateWings();
                     break;
             }
+        }
+
+        protected void AnimateWings(int ticksPerFrame = 3)
+        {
+            if (NPC.frameCounter++ % ticksPerFrame == 0)
+                yFrameWing = (yFrameWing + 1) % 3;
         }
 
         int xFrame = 0;
@@ -346,8 +322,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
             int wingTextureHeight = (int)(wingTexture.Height / 3f);
             var spriteEffects = NPC.direction == 1 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
 
-            int xOffset = NPC.direction == -1 ? 4 : -10;
-            Vector2 drawOffset = new Vector2(xOffset, -28);
+            Vector2 wingFrameSize = new Vector2(wingTexture.Width, wingTextureHeight);
+            Vector2 wingOffset = new Vector2(NPC.direction == 1 ? -6 : 8, -13).RotatedBy(NPC.rotation);
 
             var lightAverage = (drawColor.R / 255f + drawColor.G / 255f + drawColor.B / 255f) / 3;
             if (Main.LocalPlayer.HasBuff(BuffID.Hunter))
@@ -359,7 +335,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             if (drawWings)
             {
-                spriteBatch.Draw(wingTexture, NPC.Center + drawOffset - Main.screenPosition, new Rectangle(0, wingTextureHeight * yFrameWing, wingTexture.Width, wingTextureHeight), wingColor * NPC.Opacity, NPC.rotation, NPC.frame.Size() / 2, NPC.scale, spriteEffects, 0);
+                spriteBatch.Draw(wingTexture, NPC.Center + wingOffset - Main.screenPosition, new Rectangle(0, wingTextureHeight * yFrameWing, wingTexture.Width, wingTextureHeight), wingColor * NPC.Opacity, NPC.rotation, wingFrameSize / 2, NPC.scale, spriteEffects, 0);
             }
 
             spriteBatch.Draw(texture, NPC.Center - Main.screenPosition, NPC.frame, drawColor * NPC.Opacity, NPC.rotation, NPC.frame.Size() / 2, NPC.scale, spriteEffects, 0);

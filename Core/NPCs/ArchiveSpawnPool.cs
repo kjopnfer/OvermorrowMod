@@ -34,6 +34,7 @@ namespace OvermorrowMod.Core.NPCs
             EastWingGroundPool.Entries.Add(new PoolEntry(ModContent.NPCType<WaxWalker>(), EliteThreat, SpawnTier.Elite, Weight: EastWingEliteWeight));
             EastWingGroundPool.Entries.Add(new PoolEntry(ModContent.NPCType<ClockworkSpider>(), EliteThreat, SpawnTier.Elite, Weight: EastWingEliteWeight));
 
+            WallPool.Entries.Add(new PoolEntry(ModContent.NPCType<BasicBook>(), 0.4f, Weight: 2f));
             WallPool.Entries.Add(new PoolEntry(ModContent.NPCType<BlasterBook>(), 0.5f));
         }
 

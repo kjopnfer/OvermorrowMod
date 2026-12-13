@@ -13,13 +13,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private static int TerrainMarginTiles = 4;
 
-        private static int ActiveTime = 240;
-
-        /// <summary>
-        /// Distance away from the player in tiles
-        /// </summary>
-        private static int HoverDistance = 15;
-
         private static int NormalMinDistanceTiles = 10;
         private static int NormalMaxDistanceTiles = 15;
         private static int MinDistanceTiles = 5;
@@ -40,7 +33,14 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private int currentNormalMin;
         private int currentNormalMax;
 
-        public GrimoireFly(OvermorrowNPC npc) : base(npc) { }
+        private readonly int hoverDistanceTiles;
+        private readonly int activeTime;
+
+        public GrimoireFly(OvermorrowNPC npc, int hoverDistanceTiles = 15, int activeTime = 240) : base(npc)
+        {
+            this.hoverDistanceTiles = hoverDistanceTiles;
+            this.activeTime = activeTime;
+        }
 
         public override bool CanExecute() => OvermorrowNPC.TargetingModule.HasTarget();
 
@@ -53,7 +53,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Personality p = OvermorrowNPC.Personality;
 
             float aggressionTimeScale = MathHelper.Lerp(1.4f, 0.6f, p.Aggression);
-            int center = (int)(ActiveTime * aggressionTimeScale);
+            int center = (int)(activeTime * aggressionTimeScale);
             activeTimer = center + Main.rand.Next(-30, 31);
 
             currentMoveSpeed = MoveSpeed * MathHelper.Lerp(0.7f, 1.4f, p.Reactivity);
@@ -125,7 +125,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 }
             }
 
-            float pressureRadius = HoverDistance * 16f;
+            float pressureRadius = hoverDistanceTiles * 16f;
             float pressure = MathHelper.Clamp(1f - playerDist / pressureRadius, 0f, 1f);
 
             if (PickRandomPosition(playerCenter, currentNormalMin, currentNormalMax, pressure, 8)) return;
@@ -137,7 +137,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private bool PickRandomPosition(Vector2 playerCenter, int minTiles, int maxTiles, float pressure, int attempts)
         {
             float minDistance = minTiles * 16f;
-            float ringRadius = HoverDistance * (1f + pressure) * 16f;
+            float ringRadius = hoverDistanceTiles * (1f + pressure) * 16f;
             Vector2 awayFromNpc = (playerCenter - NPC.Center).SafeNormalize(Vector2.UnitX);
             float angleSpread = MathHelper.Lerp(MathHelper.Pi, MathHelper.PiOver4, pressure);
 

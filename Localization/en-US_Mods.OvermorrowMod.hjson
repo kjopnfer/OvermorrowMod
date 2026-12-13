@@ -1379,6 +1379,7 @@ NPCs: {
 	BarrierBook.DisplayName: Living Grimoire
 	Test.DisplayName: Test
 	BlasterBook.DisplayName: Living Grimoire
+	BasicBook.DisplayName: Living Grimoire
 	InkWorm.DisplayName: Ink Worm
 	InkWormBody.DisplayName: Ink Worm Body
 	WaxWalker.DisplayName: Wax Walker
@@ -1426,6 +1427,7 @@ Bestiary: {
 	RatWizard: A rat that learned a single spell from the Archive's stacks. It raises the furniture against intruders and slips through the floor whenever they draw near.
 	AnimatedChair: A humble chair turned hostile, it scrambles after foes with legs meant for more than just support.
 	AnimatedSofa: Once a cozy place to rest, this enchanted armchair now lunges at intruders, proving comfort can be deceiving.
+	BasicBook: A restless tome that darts about like a dragonfly, then rams headlong into anyone who lingers in its path.
 	BarrierBook: This enchanted tome weaves protective barriers for its allies, shielding them from harm with its cryptic magic.
 	BlasterBook: A cursed book that hurls magical bolts at anyone who comes too close, its pages crackle with arcane energy.
 	ClockworkSpider: Powered by a gravity core and precision gears, it crawls along floors and ceilings alike enabling it to patrol even the most vertically complex areas.
