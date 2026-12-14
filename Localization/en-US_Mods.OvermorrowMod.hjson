@@ -359,6 +359,11 @@ Buffs: {
 			{0} of {1} charges ready
 			'''
 	}
+
+	CohortOfWispsBuff: {
+		DisplayName: Cohort of Wisps
+		Description: The candles will fight for you
+	}
 }
 
 TooltipEntities: {
@@ -1012,6 +1017,11 @@ Items: {
 		CurrentBonus: Current bonus: {0}% critical strike chance
 	}
 
+	CohortOfWisps: {
+		DisplayName: Cohort of Wisps
+		Tooltip: Summons a Wax Candle to defend you
+	}
+
 	Pentacle: {
 		DisplayName: Pentacle
 		Tooltip: Enchants the accessory in the slot above, increasing every number on it by {EnchantBonus}
@@ -1583,6 +1593,8 @@ Projectiles: {
 	FlameVortex.DisplayName: Flame Vortex
 	ApplicatorSyringe.DisplayName: Applicator Syringe
 	ZauberwerkMop.DisplayName: Zauberwerk Mop
+	CohortOfWispsMinion.DisplayName: Cohort of Wisps
+	CohortFlame.DisplayName: Wisp Flame
 }
 
 CollectibleBonus: {
