@@ -112,19 +112,19 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private NPC FindTarget(Player owner)
         {
-            float range = 480f;
+            float range = 800f;
             if (owner.HasMinionAttackTargetNPC)
             {
                 NPC tagged = Main.npc[owner.MinionAttackTargetNPC];
-                if (Vector2.Distance(WickPosition, tagged.Center) < range && CanTarget(tagged)) return tagged;
+                if (Vector2.Distance(owner.Center, tagged.Center) < range && CanTarget(owner, tagged)) return tagged;
             }
 
             NPC closest = null;
             float closestDistance = range;
             foreach (NPC npc in Main.ActiveNPCs)
             {
-                float distance = Vector2.Distance(WickPosition, npc.Center);
-                if (distance >= closestDistance || !CanTarget(npc)) continue;
+                float distance = Vector2.Distance(owner.Center, npc.Center);
+                if (distance >= closestDistance || !CanTarget(owner, npc)) continue;
 
                 closest = npc;
                 closestDistance = distance;
@@ -133,7 +133,14 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             return closest;
         }
 
-        private bool CanTarget(NPC npc) => npc.CanBeChasedBy(Projectile) && Collision.CanHitLine(WickPosition, 1, 1, npc.position, npc.width, npc.height);
+        private bool CanTarget(Player owner, NPC npc)
+        {
+            if (!npc.CanBeChasedBy(Projectile)) return false;
+            if (Collision.CanHitLine(owner.Center, 1, 1, npc.position, npc.width, npc.height)) return true;
+
+            Vector2 apex = new((owner.Center.X + npc.Center.X) / 2f, owner.Center.Y - Flame.LobApexHeight(owner.Center, npc.Center));
+            return Collision.CanHitLine(owner.Center, 1, 1, apex, 1, 1) && Collision.CanHitLine(apex, 1, 1, npc.position, npc.width, npc.height);
+        }
 
         /// <summary>
         /// The leader is the owner's lowest-slot candle, which updates first each tick and carries the ring angle and wave timer.

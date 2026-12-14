@@ -35,14 +35,19 @@ namespace OvermorrowMod.Content.NPCs.Archives
         /// </summary>
         public static float LaunchSpeed(float horizontalDistance) => MathHelper.Clamp(MathF.Sqrt(horizontalDistance * Gravity / 2f), 3f, 13f);
 
-        public static Vector2 LobVelocity(Vector2 from, Vector2 to, out float flightTicks)
+        public static float LobApexHeight(Vector2 from, Vector2 to)
         {
             float clearance = 24f;
 
+            float levelArcApex = Math.Abs(to.X - from.X) / 4f;
+            return Math.Max(levelArcApex, from.Y - to.Y + clearance);
+        }
+
+        public static Vector2 LobVelocity(Vector2 from, Vector2 to, out float flightTicks)
+        {
             float distance = to.X - from.X;
             float targetHeight = from.Y - to.Y;
-            float levelArcApex = Math.Abs(distance) / 4f;
-            float apex = Math.Max(levelArcApex, targetHeight + clearance);
+            float apex = LobApexHeight(from, to);
             flightTicks = MathF.Sqrt(2f * apex / Gravity) + MathF.Sqrt(2f * (apex - targetHeight) / Gravity);
 
             return new Vector2(HorizontalSpeed(distance, flightTicks), -MathF.Sqrt(2f * Gravity * apex));
