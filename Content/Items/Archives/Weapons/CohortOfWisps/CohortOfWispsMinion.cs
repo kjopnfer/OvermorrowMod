@@ -67,12 +67,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 if (Main.rand.NextBool(5)) WaxCandleholder.CreateEmberParticle(WickPosition, -Vector2.UnitY * 0.55f, 0.1f);
             }
 
-            if (Main.myPlayer == Projectile.owner) TryLob(owner, index, leader);
+            if (Main.myPlayer == Projectile.owner) TryLob(owner, index, count, leader);
         }
 
         public override void OnSpawn(IEntitySource source) => TicksSinceWave = float.MaxValue;
 
-        private void TryLob(Player owner, int index, Projectile leader)
+        private void TryLob(Player owner, int index, int count, Projectile leader)
         {
             int shotSpacing = 8;
             int waveTicks = 150;
@@ -89,9 +89,15 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             NPC target = FindTarget(owner);
             if (target == null) return;
 
-            Vector2 direction = new(target.Center.X < WickPosition.X ? -1f : 1f, -1f);
-            float speed = Flame.LaunchSpeed(Math.Abs(target.Center.X - WickPosition.X));
-            Projectile.NewProjectile(Projectile.GetSource_FromThis(), WickPosition, direction * speed, ModContent.ProjectileType<CohortFlame>(), Projectile.damage, Projectile.knockBack, Projectile.owner);
+            float spread = count > 1 ? MathHelper.Lerp(-0.5f, 0.5f, index / (count - 1f)) * target.width : 0f;
+            Vector2 aim = target.Center + new Vector2(spread, 0f);
+            Flame.LobVelocity(WickPosition, aim, out float flightTicks);
+
+            Vector2 lead = target.velocity * flightTicks;
+            if (!target.noGravity) lead.Y = 0f;
+
+            Vector2 velocity = Flame.LobVelocity(WickPosition, aim + lead, out _);
+            Projectile.NewProjectile(Projectile.GetSource_FromThis(), WickPosition, velocity, ModContent.ProjectileType<CohortFlame>(), Projectile.damage, Projectile.knockBack, Projectile.owner);
             SoundEngine.PlaySound(SoundID.DD2_FlameburstTowerShot with { Volume = 0.4f, Pitch = 0.3f, PitchVariance = 0.2f }, WickPosition);
         }
 

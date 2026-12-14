@@ -42,7 +42,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             else
             {
                 Projectile.velocity.Y += Flame.Gravity;
-                Projectile.velocity.X *= 0.995f;
+                Projectile.velocity.X *= Flame.Drag;
             }
 
             if (!Main.dedServ && Projectile.timeLeft % 4 == 0) Flame.SpawnParticles(Projectile.Center, Size * Projectile.Opacity);

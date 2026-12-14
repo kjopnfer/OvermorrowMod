@@ -18,6 +18,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public override string Texture => AssetDirectory.Empty;
 
         public const float Gravity = 0.15f;
+        public const float Drag = 0.995f;
 
         private static readonly (float Scale, float Alpha, Color Color)[] GlowLayers =
         [
@@ -33,6 +34,20 @@ namespace OvermorrowMod.Content.NPCs.Archives
         /// Per-axis speed for a (direction, -1) launch that lands level with the launch point.
         /// </summary>
         public static float LaunchSpeed(float horizontalDistance) => MathHelper.Clamp(MathF.Sqrt(horizontalDistance * Gravity / 2f), 3f, 13f);
+
+        public static Vector2 LobVelocity(Vector2 from, Vector2 to, out float flightTicks)
+        {
+            float clearance = 24f;
+
+            float distance = to.X - from.X;
+            float targetHeight = from.Y - to.Y;
+            float levelArcApex = Math.Abs(distance) / 4f;
+            float apex = Math.Max(levelArcApex, targetHeight + clearance);
+            flightTicks = MathF.Sqrt(2f * apex / Gravity) + MathF.Sqrt(2f * (apex - targetHeight) / Gravity);
+
+            float horizontalSpeed = distance * (1f - Drag) / (Drag * (1f - MathF.Pow(Drag, flightTicks)));
+            return new Vector2(horizontalSpeed, -MathF.Sqrt(2f * Gravity * apex));
+        }
 
         public static void DrawGlow(SpriteBatch spriteBatch, Vector2 worldPosition, float size, float opacity = 1f)
         {
@@ -55,7 +70,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Lighting.AddLight(Projectile.Center, 1f, 0.4f, 0.1f);
 
             Projectile.velocity.Y += Gravity;
-            Projectile.velocity.X *= 0.995f;
+            Projectile.velocity.X *= Drag;
 
             if (Projectile.timeLeft % 3 == 0) SpawnParticles(Projectile.Center, 1f);
         }
