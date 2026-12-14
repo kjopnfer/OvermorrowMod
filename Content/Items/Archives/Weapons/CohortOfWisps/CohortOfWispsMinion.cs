@@ -91,14 +91,23 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             float spread = count > 1 ? MathHelper.Lerp(-0.5f, 0.5f, index / (count - 1f)) * target.width : 0f;
             Vector2 aim = target.Center + new Vector2(spread, 0f);
-            Flame.LobVelocity(WickPosition, aim, out float flightTicks);
+            AimAt(aim, out float flightTicks);
 
             Vector2 lead = target.velocity * flightTicks;
             if (!target.noGravity) lead.Y = 0f;
 
-            Vector2 velocity = Flame.LobVelocity(WickPosition, aim + lead, out _);
+            Vector2 velocity = AimAt(aim + lead, out _);
             Projectile.NewProjectile(Projectile.GetSource_FromThis(), WickPosition, velocity, ModContent.ProjectileType<CohortFlame>(), Projectile.damage, Projectile.knockBack, Projectile.owner);
             SoundEngine.PlaySound(SoundID.DD2_FlameburstTowerShot with { Volume = 0.4f, Pitch = 0.3f, PitchVariance = 0.2f }, WickPosition);
+        }
+
+        private Vector2 AimAt(Vector2 point, out float flightTicks)
+        {
+            float directShotSpeed = 12f;
+            float directShotSlope = 0.5f;
+
+            bool steep = WickPosition.Y - point.Y > Math.Abs(point.X - WickPosition.X) * directShotSlope;
+            return steep ? Flame.ShotVelocity(WickPosition, point, directShotSpeed, out flightTicks) : Flame.LobVelocity(WickPosition, point, out flightTicks);
         }
 
         private NPC FindTarget(Player owner)

@@ -45,9 +45,28 @@ namespace OvermorrowMod.Content.NPCs.Archives
             float apex = Math.Max(levelArcApex, targetHeight + clearance);
             flightTicks = MathF.Sqrt(2f * apex / Gravity) + MathF.Sqrt(2f * (apex - targetHeight) / Gravity);
 
-            float horizontalSpeed = distance * (1f - Drag) / (Drag * (1f - MathF.Pow(Drag, flightTicks)));
-            return new Vector2(horizontalSpeed, -MathF.Sqrt(2f * Gravity * apex));
+            return new Vector2(HorizontalSpeed(distance, flightTicks), -MathF.Sqrt(2f * Gravity * apex));
         }
+
+        public static Vector2 ShotVelocity(Vector2 from, Vector2 to, float speed, out float flightTicks)
+        {
+            float distance = to.X - from.X;
+            float horizontal = Math.Abs(distance);
+            float targetHeight = from.Y - to.Y;
+            float speedSquared = speed * speed;
+
+            float discriminant = speedSquared * speedSquared - Gravity * (Gravity * horizontal * horizontal + 2f * targetHeight * speedSquared);
+            if (discriminant < 0f) return LobVelocity(from, to, out flightTicks);
+
+            float angle = MathF.Atan2(speedSquared - MathF.Sqrt(discriminant), Gravity * horizontal);
+            float verticalSpeed = speed * MathF.Sin(angle);
+            float horizontalTravel = speed * MathF.Cos(angle);
+            flightTicks = horizontal > 1f ? horizontal / horizontalTravel : (verticalSpeed - MathF.Sqrt(Math.Max(0f, verticalSpeed * verticalSpeed - 2f * Gravity * targetHeight))) / Gravity;
+
+            return new Vector2(HorizontalSpeed(distance, flightTicks), -verticalSpeed);
+        }
+
+        private static float HorizontalSpeed(float distance, float flightTicks) => distance * (1f - Drag) / (Drag * (1f - MathF.Pow(Drag, flightTicks)));
 
         public static void DrawGlow(SpriteBatch spriteBatch, Vector2 worldPosition, float size, float opacity = 1f)
         {
