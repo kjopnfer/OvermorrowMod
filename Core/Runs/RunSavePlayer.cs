@@ -1,6 +1,8 @@
 using Microsoft.Xna.Framework;
+using OvermorrowMod.Common.CustomCollision;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Misc;
+using OvermorrowMod.Content.Tiles.Archives;
 using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.UI.ClassSelection;
 using OvermorrowMod.Core.WorldGeneration;
@@ -62,10 +64,16 @@ namespace OvermorrowMod.Core.Runs
             int right = (int)((position.X + width - 1f) / 16f);
             for (int x = left; x <= right; x++)
             {
-                Tile tile = Framing.GetTileSafely(x, row);
-                if (tile.HasTile && !tile.IsActuated && (Main.tileSolid[tile.TileType] || Main.tileSolidTop[tile.TileType])) return true;
+                if (IsLastingGround(Framing.GetTileSafely(x, row))) return true;
             }
             return false;
+        }
+
+        private static bool IsLastingGround(Tile tile)
+        {
+            if (!tile.HasTile || tile.IsActuated) return false;
+            if (TileLoader.GetTile(tile.TileType) is CustomTileCollision || tile.TileType == ModContent.TileType<CombatDoorBarrier>()) return false;
+            return Main.tileSolid[tile.TileType] || (Main.tileSolidTop[tile.TileType] && tile.TileFrameY == 0);
         }
 
         private bool IsSafeStanding() => !Player.dead && Player.velocity.Y == 0f && !Player.wet && !Player.pulley && Player.grapCount == 0 && Player.gravDir == 1f && HasSolidGround(Player.position, Player.width, Player.height) && !CombatOrchestrator.AnyFightRunning();
