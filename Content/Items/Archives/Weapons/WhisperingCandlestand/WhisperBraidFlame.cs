@@ -28,7 +28,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Projectile.friendly = true;
             Projectile.DamageType = DamageClass.Magic;
             Projectile.penetrate = 1;
-            Projectile.timeLeft = 52;
+            Projectile.timeLeft = 150;
         }
 
         public override void AI()
@@ -43,12 +43,16 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             int formTicks = 6;
             float twistSpeed = 0.35f;
-            int spreadTicks = 40;
+            int spreadTicks = 60;
             float braidWidth = MathHelper.Lerp(14f, 44f, Math.Min(1f, age / (float)spreadTicks));
             float braidLength = 4f;
+            float drag = 0.975f;
+            float driftSpeed = 1f;
 
             age++;
             lineCenter += lineVelocity;
+            if (lineVelocity.Length() > driftSpeed)
+                lineVelocity *= drag;
 
             Vector2 forward = lineVelocity.SafeNormalize(Vector2.UnitX);
             Vector2 side = forward.RotatedBy(MathHelper.PiOver2);
