@@ -4,6 +4,7 @@ using OvermorrowMod.Common;
 using OvermorrowMod.Content.Particles;
 using OvermorrowMod.Core.Interfaces;
 using OvermorrowMod.Core.Particles;
+using System;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -37,6 +38,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private ref float FlightTicks => ref Projectile.ai[0];
         private ref float Age => ref Projectile.localAI[0];
+
+        private Vector2? impactDirection;
 
         private const float Size = 0.8f;
 
@@ -129,17 +132,32 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             ParticleManager.CreateParticleDirect(spark, position, velocity, CoreColor, 1f, scale, 0f, useAdditiveBlending: true);
         }
 
-        public static void Burst(Vector2 position, float size)
+        public static Vector2 BounceOffHitbox(Vector2 velocity, Rectangle hitbox, Vector2 position)
+        {
+            Vector2 offset = position - hitbox.Center.ToVector2();
+            Vector2 normal = Math.Abs(offset.X) * hitbox.Height > Math.Abs(offset.Y) * hitbox.Width ? new Vector2(Math.Sign(offset.X), 0) : new Vector2(0, Math.Sign(offset.Y));
+            return Vector2.Reflect(velocity, normal).SafeNormalize(normal);
+        }
+
+        public static Vector2 BounceOffTile(Vector2 oldVelocity, Vector2 velocity)
+        {
+            Vector2 normal = velocity.X != oldVelocity.X ? new Vector2(-Math.Sign(oldVelocity.X), 0) : new Vector2(0, -Math.Sign(oldVelocity.Y));
+            return Vector2.Reflect(oldVelocity, normal).SafeNormalize(normal);
+        }
+
+        public static void Burst(Vector2 position, float size, Vector2 direction)
         {
             float impactScale = 1.1f;
             float ringScale = 1.32f;
 
             SpawnRing(position, (2f + 10f * size) * ringScale, 16);
 
+            float spread = MathHelper.ToRadians(60f);
+
             for (int i = 0; i < 6 * size; i++)
             {
-                float upward = MathHelper.Pi + Main.rand.NextFloat(MathHelper.Pi);
-                SpawnSpark(position, upward.ToRotationVector2() * (0.6f + Main.rand.NextFloat(1.6f * size)), 18, 0.06f * impactScale);
+                Vector2 sparkDirection = direction.RotatedBy(Main.rand.NextFloat(-spread, spread));
+                SpawnSpark(position, sparkDirection * (0.6f + Main.rand.NextFloat(1.6f * size)), 18, 0.06f * impactScale);
             }
         }
 
@@ -177,10 +195,18 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 SpawnEmber(Projectile.Center, new Vector2(Main.rand.NextFloat(-0.15f, 0.15f), -0.15f), 16, 1.1f);
         }
 
+        public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) => impactDirection = BounceOffHitbox(Projectile.velocity, target.Hitbox, Projectile.Center);
+
+        public override bool OnTileCollide(Vector2 oldVelocity)
+        {
+            impactDirection = BounceOffTile(oldVelocity, Projectile.velocity);
+            return true;
+        }
+
         public override void OnKill(int timeLeft)
         {
             if (!Main.dedServ)
-                Burst(Projectile.Center, 1f);
+                Burst(Projectile.Center, 1f, impactDirection ?? Projectile.velocity.SafeNormalize(-Vector2.UnitY));
         }
 
         public void DrawAdditive(SpriteBatch spriteBatch) => DrawGlow(spriteBatch, Projectile.Center, Size);

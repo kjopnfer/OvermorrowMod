@@ -20,6 +20,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private Vector2 lineCenter;
         private Vector2 lineVelocity;
         private int age;
+        private Vector2? impactDirection;
 
         public override void SetDefaults()
         {
@@ -70,10 +71,18 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 WhisperFlame.SpawnEmber(Projectile.Center, -forward * 0.6f + Main.rand.NextVector2Square(-0.2f, 0.2f), 14, 1.3f);
         }
 
+        public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) => impactDirection = WhisperFlame.BounceOffHitbox(lineVelocity, target.Hitbox, Projectile.Center);
+
+        public override bool OnTileCollide(Vector2 oldVelocity)
+        {
+            impactDirection = WhisperFlame.BounceOffTile(oldVelocity, Projectile.velocity);
+            return true;
+        }
+
         public override void OnKill(int timeLeft)
         {
             if (!Main.dedServ)
-                WhisperFlame.Burst(Projectile.Center, 1.8f);
+                WhisperFlame.Burst(Projectile.Center, 1.8f, impactDirection ?? lineVelocity.SafeNormalize(-Vector2.UnitY));
         }
 
         public void DrawAdditive(SpriteBatch spriteBatch) => WhisperFlame.DrawGlow(spriteBatch, Projectile.Center, Size);
