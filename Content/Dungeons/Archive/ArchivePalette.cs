@@ -73,6 +73,13 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [(246, 178, 185)] = TexPlaceAction.PlaceObject(ModContent.TileType<ArchiveBridge>()),
             [(198, 183, 242)] = TexPlaceAction.PlaceObject(ModContent.TileType<NormalWizardStatue>()),
             [(255, 128, 0)] = TexPlaceAction.PlaceObject(ModContent.TileType<WreckedBookshelves>()),
+            [(2, 193, 239)] = TexPlaceAction.PlaceObject(ModContent.TileType<TallWindow>()),
+            [(246, 219, 185)] = TexPlaceAction.PlaceObject(ModContent.TileType<SmolBridge>()),
+            [(85, 37, 84)] = TexPlaceAction.PlaceObject(ModContent.TileType<LOONGTable>()),
+            [(196, 195, 176)] = TexPlaceAction.PlaceObject(ModContent.TileType<SpiralStairLeft>()),
+            [(232, 231, 211)] = TexPlaceAction.PlaceObject(ModContent.TileType<SpiralStairRight>()),
+            [(191, 110, 23)] = TexPlaceAction.PlaceObject(ModContent.TileType<TheDayIMetHer>()),
+            [(95, 135, 55)] = TexPlaceAction.CustomPlaceObject((x, y) => PlaceBookStack(x, y, 1)),
 
             [(19, 215, 73)] = TexPlaceAction.CustomPlaceObject((x, y) =>
             {
@@ -129,15 +136,19 @@ namespace OvermorrowMod.Content.Dungeons.Archive
                     WorldGen.PlaceObject(x, y, ModContent.TileType<Telescope>());
                     break;
                 case 2:
-                    WorldGen.PlaceObject(x, y, ModContent.TileType<BookPile>(), true, Main.rand.Next(0, 4));
-                    WorldGen.PlaceObject(x, y - 1, ModContent.TileType<BookPile>(), true, Main.rand.Next(0, 4));
-                    if (Main.rand.NextBool())
-                        WorldGen.PlaceObject(x, y - 2, ModContent.TileType<BookPile>(), true, Main.rand.Next(0, 4));
+                    PlaceBookStack(x, y, 2);
                     break;
                 case 3:
                     WorldGen.PlaceObject(x, y, ModContent.TileType<Crates>(), true, Main.rand.Next(0, 3));
                     break;
             }
+        }
+
+        private static void PlaceBookStack(int x, int y, int minHeight)
+        {
+            int height = Main.rand.NextBool() ? minHeight + 1 : minHeight;
+            for (int i = 0; i < height; i++)
+                WorldGen.PlaceObject(x, y - i, ModContent.TileType<BookPile>(), true, Main.rand.Next(0, 4));
         }
     }
 }

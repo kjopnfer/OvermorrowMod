@@ -8,13 +8,15 @@ namespace OvermorrowMod.Content.Tiles.Archives
 {
     public class BridgeCollision : TileCollisionNPC
     {
+        protected virtual float HumpStart => 54;
+
         public override bool PreAI()
         {
             if (colliders == null)
             {
                 Vector2 offset = new Vector2(0, 67);
-           
-                var thirdEndpoint = NPC.TopLeft + new Vector2(54, 0) + offset;
+
+                var thirdEndpoint = NPC.TopLeft + new Vector2(HumpStart, 0) + offset;
                 var fourthEndpoint = thirdEndpoint + new Vector2(54, 0).RotatedBy(MathHelper.ToRadians(-30));
 
                 var fifthEndpoint = fourthEndpoint + new Vector2(64, 0);
@@ -56,5 +58,10 @@ namespace OvermorrowMod.Content.Tiles.Archives
             }
         }
 
+    }
+
+    public class SmolBridgeCollision : BridgeCollision
+    {
+        protected override float HumpStart => 17;
     }
 }
