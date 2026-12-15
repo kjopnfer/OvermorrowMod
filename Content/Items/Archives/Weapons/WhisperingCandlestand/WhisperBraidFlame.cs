@@ -15,7 +15,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private ref float Strand => ref Projectile.ai[0];
         private Vector2 StartOffset => new(Projectile.ai[1], Projectile.ai[2]);
 
-        private const float Size = 0.45f;
+        private const float Size = 0.8f;
 
         private Vector2 lineCenter;
         private Vector2 lineVelocity;
@@ -43,7 +43,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             int formTicks = 6;
             float twistSpeed = 0.35f;
-            float braidWidth = 18f;
+            int spreadTicks = 40;
+            float braidWidth = MathHelper.Lerp(14f, 44f, Math.Min(1f, age / (float)spreadTicks));
             float braidLength = 4f;
 
             age++;
