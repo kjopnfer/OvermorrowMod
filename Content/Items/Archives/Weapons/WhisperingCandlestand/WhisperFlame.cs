@@ -166,8 +166,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             Projectile.velocity.Y += Gravity;
 
-            if (!Main.dedServ)
-                SpawnFlameParticles(Projectile.Center, (int)Age, Size);
+            if (Main.dedServ)
+                return;
+
+            SpawnFlameParticles(Projectile.Center, (int)Age, Size);
+            if (Main.rand.NextFloat() < 0.9f)
+                SpawnEmber(Projectile.Center, new Vector2(Main.rand.NextFloat(-0.15f, 0.15f), -0.15f), 16, 1.1f);
         }
 
         public override void OnKill(int timeLeft)

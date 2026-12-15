@@ -57,8 +57,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Vector2 next = Vector2.Lerp(lineCenter + StartOffset, braided, Math.Min(1f, age / (float)formTicks));
             Projectile.velocity = next - Projectile.Center;
 
-            if (!Main.dedServ)
-                WhisperFlame.SpawnFlameParticles(Projectile.Center, age, Size);
+            if (Main.dedServ)
+                return;
+
+            WhisperFlame.SpawnFlameParticles(Projectile.Center, age, Size);
+            if (Main.rand.NextFloat() < 0.9f)
+                WhisperFlame.SpawnEmber(Projectile.Center, -forward * 0.6f + Main.rand.NextVector2Square(-0.2f, 0.2f), 14, 1.3f);
         }
 
         public override void OnKill(int timeLeft)
