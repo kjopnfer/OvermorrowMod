@@ -363,7 +363,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
                         WorldGen.PlaceObject(stairX, sy, diagonalStairsType);
                     }
 
-                    ClearObjectFootprint(stairX, topY, 5, 4);
+                    ClearObjectFootprint(stairX, topY, 4, 4);
                     WorldGen.PlaceObject(stairX, topY, stairCapType);
                 }
             }
