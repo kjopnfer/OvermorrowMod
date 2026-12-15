@@ -9,7 +9,7 @@ using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.Archives.Weapons
 {
-    public class CandlestandHeld : ModProjectile
+    public partial class CandlestandHeld : ModProjectile
     {
         public override string Texture => AssetDirectory.ArchiveItems + "WhisperingCandlestand";
 
@@ -99,7 +99,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Owner.SetCompositeArmFront(true, Stretch, WorldRotation(angle, direction) - MathHelper.PiOver2);
             Projectile.Center = Hand(angle, direction);
 
-            if ((step is Step.Swipe or Step.BackSwipe) && timer >= sweepStartTick)
+            RecordTrail();
+
+            if (Sweeping)
                 ReleaseCrossedCandles();
 
             if (step == Step.Point && timer == PointFireTick)
@@ -162,6 +164,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             timer = 0;
             idleTicks = 0;
             Array.Clear(candleReleased);
+            sweepCount++;
+            sweptAngle = 0f;
 
             switch (next)
             {
@@ -215,6 +219,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             keys[3] = keys[3] with { Angle = aim + 10 };
             keys[4] = keys[4] with { Angle = aim };
         }
+
+        private bool Sweeping => (step is Step.Swipe or Step.BackSwipe) && timer >= sweepStartTick;
 
         private void ReleaseCrossedCandles()
         {
@@ -331,6 +337,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override bool PreDraw(ref Color lightColor)
         {
+            DrawTrail();
+
             Texture2D texture = TextureAssets.Projectile[Type].Value;
             bool flipped = direction == -1;
             Vector2 origin = flipped ? new Vector2(Grip.X, texture.Height - Grip.Y) : Grip;
