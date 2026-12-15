@@ -88,9 +88,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override bool CheckDead()
         {
-            if (death != null) return true;
+            if (death?.Finished == true) return true;
 
-            death = new WaxheadDeath(this);
+            death ??= new WaxheadDeath(this);
             NPC.life = 1;
             NPC.dontTakeDamage = true;
             return false;

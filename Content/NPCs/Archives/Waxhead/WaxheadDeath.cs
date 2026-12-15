@@ -48,6 +48,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private readonly float chainLength;
 
+        public bool Finished { get; private set; }
+
         private float KneelingHipY => kneeY - MathF.Sqrt(WaxheadRig.ThighLength * WaxheadRig.ThighLength - KneeForward * KneeForward);
 
         public WaxheadDeath(Waxhead waxhead)
@@ -300,6 +302,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             if (tick == 180)
             {
+                Finished = true;
                 waxhead.NPC.life = 0;
                 waxhead.NPC.checkDead();
             }
