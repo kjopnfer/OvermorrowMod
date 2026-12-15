@@ -28,6 +28,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private const Player.CompositeArmStretchAmount Stretch = Player.CompositeArmStretchAmount.Full;
         private static readonly Vector2 Grip = new(28, 17);
+        private static readonly Vector2[] CandleTips = [new(86, 7), new(88, 17), new(86, 27)];
 
         private Player Owner => Main.player[Projectile.owner];
 
@@ -44,6 +45,10 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private float restAngle;
         private float pointTurns;
         private int direction = 1;
+
+        private int sweepStartTick;
+        private float[] releaseAngles;
+        private readonly bool[] candleReleased = new bool[CandleTips.Length];
 
         private Vector2 cursor;
 
@@ -90,6 +95,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Owner.ChangeDir(direction);
             Owner.SetCompositeArmFront(true, Stretch, WorldRotation(angle, direction) - MathHelper.PiOver2);
             Projectile.Center = Hand(angle, direction);
+
+            if ((step is Step.Swipe or Step.BackSwipe) && timer >= sweepStartTick)
+                ReleaseCrossedCandles();
         }
 
         private void UpdateCombo()
@@ -147,6 +155,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             step = next;
             timer = 0;
             idleTicks = 0;
+            Array.Clear(candleReleased);
 
             switch (next)
             {
@@ -156,10 +165,14 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                     while (from <= -240f) from += 360f;
 
                     keys = [new(0, from), new(12, -145, EasingUtils.EaseOutCubic), new(15, -148, EasingUtils.EaseOutCubic), new(30, 120, EasingUtils.EaseInOutCubic), new(36, 114, EasingUtils.EaseOutCubic)];
+                    sweepStartTick = 15;
+                    releaseAngles = [30, 70, 105];
                     break;
 
                 case Step.BackSwipe:
                     keys = [new(0, from), new(5, from + 10, EasingUtils.EaseOutCubic), new(17, -150, EasingUtils.EaseInOutCubic), new(22, -143, EasingUtils.EaseOutCubic)];
+                    sweepStartTick = 6;
+                    releaseAngles = [105, 70, 30];
                     break;
 
                 case Step.Point:
@@ -195,6 +208,35 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             keys[2] = keys[2] with { Angle = aim };
             keys[3] = keys[3] with { Angle = aim + 10 };
             keys[4] = keys[4] with { Angle = aim };
+        }
+
+        private void ReleaseCrossedCandles()
+        {
+            float low = Math.Min(previousAngle, angle);
+            float high = Math.Max(previousAngle, angle);
+
+            for (int i = 0; i < CandleTips.Length; i++)
+            {
+                if (candleReleased[i] || releaseAngles[i] < low || releaseAngles[i] > high)
+                    continue;
+
+                candleReleased[i] = true;
+                LobFlame(i);
+            }
+        }
+
+        private void LobFlame(int candle)
+        {
+            if (Projectile.owner != Main.myPlayer)
+                return;
+
+            float spread = 22f;
+
+            Vector2 tip = StaffPoint(CandleTips[candle], angle, direction);
+            Vector2 target = cursor + new Vector2((candle - 1) * spread, 0);
+            int flightTicks = (int)MathHelper.Clamp(Vector2.Distance(tip, target) / 4.2f, 28, 60);
+
+            Projectile.NewProjectile(Projectile.GetSource_FromThis(), tip, WhisperFlame.LobVelocity(tip, target, flightTicks), ModContent.ProjectileType<WhisperFlame>(), Owner.GetWeaponDamage(Owner.HeldItem), Owner.GetWeaponKnockback(Owner.HeldItem), Projectile.owner, flightTicks);
         }
 
         private float Sample(float tick)
@@ -243,6 +285,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         }
 
         private Vector2 Hand(float angle, int direction) => Owner.GetFrontHandPosition(Stretch, WorldRotation(angle, direction) - MathHelper.PiOver2);
+
+        private Vector2 StaffPoint(Vector2 spritePoint, float angle, int direction)
+        {
+            Vector2 offset = (spritePoint - Grip).RotatedBy(-MathHelper.ToRadians(angle));
+            return Hand(angle, direction) + new Vector2(offset.X * direction, offset.Y);
+        }
 
         public override bool PreDraw(ref Color lightColor)
         {

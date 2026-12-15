@@ -1600,6 +1600,7 @@ Projectiles: {
 	ZauberwerkMop.DisplayName: Zauberwerk Mop
 	CohortOfWispsMinion.DisplayName: Cohort of Wisps
 	CohortFlame.DisplayName: Wisp Flame
+	WhisperFlame.DisplayName: Whisper Flame
 	CandlestandHeld.DisplayName: Whispering Candlestand
 }
 
