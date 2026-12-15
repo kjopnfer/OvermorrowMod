@@ -91,6 +91,10 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     BasicFly.HandleGroundProximity(OvermorrowNPC, ref flySpeedY, distanceFromGround);
                     BasicFly.HandleObstacleAvoidance(OvermorrowNPC, ref flySpeedX, ref flySpeedY);
 
+                    float maxSpeed = 3f;
+                    if (NPC.velocity.Length() > maxSpeed)
+                        NPC.velocity = Vector2.Normalize(NPC.velocity) * maxSpeed;
+
                     //Dust.NewDust(targetPosition, 1, 1, DustID.BlueTorch);
 
                     //Main.NewText(flySpeedX + " " + flySpeedY);
