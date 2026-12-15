@@ -117,7 +117,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             ParticleManager.CreateParticleDirect(particle, position, Vector2.Zero, RingColor, 0.9f, radius / RingTextureRadius, 0f, useAdditiveBlending: true);
         }
 
-        public static void SpawnSpark(Vector2 position, Vector2 velocity, int lifetime)
+        public static void SpawnSpark(Vector2 position, Vector2 velocity, int lifetime, float scale = 0.06f)
         {
             Texture2D trace = ModContent.Request<Texture2D>(AssetDirectory.Textures + "trace_01").Value;
             var spark = new Spark(trace, lifetime, rotateWithVelocity: true, rotationOffset: MathHelper.PiOver2)
@@ -126,17 +126,19 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 slowModifier = 0.9f
             };
 
-            ParticleManager.CreateParticleDirect(spark, position, velocity, CoreColor, 1f, 0.06f, 0f, useAdditiveBlending: true);
+            ParticleManager.CreateParticleDirect(spark, position, velocity, CoreColor, 1f, scale, 0f, useAdditiveBlending: true);
         }
 
         public static void Burst(Vector2 position, float size)
         {
-            SpawnRing(position, 2f + 10f * size, 16);
+            float impactScale = 1.1f;
+
+            SpawnRing(position, (2f + 10f * size) * impactScale, 16);
 
             for (int i = 0; i < 6 * size; i++)
             {
                 float upward = MathHelper.Pi + Main.rand.NextFloat(MathHelper.Pi);
-                SpawnSpark(position, upward.ToRotationVector2() * (0.6f + Main.rand.NextFloat(1.6f * size)), 18);
+                SpawnSpark(position, upward.ToRotationVector2() * (0.6f + Main.rand.NextFloat(1.6f * size)), 18, 0.06f * impactScale);
             }
         }
 
