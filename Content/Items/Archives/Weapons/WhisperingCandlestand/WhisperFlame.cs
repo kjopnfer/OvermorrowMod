@@ -1,7 +1,9 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
+using OvermorrowMod.Content.Particles;
 using OvermorrowMod.Core.Interfaces;
+using OvermorrowMod.Core.Particles;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -16,6 +18,10 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         public static readonly Color GlowColor = new(160, 110, 255);
         public static readonly Color BodyColor = new(197, 139, 255);
         public static readonly Color CoreColor = new(242, 234, 255);
+        private static readonly Color RingColor = new(205, 160, 255);
+
+        private const float GlowTextureRadius = 95f;
+        private const float RingTextureRadius = 150f;
 
         private ref float FlightTicks => ref Projectile.ai[0];
         private ref float Age => ref Projectile.localAI[0];
@@ -29,14 +35,69 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public static void DrawGlow(SpriteBatch spriteBatch, Vector2 worldPosition, float radius, float opacity = 1f)
         {
-            Texture2D circle = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05").Value;
-            float circleRadius = 95f;
+            DrawSoftCircle(spriteBatch, worldPosition, radius * 2.6f, GlowColor * 0.45f * opacity);
+            DrawSoftCircle(spriteBatch, worldPosition, radius, BodyColor * opacity);
+            DrawSoftCircle(spriteBatch, worldPosition, radius * 0.5f, CoreColor * opacity);
+        }
 
-            Vector2 position = worldPosition - Main.screenPosition;
-            Vector2 origin = circle.Size() / 2f;
-            spriteBatch.Draw(circle, position, null, GlowColor * 0.45f * opacity, 0f, origin, radius * 2.6f / circleRadius, SpriteEffects.None, 0f);
-            spriteBatch.Draw(circle, position, null, BodyColor * opacity, 0f, origin, radius / circleRadius, SpriteEffects.None, 0f);
-            spriteBatch.Draw(circle, position, null, CoreColor * opacity, 0f, origin, radius * 0.5f / circleRadius, SpriteEffects.None, 0f);
+        public static void DrawSoftCircle(SpriteBatch spriteBatch, Vector2 worldPosition, float radius, Color color)
+        {
+            Texture2D circle = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05").Value;
+            spriteBatch.Draw(circle, worldPosition - Main.screenPosition, null, color, 0f, circle.Size() / 2f, radius / GlowTextureRadius, SpriteEffects.None, 0f);
+        }
+
+        public static void DrawRing(SpriteBatch spriteBatch, Vector2 worldPosition, float radius, float opacity)
+        {
+            Texture2D ring = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_02").Value;
+            spriteBatch.Draw(ring, worldPosition - Main.screenPosition, null, RingColor * opacity, 0f, ring.Size() / 2f, radius / RingTextureRadius, SpriteEffects.None, 0f);
+        }
+
+        public static void SpawnEmber(Vector2 position, Vector2 velocity, int lifetime, float size = 1f)
+        {
+            Texture2D circle = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05").Value;
+            var ember = new Circle(circle, lifetime, useSineFade: false)
+            {
+                endColor = GlowColor,
+                doWaveMotion = false
+            };
+
+            ParticleManager.CreateParticleDirect(ember, position, velocity, BodyColor, 1f, 1.2f * size / GlowTextureRadius, 0f, useAdditiveBlending: true);
+        }
+
+        public static void SpawnRing(Vector2 position, float radius, int lifetime)
+        {
+            Texture2D ring = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_02").Value;
+            var particle = new Circle(ring, lifetime, canGrow: true, useSineFade: false)
+            {
+                endColor = GlowColor,
+                floatUp = false,
+                doWaveMotion = false
+            };
+
+            ParticleManager.CreateParticleDirect(particle, position, Vector2.Zero, RingColor, 0.9f, radius / RingTextureRadius, 0f, useAdditiveBlending: true);
+        }
+
+        public static void SpawnSpark(Vector2 position, Vector2 velocity, int lifetime)
+        {
+            Texture2D trace = ModContent.Request<Texture2D>(AssetDirectory.Textures + "trace_01").Value;
+            var spark = new Spark(trace, lifetime, rotateWithVelocity: true, rotationOffset: MathHelper.PiOver2)
+            {
+                endColor = GlowColor,
+                slowModifier = 0.9f
+            };
+
+            ParticleManager.CreateParticleDirect(spark, position, velocity, CoreColor, 1f, 0.06f, 0f, useAdditiveBlending: true);
+        }
+
+        public static void Burst(Vector2 position, float size)
+        {
+            SpawnRing(position, 2f + 10f * size, 16);
+
+            for (int i = 0; i < 6 * size; i++)
+            {
+                float upward = MathHelper.Pi + Main.rand.NextFloat(MathHelper.Pi);
+                SpawnSpark(position, upward.ToRotationVector2() * (0.6f + Main.rand.NextFloat(1.6f * size)), 18);
+            }
         }
 
         public override void SetDefaults()
@@ -60,6 +121,15 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             }
 
             Projectile.velocity.Y += Gravity;
+
+            if (!Main.dedServ && Main.rand.NextFloat() < 0.9f)
+                SpawnEmber(Projectile.Center, new Vector2(Main.rand.NextFloat(-0.15f, 0.15f), -0.15f), 16, 1.1f);
+        }
+
+        public override void OnKill(int timeLeft)
+        {
+            if (!Main.dedServ)
+                Burst(Projectile.Center, 1f);
         }
 
         public void DrawAdditive(SpriteBatch spriteBatch) => DrawGlow(spriteBatch, Projectile.Center, 3.2f);

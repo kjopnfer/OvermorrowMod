@@ -100,6 +100,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Projectile.Center = Hand(angle, direction);
 
             RecordTrail();
+            UpdateEffects();
 
             if (Sweeping)
                 ReleaseCrossedCandles();
@@ -239,27 +240,31 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private void LobFlame(int candle)
         {
-            if (Projectile.owner != Main.myPlayer)
-                return;
-
             float spread = 22f;
 
             Vector2 tip = StaffPoint(CandleTips[candle], angle, direction);
             Vector2 target = cursor + new Vector2((candle - 1) * spread, 0);
             int flightTicks = (int)MathHelper.Clamp(Vector2.Distance(tip, target) / 4.2f, 28, 60);
+            Vector2 velocity = WhisperFlame.LobVelocity(tip, target, flightTicks);
 
-            Projectile.NewProjectile(Projectile.GetSource_FromThis(), tip, WhisperFlame.LobVelocity(tip, target, flightTicks), ModContent.ProjectileType<WhisperFlame>(), Owner.GetWeaponDamage(Owner.HeldItem), Owner.GetWeaponKnockback(Owner.HeldItem), Projectile.owner, flightTicks);
+            CandleFired(candle, tip, velocity);
+
+            if (Projectile.owner == Main.myPlayer)
+                Projectile.NewProjectile(Projectile.GetSource_FromThis(), tip, velocity, ModContent.ProjectileType<WhisperFlame>(), Owner.GetWeaponDamage(Owner.HeldItem), Owner.GetWeaponKnockback(Owner.HeldItem), Projectile.owner, flightTicks);
         }
 
         private void FirePoint()
         {
-            if (Projectile.owner != Main.myPlayer)
-                return;
-
             float speed = 6.5f;
             float damageMultiplier = 1.5f;
 
-            Vector2 velocity = WorldRotation(angle, direction).ToRotationVector2() * speed;
+            Vector2 aim = WorldRotation(angle, direction).ToRotationVector2();
+            PointFired(aim);
+
+            if (Projectile.owner != Main.myPlayer)
+                return;
+
+            Vector2 velocity = aim * speed;
             int damage = (int)(Owner.GetWeaponDamage(Owner.HeldItem) * damageMultiplier);
             Vector2 head = HeadCenter;
 
