@@ -19,12 +19,26 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         public static readonly Color BodyColor = new(197, 139, 255);
         public static readonly Color CoreColor = new(242, 234, 255);
         private static readonly Color RingColor = new(205, 160, 255);
+        private static readonly Color FlameColor = new(140, 95, 240);
+        private static readonly Color FlameFadeColor = new(215, 195, 255);
+
+        private static readonly (float Scale, float Alpha, Color Color)[] GlowLayers =
+        [
+            (0.75f, 0.15f, new Color(100, 70, 170)),
+            (0.55f, 0.25f, new Color(130, 90, 220)),
+            (0.4f, 0.35f, GlowColor),
+            (0.25f, 0.45f, BodyColor),
+            (0.15f, 0.6f, new Color(225, 205, 255)),
+            (0.08f, 0.9f, CoreColor)
+        ];
 
         private const float GlowTextureRadius = 95f;
         private const float RingTextureRadius = 150f;
 
         private ref float FlightTicks => ref Projectile.ai[0];
         private ref float Age => ref Projectile.localAI[0];
+
+        private const float Size = 0.8f;
 
         public static Vector2 LobVelocity(Vector2 from, Vector2 to, int flightTicks)
         {
@@ -33,11 +47,37 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             return new Vector2(offset.X, offset.Y - fall) / flightTicks;
         }
 
-        public static void DrawGlow(SpriteBatch spriteBatch, Vector2 worldPosition, float radius, float opacity = 1f)
+        public static void DrawGlow(SpriteBatch spriteBatch, Vector2 worldPosition, float size)
         {
-            DrawSoftCircle(spriteBatch, worldPosition, radius * 2.6f, GlowColor * 0.45f * opacity);
-            DrawSoftCircle(spriteBatch, worldPosition, radius, BodyColor * opacity);
-            DrawSoftCircle(spriteBatch, worldPosition, radius * 0.5f, CoreColor * opacity);
+            Texture2D circle = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05").Value;
+            foreach (var (scale, alpha, color) in GlowLayers)
+                spriteBatch.Draw(circle, worldPosition - Main.screenPosition, null, color * alpha, 0f, circle.Size() / 2f, scale * size, SpriteEffects.None, 0f);
+        }
+
+        public static void SpawnFlameParticles(Vector2 position, int tick, float size)
+        {
+            if (tick % 2 == 0)
+            {
+                Texture2D flame = ModContent.Request<Texture2D>(AssetDirectory.Textures + "flame_0" + Main.rand.Next(1, 4)).Value;
+                var flameParticle = new Circle(flame, 0f, useSineFade: false)
+                {
+                    endColor = FlameFadeColor,
+                    floatUp = false
+                };
+
+                ParticleManager.CreateParticleDirect(flameParticle, position, -Vector2.UnitY, FlameColor, 1f, 0.1f * size, Main.rand.NextFloat(MathHelper.TwoPi), ParticleDrawLayer.BehindNPCs, useAdditiveBlending: true);
+            }
+
+            if (tick % 3 == 0)
+            {
+                Texture2D circle = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05").Value;
+                var glowParticle = new Circle(circle, 0f, useSineFade: false)
+                {
+                    floatUp = false
+                };
+
+                ParticleManager.CreateParticleDirect(glowParticle, position, -Vector2.UnitY, FlameColor * 0.2f, 1f, 0.45f * size, Main.rand.NextFloat(MathHelper.TwoPi), ParticleDrawLayer.BehindNPCs, useAdditiveBlending: true);
+            }
         }
 
         public static void DrawSoftCircle(SpriteBatch spriteBatch, Vector2 worldPosition, float radius, Color color)
@@ -102,12 +142,13 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override void SetDefaults()
         {
-            Projectile.width = 10;
-            Projectile.height = 10;
+            Projectile.width = 14;
+            Projectile.height = 14;
             Projectile.friendly = true;
             Projectile.DamageType = DamageClass.Magic;
             Projectile.penetrate = 1;
             Projectile.timeLeft = 120;
+            Projectile.tileCollide = false;
         }
 
         public override void AI()
@@ -120,10 +161,13 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 return;
             }
 
+            if (!Projectile.tileCollide && !Collision.SolidCollision(Projectile.position, Projectile.width, Projectile.height))
+                Projectile.tileCollide = true;
+
             Projectile.velocity.Y += Gravity;
 
-            if (!Main.dedServ && Main.rand.NextFloat() < 0.9f)
-                SpawnEmber(Projectile.Center, new Vector2(Main.rand.NextFloat(-0.15f, 0.15f), -0.15f), 16, 1.1f);
+            if (!Main.dedServ)
+                SpawnFlameParticles(Projectile.Center, (int)Age, Size);
         }
 
         public override void OnKill(int timeLeft)
@@ -132,6 +176,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 Burst(Projectile.Center, 1f);
         }
 
-        public void DrawAdditive(SpriteBatch spriteBatch) => DrawGlow(spriteBatch, Projectile.Center, 3.2f);
+        public void DrawAdditive(SpriteBatch spriteBatch) => DrawGlow(spriteBatch, Projectile.Center, Size);
     }
 }

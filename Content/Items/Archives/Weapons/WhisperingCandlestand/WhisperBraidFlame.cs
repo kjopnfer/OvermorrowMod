@@ -15,14 +15,16 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private ref float Strand => ref Projectile.ai[0];
         private Vector2 StartOffset => new(Projectile.ai[1], Projectile.ai[2]);
 
+        private const float Size = 0.7f;
+
         private Vector2 lineCenter;
         private Vector2 lineVelocity;
         private int age;
 
         public override void SetDefaults()
         {
-            Projectile.width = 10;
-            Projectile.height = 10;
+            Projectile.width = 14;
+            Projectile.height = 14;
             Projectile.friendly = true;
             Projectile.DamageType = DamageClass.Magic;
             Projectile.penetrate = 1;
@@ -55,8 +57,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Vector2 next = Vector2.Lerp(lineCenter + StartOffset, braided, Math.Min(1f, age / (float)formTicks));
             Projectile.velocity = next - Projectile.Center;
 
-            if (!Main.dedServ && Main.rand.NextFloat() < 0.9f)
-                WhisperFlame.SpawnEmber(Projectile.Center, -forward * 0.6f + Main.rand.NextVector2Square(-0.2f, 0.2f), 14, 1.3f);
+            if (!Main.dedServ)
+                WhisperFlame.SpawnFlameParticles(Projectile.Center, age, Size);
         }
 
         public override void OnKill(int timeLeft)
@@ -65,6 +67,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 WhisperFlame.Burst(Projectile.Center, 1.8f);
         }
 
-        public void DrawAdditive(SpriteBatch spriteBatch) => WhisperFlame.DrawGlow(spriteBatch, Projectile.Center, 3.2f);
+        public void DrawAdditive(SpriteBatch spriteBatch) => WhisperFlame.DrawGlow(spriteBatch, Projectile.Center, Size);
     }
 }
