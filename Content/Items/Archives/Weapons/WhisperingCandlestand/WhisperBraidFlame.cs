@@ -31,6 +31,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Projectile.DamageType = DamageClass.Magic;
             Projectile.penetrate = 1;
             Projectile.timeLeft = 450;
+            Projectile.tileCollide = false;
         }
 
         public override void AI()
@@ -41,6 +42,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             {
                 lineCenter = Projectile.Center - StartOffset;
                 lineVelocity = Projectile.velocity;
+            }
+
+            if (LineBlocked())
+            {
+                Projectile.Kill();
+                return;
             }
 
             int formTicks = 6;
@@ -74,9 +81,22 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) => impactDirection = WhisperFlame.BounceOffHitbox(lineVelocity, target.Hitbox, Projectile.Center);
 
-        public override bool OnTileCollide(Vector2 oldVelocity)
+        private bool LineBlocked()
         {
-            impactDirection = WhisperFlame.BounceOffTile(oldVelocity, Projectile.velocity);
+            int lineSize = 8;
+            Vector2 corner = lineCenter - new Vector2(lineSize / 2f);
+
+            if (Collision.SolidCollision(corner, lineSize, lineSize))
+            {
+                impactDirection = -lineVelocity.SafeNormalize(Vector2.UnitY);
+                return true;
+            }
+
+            Vector2 clipped = Collision.TileCollision(corner, lineVelocity, lineSize, lineSize);
+            if (clipped == lineVelocity)
+                return false;
+
+            impactDirection = WhisperFlame.BounceOffTile(lineVelocity, clipped);
             return true;
         }
 
