@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
+using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.Interfaces;
 using System;
 using Terraria;
@@ -29,7 +30,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Projectile.friendly = true;
             Projectile.DamageType = DamageClass.Magic;
             Projectile.penetrate = 1;
-            Projectile.timeLeft = 150;
+            Projectile.timeLeft = 450;
         }
 
         public override void AI()
@@ -44,11 +45,11 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             int formTicks = 6;
             float twistSpeed = 0.35f;
-            int spreadTicks = 60;
-            float braidWidth = MathHelper.Lerp(14f, 44f, Math.Min(1f, age / (float)spreadTicks));
-            float braidLength = 4f;
-            float drag = 0.975f;
-            float driftSpeed = 1f;
+            int spreadTicks = 150;
+            float braidWidth = MathHelper.Lerp(14f, 72f, EasingUtils.EaseOutCubic(Math.Min(1f, age / (float)spreadTicks)));
+            float braidLength = braidWidth * 0.3f;
+            float drag = 0.99f;
+            float driftSpeed = 0.6f;
 
             age++;
             lineCenter += lineVelocity;
