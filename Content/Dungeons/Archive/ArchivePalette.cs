@@ -83,6 +83,11 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [(143, 119, 54)] = TexPlaceAction.PlaceObject(ModContent.TileType<SmallArchiveBanner>()),
             [(54, 125, 143)] = TexPlaceAction.PlaceObject(ModContent.TileType<StarBanner>()),
             [(84, 235, 207)] = TexPlaceAction.PlaceObject(ModContent.TileType<GreenBanner>()),
+            [(56, 0, 0)] = TexPlaceAction.CustomPlaceObject((x, y) => DrippyDrapesColumn.PlacePiece(0, x, y)),
+            [(93, 0, 59)] = TexPlaceAction.CustomPlaceObject((x, y) => DrippyDrapesColumn.PlacePiece(1, x, y)),
+            [(166, 25, 114)] = TexPlaceAction.CustomPlaceObject((x, y) => DrippyDrapesColumn.PlacePiece(2, x, y)),
+            [(194, 37, 136)] = TexPlaceAction.CustomPlaceObject((x, y) => DrippyDrapesColumn.PlacePiece(3, x, y)),
+            [(223, 207, 147)] = TexPlaceAction.CustomPlaceObject((x, y) => DrippyDrapesColumn.PlacePiece(4, x, y)),
 
             [(19, 215, 73)] = TexPlaceAction.CustomPlaceObject((x, y) =>
             {
