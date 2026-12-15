@@ -64,4 +64,11 @@ namespace OvermorrowMod.Content.Tiles.Archives
         public override int Height => 6;
         public override Color MapColor => new(54, 125, 143);
     }
+
+    public class GreenBanner : Banner
+    {
+        public override int Width => 3;
+        public override int Height => 6;
+        public override Color MapColor => new(84, 235, 207);
+    }
 }

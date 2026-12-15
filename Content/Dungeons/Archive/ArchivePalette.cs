@@ -82,6 +82,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [(95, 135, 55)] = TexPlaceAction.CustomPlaceObject((x, y) => PlaceBookStack(x, y, 1)),
             [(143, 119, 54)] = TexPlaceAction.PlaceObject(ModContent.TileType<SmallArchiveBanner>()),
             [(54, 125, 143)] = TexPlaceAction.PlaceObject(ModContent.TileType<StarBanner>()),
+            [(84, 235, 207)] = TexPlaceAction.PlaceObject(ModContent.TileType<GreenBanner>()),
 
             [(19, 215, 73)] = TexPlaceAction.CustomPlaceObject((x, y) =>
             {
