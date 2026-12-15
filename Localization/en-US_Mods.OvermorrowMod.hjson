@@ -1601,6 +1601,7 @@ Projectiles: {
 	CohortOfWispsMinion.DisplayName: Cohort of Wisps
 	CohortFlame.DisplayName: Wisp Flame
 	WhisperFlame.DisplayName: Whisper Flame
+	WhisperBraidFlame.DisplayName: Whisper Flame
 	CandlestandHeld.DisplayName: Whispering Candlestand
 }
 

@@ -1,0 +1,61 @@
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using OvermorrowMod.Common;
+using OvermorrowMod.Core.Interfaces;
+using System;
+using Terraria;
+using Terraria.ModLoader;
+
+namespace OvermorrowMod.Content.Items.Archives.Weapons
+{
+    public class WhisperBraidFlame : ModProjectile, IDrawAdditive
+    {
+        public override string Texture => AssetDirectory.Empty;
+
+        private ref float Strand => ref Projectile.ai[0];
+        private Vector2 StartOffset => new(Projectile.ai[1], Projectile.ai[2]);
+
+        private Vector2 lineCenter;
+        private Vector2 lineVelocity;
+        private int age;
+
+        public override void SetDefaults()
+        {
+            Projectile.width = 10;
+            Projectile.height = 10;
+            Projectile.friendly = true;
+            Projectile.DamageType = DamageClass.Magic;
+            Projectile.penetrate = 1;
+            Projectile.timeLeft = 52;
+        }
+
+        public override void AI()
+        {
+            Lighting.AddLight(Projectile.Center, 0.45f, 0.3f, 0.8f);
+
+            if (age == 0)
+            {
+                lineCenter = Projectile.Center - StartOffset;
+                lineVelocity = Projectile.velocity;
+            }
+
+            int formTicks = 6;
+            float twistSpeed = 0.35f;
+            float braidWidth = 7f;
+            float braidLength = 2f;
+
+            age++;
+            lineCenter += lineVelocity;
+
+            Vector2 forward = lineVelocity.SafeNormalize(Vector2.UnitX);
+            Vector2 side = forward.RotatedBy(MathHelper.PiOver2);
+            float twist = age * twistSpeed + Strand * MathHelper.TwoPi / 3f;
+            Vector2 braided = lineCenter + forward * MathF.Cos(twist) * braidLength + side * MathF.Sin(twist) * braidWidth;
+
+            Vector2 next = Vector2.Lerp(lineCenter + StartOffset, braided, Math.Min(1f, age / (float)formTicks));
+            Projectile.velocity = next - Projectile.Center;
+        }
+
+        public void DrawAdditive(SpriteBatch spriteBatch) => WhisperFlame.DrawGlow(spriteBatch, Projectile.Center, 3.2f);
+    }
+}

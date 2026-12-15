@@ -30,6 +30,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private static readonly Vector2 Grip = new(28, 17);
         private static readonly Vector2[] CandleTips = [new(86, 7), new(88, 17), new(86, 27)];
 
+        private const int PointAimTick = 14;
+        private const int PointFireTick = 38;
+
         private Player Owner => Main.player[Projectile.owner];
 
         private Step step = Step.Rest;
@@ -98,6 +101,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             if ((step is Step.Swipe or Step.BackSwipe) && timer >= sweepStartTick)
                 ReleaseCrossedCandles();
+
+            if (step == Step.Point && timer == PointFireTick)
+                FirePoint();
         }
 
         private void UpdateCombo()
@@ -126,7 +132,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             }
 
             timer++;
-            if (step == Step.Point && timer < 38)
+            if (step == Step.Point && timer < PointFireTick)
                 TrackAim();
 
             if (step == Step.Recover)
@@ -190,7 +196,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                     }
 
                     pointTurns = target - AimAngle();
-                    keys = [new(0, from), new(14, target, EasingUtils.EaseInOutCubic), new(38, target), new(41, target + 10, EasingUtils.EaseOutCubic), new(52, target, EasingUtils.EaseOutCubic)];
+                    keys = [new(0, from), new(PointAimTick, target, EasingUtils.EaseInOutCubic), new(PointFireTick, target), new(41, target + 10, EasingUtils.EaseOutCubic), new(52, target, EasingUtils.EaseOutCubic)];
                     break;
 
                 case Step.Recover:
@@ -237,6 +243,25 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             int flightTicks = (int)MathHelper.Clamp(Vector2.Distance(tip, target) / 4.2f, 28, 60);
 
             Projectile.NewProjectile(Projectile.GetSource_FromThis(), tip, WhisperFlame.LobVelocity(tip, target, flightTicks), ModContent.ProjectileType<WhisperFlame>(), Owner.GetWeaponDamage(Owner.HeldItem), Owner.GetWeaponKnockback(Owner.HeldItem), Projectile.owner, flightTicks);
+        }
+
+        private void FirePoint()
+        {
+            if (Projectile.owner != Main.myPlayer)
+                return;
+
+            float speed = 6.5f;
+            float damageMultiplier = 1.5f;
+
+            Vector2 velocity = WorldRotation(angle, direction).ToRotationVector2() * speed;
+            int damage = (int)(Owner.GetWeaponDamage(Owner.HeldItem) * damageMultiplier);
+            Vector2 head = HeadCenter;
+
+            for (int i = 0; i < CandleTips.Length; i++)
+            {
+                Vector2 tip = StaffPoint(CandleTips[i], angle, direction);
+                Projectile.NewProjectile(Projectile.GetSource_FromThis(), tip, velocity, ModContent.ProjectileType<WhisperBraidFlame>(), damage, Owner.GetWeaponKnockback(Owner.HeldItem), Projectile.owner, i, tip.X - head.X, tip.Y - head.Y);
+            }
         }
 
         private float Sample(float tick)
@@ -290,6 +315,18 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             Vector2 offset = (spritePoint - Grip).RotatedBy(-MathHelper.ToRadians(angle));
             return Hand(angle, direction) + new Vector2(offset.X * direction, offset.Y);
+        }
+
+        private Vector2 HeadCenter
+        {
+            get
+            {
+                Vector2 sum = Vector2.Zero;
+                foreach (Vector2 tip in CandleTips)
+                    sum += StaffPoint(tip, angle, direction);
+
+                return sum / CandleTips.Length;
+            }
         }
 
         public override bool PreDraw(ref Color lightColor)
