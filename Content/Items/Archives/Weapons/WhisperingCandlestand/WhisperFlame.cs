@@ -132,8 +132,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         public static void Burst(Vector2 position, float size)
         {
             float impactScale = 1.1f;
+            float ringScale = 1.32f;
 
-            SpawnRing(position, (2f + 10f * size) * impactScale, 16);
+            SpawnRing(position, (2f + 10f * size) * ringScale, 16);
 
             for (int i = 0; i < 6 * size; i++)
             {
