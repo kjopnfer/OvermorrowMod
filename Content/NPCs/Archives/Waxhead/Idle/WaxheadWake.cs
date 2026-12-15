@@ -6,7 +6,9 @@ using OvermorrowMod.Core.NPCs;
 using System;
 using Terraria;
 using Terraria.Audio;
+using Terraria.Chat;
 using Terraria.ID;
+using Terraria.Localization;
 
 namespace OvermorrowMod.Content.NPCs.Archives
 {
@@ -60,6 +62,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                         Waxhead.SpawnFlame(wick + Main.rand.NextVector2Square(-3, 3), new Vector2(Main.rand.NextFloat(-1.2f, 1.2f), -Main.rand.NextFloat(1.6f)), 0.06f);
 
                     SoundEngine.PlaySound(SoundID.Item20 with { Pitch = -0.4f }, wick);
+                    AnnounceAwoken();
                 }
 
                 Waxhead.FlameScale = EasingUtils.EaseOutBack((tick - 110) / 20f);
@@ -70,6 +73,15 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 Waxhead.Awake = true;
                 IsFinished = true;
             }
+        }
+
+        private void AnnounceAwoken()
+        {
+            NPC npc = OvermorrowNPC.NPC;
+            if (Main.netMode == NetmodeID.SinglePlayer)
+                Main.NewText(Language.GetTextValue("Announcement.HasAwoken", npc.TypeName), 175, 75, 255);
+            else if (Main.netMode == NetmodeID.Server)
+                ChatHelper.BroadcastChatMessage(NetworkText.FromKey("Announcement.HasAwoken", npc.GetTypeNetName()), new Color(175, 75, 255));
         }
     }
 }
