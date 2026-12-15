@@ -250,7 +250,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             CandleFired(candle, tip, velocity);
 
             if (Projectile.owner == Main.myPlayer)
-                Projectile.NewProjectile(Projectile.GetSource_FromThis(), tip, velocity, ModContent.ProjectileType<WhisperFlame>(), Owner.GetWeaponDamage(Owner.HeldItem), Owner.GetWeaponKnockback(Owner.HeldItem), Projectile.owner, flightTicks);
+                Projectile.NewProjectile(Owner.GetSource_ItemUse(Owner.HeldItem), tip, velocity, ModContent.ProjectileType<WhisperFlame>(), Owner.GetWeaponDamage(Owner.HeldItem), Owner.GetWeaponKnockback(Owner.HeldItem), Projectile.owner, flightTicks);
         }
 
         private void FirePoint()
@@ -271,7 +271,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             for (int i = 0; i < CandleTips.Length; i++)
             {
                 Vector2 tip = StaffPoint(CandleTips[i], angle, direction);
-                Projectile.NewProjectile(Projectile.GetSource_FromThis(), tip, velocity, ModContent.ProjectileType<WhisperBraidFlame>(), damage, Owner.GetWeaponKnockback(Owner.HeldItem), Projectile.owner, i, tip.X - head.X, tip.Y - head.Y);
+                Projectile.NewProjectile(Owner.GetSource_ItemUse(Owner.HeldItem), tip, velocity, ModContent.ProjectileType<WhisperBraidFlame>(), damage, Owner.GetWeaponKnockback(Owner.HeldItem), Projectile.owner, i, tip.X - head.X, tip.Y - head.Y);
             }
         }
 

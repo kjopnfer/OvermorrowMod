@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
+using OvermorrowMod.Core.Elements;
 using OvermorrowMod.Core.Loot;
 using OvermorrowMod.Core.Loot.Pools;
 using Terraria;
@@ -20,7 +21,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Item.height = 16;
             Item.damage = 14;
             Item.knockBack = 3f;
-            Item.mana = 6;
+            Item.mana = 12;
             Item.useTime = 12;
             Item.useAnimation = 12;
             Item.useStyle = ItemUseStyleID.HiddenAnimation;
@@ -32,6 +33,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Item.value = Item.sellPrice(gold: 1);
 
             Item.shoot = ModContent.ProjectileType<CandlestandHeld>();
+
+            Item.GetGlobalItem<ElementItem>().Points[ElementType.Burn] = 6f;
         }
 
         public override void HoldItem(Player player)
