@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
+using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Particles;
 using OvermorrowMod.Core.Interfaces;
 using OvermorrowMod.Core.Particles;
@@ -147,17 +148,23 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public static void Burst(Vector2 position, float size, Vector2 direction)
         {
-            float impactScale = 1.1f;
-            float ringScale = 1.32f;
+            float sparkScale = 0.066f;
 
-            SpawnRing(position, (2f + 10f * size) * ringScale, 16);
+            Texture2D circle = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05").Value;
+            var impact = new Circle(circle, ModUtils.SecondsToTicks(0.5f), false, false)
+            {
+                endColor = GlowColor,
+                intensity = 3
+            };
+
+            ParticleManager.CreateParticleDirect(impact, position, Vector2.Zero, BodyColor, 0.5f, Main.rand.NextFloat(0.3f, 0.4f) * size, MathHelper.Pi, useAdditiveBlending: true);
 
             float spread = MathHelper.ToRadians(60f);
 
             for (int i = 0; i < 6 * size; i++)
             {
                 Vector2 sparkDirection = direction.RotatedBy(Main.rand.NextFloat(-spread, spread));
-                SpawnSpark(position, sparkDirection * (0.6f + Main.rand.NextFloat(1.6f * size)), 18, 0.06f * impactScale);
+                SpawnSpark(position, sparkDirection * (0.6f + Main.rand.NextFloat(1.6f * size)), 18, sparkScale);
             }
         }
 
