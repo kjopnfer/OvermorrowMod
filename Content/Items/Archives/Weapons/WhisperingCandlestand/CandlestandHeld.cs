@@ -240,7 +240,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private void LobFlame(int candle)
         {
-            float spread = 48f;
+            float spread = MathHelper.Clamp(Vector2.Distance(Owner.Center, cursor) * 0.2f, 32f, 110f);
 
             Vector2 tip = StaffPoint(CandleTips[candle], angle, direction);
             Vector2 target = cursor + new Vector2((candle - 1) * spread, 0);
