@@ -177,7 +177,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
                     keys = [new(0, from), new(12, -145, EasingUtils.EaseOutCubic), new(15, -148, EasingUtils.EaseOutCubic), new(30, 120, EasingUtils.EaseInOutCubic), new(36, 114, EasingUtils.EaseOutCubic)];
                     sweepStartTick = 15;
-                    releaseAngles = [30, 70, 105];
+                    releaseAngles = [-50, -10, 30];
                     break;
 
                 case Step.BackSwipe:
