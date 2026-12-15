@@ -1022,6 +1022,11 @@ Items: {
 		Tooltip: Summons a Wax Candle to defend you
 	}
 
+	WhisperingCandlestand: {
+		DisplayName: Whispering Candlestand
+		Tooltip: Swipe to fling candle flames, then point to loose them together
+	}
+
 	Pentacle: {
 		DisplayName: Pentacle
 		Tooltip: Enchants the accessory in the slot above, increasing every number on it by {EnchantBonus}
@@ -1595,6 +1600,7 @@ Projectiles: {
 	ZauberwerkMop.DisplayName: Zauberwerk Mop
 	CohortOfWispsMinion.DisplayName: Cohort of Wisps
 	CohortFlame.DisplayName: Wisp Flame
+	CandlestandHeld.DisplayName: Whispering Candlestand
 }
 
 CollectibleBonus: {
