@@ -235,7 +235,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             foreach (var anchor in middleStairAnchors)
             {
                 if (!LowerFloorConnected(grid, anchor)) ReplaceGroupRoom(grid, anchor, new WritingRoom());
-                else if (rand.Next(2) == 0) ReplaceGroupRoom(grid, anchor, new MiddleStair { SecondLayout = true });
+                else ReplaceGroupRoom(grid, anchor, new MiddleStair { Layout = rand.Next(MiddleStair.LayoutCount) });
             }
         }
 
