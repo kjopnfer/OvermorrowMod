@@ -531,16 +531,25 @@ namespace OvermorrowMod.Content.NPCs.Archives
             return (Vector2.Lerp(bentOtherWay, bentOneWay, (bendSide + 1) / 2), root + toTarget / distance * reach);
         }
 
+        public readonly record struct Part(Texture2D Texture, Rectangle Frame, Vector2 Position, float Rotation, Vector2 Origin, Vector2 Scale, SpriteEffects Effects, bool Far)
+        {
+            public Vector2 Center => Position + ((Frame.Size() / 2f - Origin) * Scale).RotatedBy(Rotation);
+
+            public void Draw(SpriteBatch spriteBatch, float opacity = 1f) => spriteBatch.Draw(Texture, Position - Main.screenPosition, Frame, LightAt(Position, Far) * opacity, Rotation, Origin, Scale, Effects, 0);
+        }
+
         public void Draw(SpriteBatch spriteBatch)
+        {
+            foreach (Part part in Parts())
+                part.Draw(spriteBatch);
+        }
+
+        public List<Part> Parts()
         {
             Foot nearFoot = feet.First(foot => foot.Near);
             Arm nearArm = Arms.First(arm => arm.Near);
 
-            DrawArm(spriteBatch, Arms.First(arm => arm != nearArm));
-            DrawLeg(spriteBatch, feet.First(foot => foot != nearFoot));
-            DrawBody(spriteBatch);
-            DrawLeg(spriteBatch, nearFoot);
-            DrawArm(spriteBatch, nearArm);
+            return [.. ArmParts(Arms.First(arm => arm != nearArm)), .. LegParts(feet.First(foot => foot != nearFoot)), Body(), .. LegParts(nearFoot), .. ArmParts(nearArm)];
         }
 
         private static Color LightAt(Vector2 position, bool far)
@@ -551,46 +560,46 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private static Texture2D Sprite(string name) => ModContent.Request<Texture2D>(AssetDirectory.ArchiveNPCs + name).Value;
 
-        private void DrawBody(SpriteBatch spriteBatch)
+        private Part Body()
         {
             Texture2D body = TextureAssets.Npc[waxhead.Type].Value;
             bool mirrored = TurnScale > 0;
             Vector2 origin = new(mirrored ? body.Width - HipSocket.X : HipSocket.X, HipSocket.Y);
             Vector2 scale = new(Math.Max(0.6f, Math.Abs(TurnScale)), 1);
-            spriteBatch.Draw(body, Hip - Main.screenPosition, null, LightAt(Hip, false), Rotation, origin, scale, mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
+            return new Part(body, body.Bounds, Hip, Rotation, origin, scale, mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None, false);
         }
 
-        private void DrawLeg(SpriteBatch spriteBatch, Foot foot)
+        private IEnumerable<Part> LegParts(Foot foot)
         {
-            Color color = LightAt(foot.Knee, !foot.Near);
+            bool far = !foot.Near;
             Texture2D thigh = Sprite("BrassLeg1");
             Texture2D shin = Sprite("BrassLeg2");
 
-            DrawBone(spriteBatch, thigh, thigh.Height, ThighTop, ThighSocket, foot.Hip, foot.Knee, color);
-            DrawFoot(spriteBatch, shin, foot, color);
-            DrawBone(spriteBatch, shin, ShinRows, ShinTop, AnkleSocket, foot.Knee, foot.SolvedAnkle, color);
+            yield return Bone(thigh, thigh.Height, ThighTop, ThighSocket, foot.Hip, foot.Knee, far);
+            yield return FootPart(shin, foot, far);
+            yield return Bone(shin, ShinRows, ShinTop, AnkleSocket, foot.Knee, foot.SolvedAnkle, far);
         }
 
-        private void DrawArm(SpriteBatch spriteBatch, Arm arm)
+        private IEnumerable<Part> ArmParts(Arm arm)
         {
-            Color color = LightAt(arm.Elbow, !arm.Near);
+            bool far = !arm.Near;
             Texture2D upperArm = Sprite("BrassArm1");
-            DrawBone(spriteBatch, upperArm, upperArm.Height, UpperArmTop, UpperArmSocket, arm.Shoulder, arm.Elbow, color);
+            yield return Bone(upperArm, upperArm.Height, UpperArmTop, UpperArmSocket, arm.Shoulder, arm.Elbow, far);
 
-            if (arm == FlailArm)
-            {
-                Texture2D forearm = Sprite("BrassArm2");
-                DrawBone(spriteBatch, forearm, forearm.Height, ForearmTop, ForearmSocket, arm.Elbow, arm.Hand, color);
-                Flail.Draw(spriteBatch, arm.Hand, GroundAt);
-            }
-            else
+            if (arm != FlailArm)
             {
                 Texture2D handArm = Sprite("BrassArm3");
-                DrawBone(spriteBatch, handArm, handArm.Height, HandForearmTop, HandWrist, arm.Elbow, arm.Hand, color);
+                yield return Bone(handArm, handArm.Height, HandForearmTop, HandWrist, arm.Elbow, arm.Hand, far);
+                yield break;
             }
+
+            Texture2D forearm = Sprite("BrassArm2");
+            yield return Bone(forearm, forearm.Height, ForearmTop, ForearmSocket, arm.Elbow, arm.Hand, far);
+            foreach (Part part in Flail.Parts(arm.Hand, GroundAt))
+                yield return part;
         }
 
-        private void DrawBone(SpriteBatch spriteBatch, Texture2D texture, int rows, Vector2 spriteTop, Vector2 spriteBottom, Vector2 top, Vector2 bottom, Color color)
+        private Part Bone(Texture2D texture, int rows, Vector2 spriteTop, Vector2 spriteBottom, Vector2 top, Vector2 bottom, bool far)
         {
             bool mirrored = TurnScale > 0;
             float width = Math.Max(0.5f, Math.Abs(TurnScale));
@@ -605,15 +614,15 @@ namespace OvermorrowMod.Content.NPCs.Archives
             float stretch = MathF.Sqrt(Math.Max(length * length - bone.X * bone.X * width * width, 1)) / Math.Abs(bone.Y);
             float rotation = (bottom - top).ToRotation() - new Vector2(bone.X * width, bone.Y * stretch).ToRotation();
 
-            spriteBatch.Draw(texture, top - Main.screenPosition, new Rectangle(0, 0, texture.Width, rows), color, rotation, spriteTop, new Vector2(width, stretch), mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
+            return new Part(texture, new Rectangle(0, 0, texture.Width, rows), top, rotation, spriteTop, new Vector2(width, stretch), mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None, far);
         }
 
-        private void DrawFoot(SpriteBatch spriteBatch, Texture2D shin, Foot foot, Color color)
+        private Part FootPart(Texture2D shin, Foot foot, bool far)
         {
             bool mirrored = TurnScale > 0;
             Vector2 origin = new(mirrored ? shin.Width - AnkleSocket.X : AnkleSocket.X, AnkleSocket.Y - FootTopRow);
             Vector2 scale = new(Math.Max(0.5f, Math.Abs(TurnScale)), 1);
-            spriteBatch.Draw(shin, foot.SolvedAnkle - Main.screenPosition, new Rectangle(0, FootTopRow, shin.Width, SoleRow - FootTopRow), color, mirrored ? foot.Pitch : -foot.Pitch, origin, scale, mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
+            return new Part(shin, new Rectangle(0, FootTopRow, shin.Width, SoleRow - FootTopRow), foot.SolvedAnkle, mirrored ? foot.Pitch : -foot.Pitch, origin, scale, mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None, far);
         }
     }
 }

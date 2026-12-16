@@ -7,6 +7,7 @@ using OvermorrowMod.Core.Particles;
 using System;
 using System.Linq;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -302,10 +303,34 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             if (tick == 180)
             {
+                BreakApart();
                 Finished = true;
                 waxhead.NPC.life = 0;
                 waxhead.NPC.checkDead();
             }
+        }
+
+        private void BreakApart()
+        {
+            if (Main.dedServ)
+                return;
+
+            foreach (WaxheadRig.Part part in Rig.Parts())
+            {
+                Vector2 velocity = (part.Center - Rig.Hip).SafeNormalize(-Vector2.UnitY) * Main.rand.NextFloat(0.5f, 2f) - Vector2.UnitY * Main.rand.NextFloat(1f, 3f);
+                WaxheadDebris.Spawn(part, velocity, Main.rand.NextFloat(-0.08f, 0.08f));
+            }
+
+            Vector2[] joints = [Rig.Hip, .. Rig.Arms.Select(arm => arm.Shoulder), .. Rig.Feet.Select(foot => foot.Knee)];
+            foreach (Vector2 joint in joints)
+            {
+                Smoke(joint, new Vector2(Main.rand.NextFloat(-0.5f, 0.5f), -Main.rand.NextFloat(0.3f, 1f)), 36);
+                for (int i = 0; i < 3; i++)
+                    Spark(joint, new Vector2(Main.rand.NextFloat(-2, 2), -Main.rand.NextFloat(1, 3)));
+            }
+
+            SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/MetalSlam") { Volume = 0.6f, Pitch = -0.4f }, Rig.Hip);
+            waxhead.ShakeScreen(Rig.Hip, 4);
         }
 
         private static void Spark(Vector2 position, Vector2 velocity)
