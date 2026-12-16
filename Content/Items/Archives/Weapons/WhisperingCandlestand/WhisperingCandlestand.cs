@@ -19,7 +19,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             Item.width = 44;
             Item.height = 16;
-            Item.damage = 14;
+            Item.damage = 13;
             Item.knockBack = 3f;
             Item.mana = 12;
             Item.useTime = 12;

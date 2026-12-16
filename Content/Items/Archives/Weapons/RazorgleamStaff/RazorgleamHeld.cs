@@ -133,7 +133,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Owner.SetCompositeArmFront(true, Stretch, ArmRotation);
             Projectile.Center = StarCenter;
 
-            float grindDamage = 0.5f;
+            float grindDamage = 0.8f;
             Projectile.damage = (int)(Owner.GetWeaponDamage(Owner.HeldItem) * grindDamage);
             Projectile.knockBack = Owner.GetWeaponKnockback(Owner.HeldItem) * 0.4f;
 
