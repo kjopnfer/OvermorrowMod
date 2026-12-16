@@ -9,7 +9,7 @@ UI: {
 	ReloadBindHint: Reload key unbound: bind one in Controls
 	PlaceTrapHint: Press {0} to place a Bear Trap
 	PlaceTrapBindHint: Item unbound, assign a key to use!
-	UnboundKey: "?"
+	UnboundKey: ?
 	ElementDamage: "{0} {{Keyword:{1}}} affliction"
 
 	ElementPopup: {
@@ -1024,7 +1024,7 @@ Items: {
 
 	WhisperingCandlestand: {
 		DisplayName: Whispering Candlestand
-		Tooltip: Swipe to fling candle flames, then point to loose them together
+		Tooltip: Flings balls of fire at your enemies
 	}
 
 	Pentacle: {
@@ -1468,6 +1468,9 @@ NPCs: {
 	GhostCrawler.DisplayName: ???
 	GhostHead.DisplayName: ???
 	Moxley.DisplayName: Moxley
+	SmolBridgeCollision.DisplayName: Smol Bridge Collision
+	SpiralStairLeftCollision.DisplayName: Spiral Stair Left Collision
+	SpiralStairRightCollision.DisplayName: Spiral Stair Right Collision
 }
 
 Dialogue: {
