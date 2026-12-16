@@ -1616,6 +1616,7 @@ Projectiles: {
 	WhisperBraidFlame.DisplayName: Whisper Flame
 	CandlestandHeld.DisplayName: Whispering Candlestand
 	RazorgleamHeld.DisplayName: Razorgleam Staff
+	RazorgleamShard.DisplayName: Razorgleam Shard
 }
 
 CollectibleBonus: {

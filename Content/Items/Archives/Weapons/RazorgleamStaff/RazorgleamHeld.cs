@@ -29,6 +29,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private const int FormTicks = 22;
         private const int SawTick = 30;
         private const int FullSpinTicks = 110;
+        private const int ThrowReleaseTick = 7;
+        private const int SlingReleaseTick = 12;
 
         private readonly RazorgleamTassel[] tassels = [new("RazorGleamTassel", new Vector2(40, 8), 44), new("RazorGleamTassel2", new Vector2(48, 6), 51)];
 
@@ -94,6 +96,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (state != State.Hold)
                 stir *= 0.8f;
 
+            UpdateStar();
+
             switch (state)
             {
                 case State.Rest:
@@ -139,6 +143,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             {
                 case State.Form:
                     releasedDuringForm = false;
+                    BeginForm();
                     break;
 
                 case State.Hold:
@@ -161,6 +166,10 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             float lift = 14f * MathF.Sin(MathHelper.Pi * Math.Min(1f, timer / (float)FormTicks));
             angle += (AimAngle() + lift - angle) * 0.4f;
             PauseManaRegen();
+
+            UpdateShards();
+            if (timer == LockTick)
+                LockStar();
 
             if (timer < FormTicks)
                 return;
@@ -203,6 +212,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             else
                 angle = aim - 10f + 10f * EasingUtils.EaseInOutCubic((timer - 8) / 6f);
 
+            if (timer == ThrowReleaseTick)
+                hasStar = false;
+
             if (timer >= 14)
                 Begin(State.Rest);
         }
@@ -218,6 +230,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 angle = MathHelper.Lerp(windupAngle, aim - 14f, EasingUtils.EaseInQuad((timer - 9) / 4f));
             else
                 angle = aim - 14f + 14f * EasingUtils.EaseInOutCubic((timer - 13) / 9f);
+
+            if (timer == SlingReleaseTick)
+                hasStar = false;
 
             if (timer >= 22)
                 Begin(State.Rest);
@@ -298,6 +313,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             Texture2D staff = TextureAssets.Projectile[Type].Value;
             DrawOnStaff(staff, staff.Bounds, Vector2.Zero, lightColor);
+
+            DrawStar();
             return false;
         }
     }
