@@ -270,7 +270,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private void LaunchSaw()
         {
-            float damageMultiplier = 1f;
+            float damageMultiplier = 0.5f + slingPower;
 
             Vector2 velocity = (cursor - StarCenter).SafeNormalize(Vector2.UnitX * direction) * (5f + 3f * slingPower) - Vector2.UnitY;
             SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/Woosh2") { Volume = 0.6f, Pitch = -0.1f }, StarCenter);
