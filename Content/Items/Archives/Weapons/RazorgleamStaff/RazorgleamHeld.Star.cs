@@ -127,7 +127,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 for (int i = 0; i < RazorgleamStar.Points; i++)
                 {
                     Vector2 pointCenter = shardPositions[i] - shardAngles[i].ToRotationVector2() * starRadius * RazorgleamStar.PointCenterOffset;
-                    RazorgleamStar.AddPoint(pointCenter + offset, starRadius, shardAngles[i]);
+                    RazorgleamStar.AddShard(pointCenter + offset, starRadius, shardAngles[i]);
                 }
             }
 

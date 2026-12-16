@@ -69,7 +69,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         public override bool PreDraw(ref Color lightColor)
         {
             Vector2 pointCenter = Projectile.Center - Projectile.rotation.ToRotationVector2() * Radius * RazorgleamStar.PointCenterOffset;
-            RazorgleamStar.AddPoint(pointCenter, Radius, Projectile.rotation, Projectile.timeLeft / (float)Lifetime);
+            RazorgleamStar.AddShard(pointCenter, Radius, Projectile.rotation, Projectile.timeLeft / (float)Lifetime);
             RazorgleamStar.Flush();
             return false;
         }

@@ -19,7 +19,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         public const int Points = 5;
         public const float PointCenterOffset = 0.56f;
 
-        private const float LightAngle = -2.36f;
+        private const float ShardGap = 0.14f;
+        private const float ShardLength = 0.88f;
 
         private static readonly List<VertexPositionColorTexture> vertices = [];
 
@@ -30,19 +31,16 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         public static void AddStar(Vector2 center, float radius, float rotation, float opacity = 1f)
         {
             for (int i = 0; i < Points; i++)
-                AddKite(center, radius + 1f, PointAngle(rotation, i), Deep * opacity, Deep * opacity);
+                AddShard(center, radius, PointAngle(rotation, i), opacity);
 
-            for (int i = 0; i < Points; i++)
-                AddFacets(center, radius, PointAngle(rotation, i), opacity);
-
-            AddDisc(center, radius * 0.16f, White * (0.9f * opacity));
+            AddGlowDisc(center, radius * 0.32f, White with { A = 0 } * opacity);
         }
 
         public static void AddSpinningStar(Vector2 center, float radius, float rotation, float spin, float saw)
         {
             int ghosts = Math.Abs(spin) > 0.12f ? Math.Min(3, (int)MathF.Round(Math.Abs(spin) * 7f)) : 0;
             for (int i = ghosts; i >= 1; i--)
-                AddStar(center, radius, rotation - i * spin * 0.3f, 0.15f);
+                AddStar(center, radius, rotation - i * spin * 0.3f, 0.2f);
 
             AddStar(center, radius, rotation);
 
@@ -54,10 +52,38 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             AddRing(center, radius * 0.7f, 0.6f, White with { A = 0 } * (0.35f * saw));
         }
 
-        public static void AddPoint(Vector2 center, float radius, float angle, float opacity = 1f)
+        public static void AddShard(Vector2 center, float radius, float angle, float opacity = 1f)
         {
-            AddKite(center, radius + 1f, angle, Deep * opacity, Deep * opacity);
-            AddFacets(center, radius, angle, opacity);
+            float cornerSpread = MathHelper.Pi / 5f;
+            float length = radius * ShardLength;
+
+            Vector2 inner = center + angle.ToRotationVector2() * radius * ShardGap;
+            Vector2 tip = inner + angle.ToRotationVector2() * length;
+            Vector2 left = inner + (angle - cornerSpread).ToRotationVector2() * length * 0.5f;
+            Vector2 right = inner + (angle + cornerSpread).ToRotationVector2() * length * 0.5f;
+
+            Color core = White with { A = 0 } * (0.75f * opacity);
+            Color side = Light with { A = 0 } * (0.5f * opacity);
+            Color end = Fill with { A = 0 } * (0.25f * opacity);
+            AddTriangle(inner, left, tip, core, side, end);
+            AddTriangle(inner, tip, right, core, end, side);
+
+            Color edge = Light with { A = 0 } * (0.9f * opacity);
+            AddLine(inner, left, 0.6f, edge);
+            AddLine(left, tip, 0.6f, edge);
+            AddLine(tip, right, 0.6f, edge);
+            AddLine(right, inner, 0.6f, edge);
+        }
+
+        public static void AddGlowDisc(Vector2 center, float radius, Color color)
+        {
+            int segments = 12;
+            for (int i = 0; i < segments; i++)
+            {
+                Vector2 from = center + (MathHelper.TwoPi * i / segments).ToRotationVector2() * radius;
+                Vector2 to = center + (MathHelper.TwoPi * (i + 1) / segments).ToRotationVector2() * radius;
+                AddTriangle(center, from, to, color, Color.Transparent, Color.Transparent);
+            }
         }
 
         public static void AddDisc(Vector2 center, float radius, Color color)
@@ -127,41 +153,13 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             vertices.Clear();
         }
 
-        private static void AddFacets(Vector2 center, float radius, float angle, float opacity)
+        private static void AddTriangle(Vector2 a, Vector2 b, Vector2 c, Color color) => AddTriangle(a, b, c, color, color, color);
+
+        private static void AddTriangle(Vector2 a, Vector2 b, Vector2 c, Color colorA, Color colorB, Color colorC)
         {
-            Color left = Shade(0.5f + 0.5f * MathF.Cos(angle - 0.9f - LightAngle));
-            Color right = Shade(0.5f + 0.5f * MathF.Cos(angle + 0.9f - LightAngle) * 0.8f);
-            AddKite(center, radius, angle, left * opacity, right * opacity);
-        }
-
-        private static void AddKite(Vector2 center, float radius, float angle, Color left, Color right)
-        {
-            float cornerSpread = MathHelper.Pi / 5f;
-
-            Vector2 tip = center + angle.ToRotationVector2() * radius;
-            Vector2 leftCorner = center + (angle - cornerSpread).ToRotationVector2() * radius * 0.5f;
-            Vector2 rightCorner = center + (angle + cornerSpread).ToRotationVector2() * radius * 0.5f;
-
-            AddTriangle(center, leftCorner, tip, left);
-            AddTriangle(center, tip, rightCorner, right);
-        }
-
-        private static Color Shade(float light)
-        {
-            if (light < 0.45f)
-                return Color.Lerp(Deep, Fill, light / 0.45f);
-
-            if (light < 0.8f)
-                return Color.Lerp(Fill, Light, (light - 0.45f) / 0.35f);
-
-            return Color.Lerp(Light, White, (light - 0.8f) / 0.2f);
-        }
-
-        private static void AddTriangle(Vector2 a, Vector2 b, Vector2 c, Color color)
-        {
-            vertices.Add(new VertexPositionColorTexture(new Vector3(a - Main.screenPosition, 0f), color, Vector2.Zero));
-            vertices.Add(new VertexPositionColorTexture(new Vector3(b - Main.screenPosition, 0f), color, Vector2.Zero));
-            vertices.Add(new VertexPositionColorTexture(new Vector3(c - Main.screenPosition, 0f), color, Vector2.Zero));
+            vertices.Add(new VertexPositionColorTexture(new Vector3(a - Main.screenPosition, 0f), colorA, Vector2.Zero));
+            vertices.Add(new VertexPositionColorTexture(new Vector3(b - Main.screenPosition, 0f), colorB, Vector2.Zero));
+            vertices.Add(new VertexPositionColorTexture(new Vector3(c - Main.screenPosition, 0f), colorC, Vector2.Zero));
         }
     }
 }
