@@ -1027,6 +1027,15 @@ Items: {
 		Tooltip: Flings balls of fire at your enemies
 	}
 
+	RazorgleamStaff: {
+		DisplayName: Razorgleam Staff
+		Tooltip:
+			'''
+			Constructs a star of runic blades
+			Hold down to spin the blades faster, creating a deadly buzzsaw
+			'''
+	}
+
 	Pentacle: {
 		DisplayName: Pentacle
 		Tooltip: Enchants the accessory in the slot above, increasing every number on it by {EnchantBonus}
@@ -1606,6 +1615,7 @@ Projectiles: {
 	WhisperFlame.DisplayName: Whisper Flame
 	WhisperBraidFlame.DisplayName: Whisper Flame
 	CandlestandHeld.DisplayName: Whispering Candlestand
+	RazorgleamHeld.DisplayName: Razorgleam Staff
 }
 
 CollectibleBonus: {
