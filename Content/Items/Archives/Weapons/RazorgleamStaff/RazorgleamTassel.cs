@@ -23,7 +23,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public Rectangle TuckedPart => new(0, 0, Texture.Width, Tuck);
 
-        // Verlet rope solved top down, so each point acts infinitely heavier than the one below it.
         public void Update(Vector2 pin)
         {
             float damping = 0.75f;

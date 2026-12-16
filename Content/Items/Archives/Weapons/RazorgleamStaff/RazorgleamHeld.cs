@@ -81,7 +81,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Projectile.tileCollide = false;
             Projectile.ignoreWater = true;
             Projectile.usesLocalNPCImmunity = true;
-            Projectile.localNPCHitCooldown = 7;
+            Projectile.localNPCHitCooldown = 10;
         }
 
         public override void AI()
@@ -137,6 +137,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Projectile.damage = (int)(Owner.GetWeaponDamage(Owner.HeldItem) * grindDamage);
             Projectile.knockBack = Owner.GetWeaponKnockback(Owner.HeldItem) * 0.4f;
 
+            UpdateEffects();
+
             if (!Main.dedServ)
             {
                 foreach (RazorgleamTassel tassel in tassels)
@@ -159,7 +161,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
                 case State.Hold:
                     spinTicks = 0;
-                    StartWhine();
+                    StartHum();
                     break;
 
                 case State.Sling:
@@ -209,9 +211,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             SpinUpStar();
 
             stirPhase += 0.12f + 0.3f * SpinUp;
-            float stirRadius = 0.4f + 1.6f * SpinUp;
+            float stirRadius = 0.2f + 0.6f * SpinUp;
             stir = new Vector2(MathF.Cos(stirPhase), MathF.Sin(stirPhase)) * stirRadius;
-            angle += (AimAngle() + MathF.Sin(stirPhase + 0.8f) * 2.2f * stirRadius - angle) * 0.35f;
+            angle += (AimAngle() + MathF.Sin(stirPhase + 0.8f) * 1.5f * stirRadius - angle) * 0.35f;
 
             PauseManaRegen();
             if (spinTicks >= SawTick && !DrainMana())
@@ -262,16 +264,18 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             Vector2 velocity = (cursor - StarCenter).SafeNormalize(Vector2.UnitX * direction) * RazorgleamShuriken.Speed;
             SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/DaggerThrow") { Volume = 0.7f, Pitch = 0.3f, PitchVariance = 0.15f }, StarCenter);
+            ThrowEffects();
             ReleaseStar(ModContent.ProjectileType<RazorgleamShuriken>(), velocity, damageMultiplier, starRadius * 0.85f, 0.4f * direction);
         }
 
         private void LaunchSaw()
         {
-            float damageMultiplier = 0.75f;
+            float damageMultiplier = 1f;
 
             Vector2 velocity = (cursor - StarCenter).SafeNormalize(Vector2.UnitX * direction) * (5f + 3f * slingPower) - Vector2.UnitY;
             SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/Woosh2") { Volume = 0.6f, Pitch = -0.1f }, StarCenter);
             SoundEngine.PlaySound(SoundID.Item1 with { Pitch = -0.4f }, StarCenter);
+            SlingEffects(velocity);
             ReleaseStar(ModContent.ProjectileType<RazorgleamSaw>(), velocity, damageMultiplier, starRadius, slingPower, spin * direction);
         }
 
@@ -333,7 +337,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private Vector2 Hand => Owner.GetFrontHandPosition(Stretch, ArmRotation) + stir - WorldRotation.ToRotationVector2() * kick;
 
-        // The sprite is drawn on the diagonal, so its shaft points a quarter turn from sprite x.
+        // The sprite is drawn on the diagonal.
         private Vector2 StaffPoint(Vector2 spritePoint)
         {
             Vector2 offset = (spritePoint - Grip).RotatedBy(MathHelper.PiOver4 - MathHelper.ToRadians(angle));

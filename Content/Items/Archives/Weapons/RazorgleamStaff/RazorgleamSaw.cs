@@ -1,5 +1,7 @@
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
+using OvermorrowMod.Core.Interfaces;
 using System;
 using Terraria;
 using Terraria.Audio;
@@ -9,7 +11,7 @@ using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.Archives.Weapons
 {
-    public class RazorgleamSaw : ModProjectile
+    public class RazorgleamSaw : ModProjectile, IDrawAdditive
     {
         public override string Texture => AssetDirectory.Empty;
 
@@ -24,8 +26,15 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private float rollSpeed;
         private float rolled;
         private float slow = 1f;
+        private int rollTicks;
 
         private float RollDistance => 150f + 230f * Power;
+
+        public override void SetStaticDefaults()
+        {
+            ProjectileID.Sets.TrailCacheLength[Type] = 12;
+            ProjectileID.Sets.TrailingMode[Type] = 0;
+        }
 
         public override void SetDefaults()
         {
@@ -44,14 +53,17 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override void AI()
         {
-            slow = TouchingEnemy() ? 0.3f : 1f;
+            NPC touching = TouchingEnemy();
+            slow = touching == null ? 1f : 0.3f;
+            if (touching != null)
+                RazorgleamEffects.GrindSpray(Projectile.Center, Radius, ContactAngle(touching), Turn, 2);
 
             if (rolling)
                 Roll();
             else
                 Fly();
 
-            Lighting.AddLight(Projectile.Center, RazorgleamStar.Light.ToVector3() * 0.6f);
+            Lighting.AddLight(Projectile.Center, RazorgleamStar.Light.ToVector3() * 0.8f);
         }
 
         private void Fly()
@@ -92,6 +104,10 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Projectile.velocity = Vector2.Zero;
             Projectile.rotation += move / Radius;
 
+            RazorgleamEffects.GrindSpray(center - Vector2.UnitY, Radius, MathHelper.PiOver2, Turn, 3, 1.4f);
+            if (++rollTicks % 2 == 0)
+                RazorgleamEffects.SpawnScorch(new Vector2(center.X, ground.Value - 0.5f));
+
             rolled += Math.Abs(move);
             if (rolled > RollDistance)
                 Projectile.Kill();
@@ -109,24 +125,47 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             SoundEngine.PlaySound(SoundID.Item10 with { Volume = 0.7f, Pitch = -0.3f }, Projectile.Center);
             StartRollSound();
+
+            Vector2 floor = Projectile.Center + Vector2.UnitY * (Radius - 1f);
+            for (int i = 0; i < 10; i++)
+                Dust.NewDustPerfect(floor + new Vector2(Main.rand.NextFloat(-5f, 5f), 0f), DustID.Smoke, new Vector2(Main.rand.NextFloat(-1.25f, 1.25f), -Main.rand.NextFloat(1.2f)), 150, new Color(60, 40, 70), 1.2f);
+
+            for (int i = 0; i < 10; i++)
+                RazorgleamEffects.SpawnSpark(floor, (-MathHelper.PiOver2 + Main.rand.NextFloat(-1.2f, 1.2f)).ToRotationVector2() * Main.rand.NextFloat(1.5f, 4f), 0.15f);
+
+            RazorgleamEffects.Shake(Projectile.owner, Projectile.Center, 2f);
         }
 
         private void StartRollSound()
         {
-            SoundStyle grind = SoundID.Item22 with { IsLooped = true, Volume = 0.35f, Pitch = -0.2f };
+            SoundStyle hum = SoundID.DD2_EtherianPortalIdleLoop with { IsLooped = true, Volume = 0.65f };
 
-            SoundEngine.PlaySound(grind, Projectile.Center, sound =>
+            SoundEngine.PlaySound(hum, Projectile.Center, sound =>
             {
                 if (!Projectile.active || !rolling)
                     return false;
 
                 sound.Position = Projectile.Center;
-                sound.Pitch = slow < 1f ? -0.5f : -0.2f;
+                sound.Pitch = slow < 1f ? -0.1f : 0.2f;
                 return true;
             });
         }
 
-        private void HitWall() => SoundEngine.PlaySound(SoundID.NPCHit4 with { Volume = 0.6f, Pitch = -0.2f, MaxInstances = 2 }, Projectile.Center);
+        private void HitWall()
+        {
+            SoundEngine.PlaySound(SoundID.DD2_WitherBeastCrystalImpact with { Volume = 0.6f, Pitch = -0.2f, MaxInstances = 2 }, Projectile.Center);
+            RazorgleamEffects.Burst(Projectile.Center, 10, 1.5f, 4f, 0.12f);
+            RazorgleamEffects.SpawnRing(Projectile.Center, Radius + 10f, 10, RazorgleamStar.Light);
+            RazorgleamEffects.Shake(Projectile.owner, Projectile.Center, 1.5f);
+        }
+
+        private int Turn => (rolling ? rollSpeed : Spin) >= 0f ? 1 : -1;
+
+        private float ContactAngle(NPC npc)
+        {
+            Vector2 closest = Vector2.Clamp(Projectile.Center, npc.Hitbox.TopLeft(), npc.Hitbox.BottomRight());
+            return (closest - Projectile.Center).ToRotation();
+        }
 
         public override bool OnTileCollide(Vector2 oldVelocity)
         {
@@ -147,15 +186,15 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             return false;
         }
 
-        private bool TouchingEnemy()
+        private NPC TouchingEnemy()
         {
             foreach (NPC npc in Main.ActiveNPCs)
             {
                 if (npc.CanBeChasedBy(Projectile) && RazorgleamStar.Touches(Projectile.Center, Radius, npc.Hitbox))
-                    return true;
+                    return npc;
             }
 
-            return false;
+            return null;
         }
 
         private static bool Blocked(float x, float top, float bottom)
@@ -169,7 +208,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             return false;
         }
 
-        // Platforms only count as ground at the saw's own height, so it rolls under them instead of stepping up.
+        // Platforms count as ground only at the saw's own height.
         private static float? GroundBelow(float x, float top, float bottom, float contact)
         {
             for (float y = top; y <= bottom; y++)
@@ -215,13 +254,24 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             modifiers.HitDirectionOverride = Math.Sign(rolling ? rollSpeed : flightVelocity.X);
         }
 
-        public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) => RazorgleamEffects.PlayGrind(Projectile.Center);
+        public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
+        {
+            RazorgleamEffects.PlayGrind(Projectile.Center);
+            RazorgleamEffects.GrindSpray(Projectile.Center, Radius, ContactAngle(target), Turn, 12);
+        }
 
         public override void OnKill(int timeLeft) => RazorgleamPiece.Shatter(Projectile, Radius);
+
+        public void DrawAdditive(SpriteBatch spriteBatch)
+        {
+            RazorgleamEffects.DrawStarGlow(spriteBatch, Projectile.Center, Radius, 1f);
+        }
 
         public override bool PreDraw(ref Color lightColor)
         {
             float drawSpin = rolling ? rollSpeed * slow / Radius : Spin;
+            RazorgleamStar.AddTrail(Projectile, Radius * 1.8f, RazorgleamStar.Light with { A = 0 } * 0.5f);
+            RazorgleamStar.AddTrail(Projectile, Radius * 0.6f, RazorgleamStar.White with { A = 0 } * 0.5f);
             RazorgleamStar.AddSpinningStar(Projectile.Center, Radius, Projectile.rotation, drawSpin, 1f);
             RazorgleamStar.Flush();
             return false;

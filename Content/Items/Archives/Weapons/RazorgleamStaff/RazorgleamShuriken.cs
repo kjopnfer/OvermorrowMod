@@ -1,11 +1,14 @@
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
+using OvermorrowMod.Core.Interfaces;
 using Terraria;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.Archives.Weapons
 {
-    public class RazorgleamShuriken : ModProjectile
+    public class RazorgleamShuriken : ModProjectile, IDrawAdditive
     {
         public override string Texture => AssetDirectory.Empty;
 
@@ -13,6 +16,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private float Radius => Projectile.ai[0];
         private float Spin => Projectile.ai[1];
+
+        public override void SetStaticDefaults()
+        {
+            ProjectileID.Sets.TrailCacheLength[Type] = 12;
+            ProjectileID.Sets.TrailingMode[Type] = 0;
+        }
 
         public override void SetDefaults()
         {
@@ -37,8 +46,15 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override void OnKill(int timeLeft) => RazorgleamPiece.Shatter(Projectile, Radius);
 
+        public void DrawAdditive(SpriteBatch spriteBatch)
+        {
+            RazorgleamEffects.DrawStarGlow(spriteBatch, Projectile.Center, Radius, 0f);
+        }
+
         public override bool PreDraw(ref Color lightColor)
         {
+            RazorgleamStar.AddTrail(Projectile, Radius * 1.8f, RazorgleamStar.Light with { A = 0 } * 0.55f);
+            RazorgleamStar.AddTrail(Projectile, Radius * 0.6f, RazorgleamStar.White with { A = 0 } * 0.6f);
             RazorgleamStar.AddSpinningStar(Projectile.Center, Radius, Projectile.rotation, Spin, 0f);
             RazorgleamStar.Flush();
             return false;

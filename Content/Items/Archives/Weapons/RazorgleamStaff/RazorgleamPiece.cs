@@ -19,7 +19,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public static void Shatter(Projectile star, float radius)
         {
+            float size = radius / 12f;
+
             SoundEngine.PlaySound(SoundID.Shatter with { Volume = 0.45f, Pitch = 0.4f, PitchVariance = 0.2f }, star.Center);
+            RazorgleamEffects.SpawnRing(star.Center, radius * 0.5f + 18f * size, 16, RazorgleamStar.White);
+            RazorgleamEffects.Burst(star.Center, (int)(14 * size), 1.5f, 4f, 0.08f);
+            Lighting.AddLight(star.Center, RazorgleamStar.Light.ToVector3() * size);
 
             if (star.owner != Main.myPlayer)
                 return;

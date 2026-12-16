@@ -2,7 +2,6 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
-using OvermorrowMod.Core.Interfaces;
 using System;
 using Terraria;
 using Terraria.Audio;
@@ -11,11 +10,12 @@ using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.Archives.Weapons
 {
-    public partial class RazorgleamHeld : IDrawAdditive
+    public partial class RazorgleamHeld
     {
         public const int ShardOutTicks = 12;
         private const int LockTick = 21;
-        private const int RuneTicks = 20;
+        private const int RuneTicks = 28;
+        private const int RuneFadeTick = 14;
         private const int RuneSize = 22;
 
         private static readonly Color RuneGlowColor = new(160, 100, 255);
@@ -52,12 +52,14 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Vector2 center = StarCenter;
             SoundEngine.PlaySound(SoundID.Item101 with { Volume = 0.7f, Pitch = 0.2f }, center);
             SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/MagicAppear") { Volume = 0.45f, Pitch = 0.3f }, center);
+            FormEffects();
 
             if (Projectile.owner != Main.myPlayer)
                 return;
 
+            float shardDamage = 0.25f;
             for (int i = 0; i < RazorgleamStar.Points; i++)
-                Projectile.NewProjectile(Projectile.GetSource_FromThis(), shardPositions[i], Vector2.Zero, ModContent.ProjectileType<RazorgleamShard>(), Owner.GetWeaponDamage(Owner.HeldItem), Owner.GetWeaponKnockback(Owner.HeldItem), Projectile.owner, Projectile.whoAmI, i);
+                Projectile.NewProjectile(Projectile.GetSource_FromThis(), shardPositions[i], Vector2.Zero, ModContent.ProjectileType<RazorgleamShard>(), (int)(Owner.GetWeaponDamage(Owner.HeldItem) * shardDamage), Owner.GetWeaponKnockback(Owner.HeldItem), Projectile.owner, Projectile.whoAmI, i);
         }
 
         private void UpdateShards()
@@ -103,7 +105,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             hasStar = true;
             shardsOut = false;
-            SoundEngine.PlaySound(SoundID.Item37 with { Volume = 0.6f, Pitch = 0.5f }, StarCenter);
+            SoundEngine.PlaySound(SoundID.Item29 with { Volume = 0.5f, Pitch = 0.6f }, StarCenter);
+            LockEffects();
         }
 
         private void UpdateStar()
@@ -130,7 +133,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             if (hasStar)
             {
-                float jitter = 0.6f;
+                float jitter = 1f;
                 Vector2 center = StarCenter + offset + (hitstop > 0 ? Main.rand.NextVector2Square(-jitter, jitter) : Vector2.Zero);
                 RazorgleamStar.AddSpinningStar(center, starRadius, starRotation, hitstop > 0 ? 0f : spin * direction, SawGlow);
 
@@ -139,8 +142,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             }
 
             if (runeTimer >= 0)
+            {
+                DrawRuneSymbols(StarCenter + offset);
                 RazorgleamStar.AddRing(StarCenter + offset, RuneRadius, 1f, RuneBandColor with { A = 0 } * (0.45f * RuneOpacity));
+            }
 
+            AddSlingTrail(offset);
             RazorgleamStar.Flush();
         }
 
@@ -153,33 +160,36 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private float RuneRadius => 26f + runeTimer * 0.4f;
 
-        private float RuneOpacity => runeTimer < 3 ? runeTimer / 3f : 1f - (runeTimer - 3f) / (RuneTicks - 3f);
+        private float RuneOpacity => runeTimer < 3 ? runeTimer / 3f : 1f - Utils.GetLerpValue(RuneFadeTick, RuneTicks, runeTimer, clamped: true);
 
-        public void DrawAdditive(SpriteBatch spriteBatch)
-        {
-            if (runeTimer >= 0)
-                DrawRunes(spriteBatch, StarCenter + new Vector2(0, Owner.gfxOffY));
-        }
+        private Vector2 RunePosition(Vector2 center, int rune) => center + (shardLaunchAngles[rune] + runeTimer * 0.02f).ToRotationVector2() * RuneRadius;
 
-        private void DrawRunes(SpriteBatch spriteBatch, Vector2 center)
+        private void DrawRuneGlows(SpriteBatch spriteBatch, Vector2 center)
         {
-            Texture2D runes = ModContent.Request<Texture2D>(AssetDirectory.ArchiveItems + "ArcaneRunes").Value;
             float opacity = RuneOpacity;
-            float pop = runeTimer < 3 ? 1.3f - 0.1f * runeTimer : 1f;
             float flare = runeTimer is >= 3 and <= 7 ? 1f - Math.Abs(runeTimer - 5f) / 2.5f : 0f;
 
             WhisperFlame.DrawSoftCircle(spriteBatch, center, RuneRadius + 8f, RuneGlowColor * (0.18f * opacity));
 
             for (int i = 0; i < RazorgleamStar.Points; i++)
             {
-                Vector2 position = center + (shardLaunchAngles[i] + runeTimer * 0.02f).ToRotationVector2() * RuneRadius;
-                Rectangle frame = new(i * RuneSize, 0, RuneSize, RuneSize);
-
+                Vector2 position = RunePosition(center, i);
                 WhisperFlame.DrawSoftCircle(spriteBatch, position, 10f + 6f * flare, RuneGlowColor * ((0.25f + 0.45f * flare) * opacity));
-                spriteBatch.Draw(runes, (position - Main.screenPosition).Floor(), frame, Color.White * (0.75f * opacity), 0f, frame.Size() / 2f, pop, SpriteEffects.None, 0f);
 
                 if (flare > 0f)
                     WhisperFlame.DrawSoftCircle(spriteBatch, position, 6f, RazorgleamStar.White * (0.6f * flare * opacity));
+            }
+        }
+
+        private void DrawRuneSymbols(Vector2 center)
+        {
+            Texture2D runes = ModContent.Request<Texture2D>(AssetDirectory.ArchiveItems + "ArcaneRunes").Value;
+            float pop = runeTimer < 3 ? 1.3f - 0.1f * runeTimer : 1f;
+
+            for (int i = 0; i < RazorgleamStar.Points; i++)
+            {
+                Rectangle frame = new(i * RuneSize, 0, RuneSize, RuneSize);
+                Main.EntitySpriteDraw(runes, (RunePosition(center, i) - Main.screenPosition).Floor(), frame, Color.White * RuneOpacity, 0f, frame.Size() / 2f, pop, SpriteEffects.None);
             }
         }
     }

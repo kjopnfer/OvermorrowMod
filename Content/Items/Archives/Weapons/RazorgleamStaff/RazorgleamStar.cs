@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Core.Effects;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Terraria;
 using Terraria.GameContent;
 
@@ -82,6 +83,27 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 Vector2 to = (start + sweep * (i + 1) / segments).ToRotationVector2();
                 AddTriangle(center + from * inner, center + from * outer, center + to * outer, color);
                 AddTriangle(center + from * inner, center + to * outer, center + to * inner, color);
+            }
+        }
+
+        public static void AddLine(Vector2 from, Vector2 to, float thickness, Color color)
+        {
+            Vector2 side = (to - from).SafeNormalize(Vector2.UnitX).RotatedBy(MathHelper.PiOver2) * thickness / 2f;
+            AddTriangle(from - side, from + side, to + side, color);
+            AddTriangle(from - side, to + side, to - side, color);
+        }
+
+        public static void AddTrail(Projectile projectile, float width, Color color)
+        {
+            Vector2[] points = [projectile.Center, .. projectile.oldPos.Where(position => position != Vector2.Zero).Select(position => position + projectile.Size / 2f)];
+            for (int i = 0; i < points.Length - 1; i++)
+            {
+                float from = 1f - i / (float)(points.Length - 1);
+                float to = 1f - (i + 1) / (float)(points.Length - 1);
+                Vector2 side = (points[i + 1] - points[i]).SafeNormalize(Vector2.UnitX).RotatedBy(MathHelper.PiOver2) / 2f;
+
+                AddTriangle(points[i] - side * width * from, points[i] + side * width * from, points[i + 1] + side * width * to, color * from);
+                AddTriangle(points[i] - side * width * from, points[i + 1] + side * width * to, points[i + 1] - side * width * to, color * to);
             }
         }
 

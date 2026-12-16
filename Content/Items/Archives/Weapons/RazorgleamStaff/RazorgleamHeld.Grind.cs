@@ -21,27 +21,32 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             spin = (0.06f + 0.5f * EasingUtils.EaseInOutCubic(SpinUp)) * (1f - spinDip);
             starRadius = 9f + 3f * SpinUp;
 
-            if (spinTicks == SawTick)
-                SoundEngine.PlaySound(SoundID.Item35 with { Volume = 0.5f, Pitch = 0.6f }, StarCenter);
+            if (spinTicks != SawTick)
+                return;
+
+            SoundEngine.PlaySound(SoundID.Item4 with { Volume = 0.4f, Pitch = 0.5f }, StarCenter);
+            SawEffects();
         }
 
-        private void StartWhine()
+        private void StartHum()
         {
-            SoundStyle whine = SoundID.Item22 with { IsLooped = true, Volume = 0.5f };
+            SoundStyle hum = SoundID.DD2_EtherianPortalIdleLoop with { IsLooped = true, Volume = 0.9f };
 
-            SoundEngine.PlaySound(whine, StarCenter, sound =>
+            SoundEngine.PlaySound(hum, StarCenter, sound =>
             {
                 if (!Projectile.active || state != State.Hold)
                     return false;
 
                 sound.Position = StarCenter;
-                sound.Pitch = MathHelper.Lerp(-0.6f, 0.4f, SpinUp) * (1f - spinDip * 0.5f);
-                sound.Volume = MathHelper.Lerp(0.3f, 1f, SpinUp);
+                sound.Pitch = MathHelper.Lerp(-0.4f, 0.5f, SpinUp) - spinDip * 0.3f;
+                sound.Volume = MathHelper.Lerp(0.55f, 1f, SpinUp);
                 return true;
             });
         }
 
         public override bool? CanDamage() => IsSaw && hitstop == 0;
+
+        public override bool? CanCutTiles() => IsSaw;
 
         public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) => RazorgleamStar.Touches(Projectile.Center, starRadius, targetHitbox);
 
@@ -52,11 +57,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
-            hitstop = 3;
-            kick = 3f;
+            hitstop = 6;
+            kick = 1.5f;
             spinDip = 0.5f;
 
             RazorgleamEffects.PlayGrind(Projectile.Center);
+            GrindEffects();
         }
     }
 }

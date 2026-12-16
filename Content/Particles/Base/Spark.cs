@@ -38,6 +38,9 @@ namespace OvermorrowMod.Content.Particles
         public float slowModifier = 0.95f;
         public bool squashHeight = true;
 
+        public float gravity = 0f;
+        public bool bouncesOffTiles = false;
+
         // Anchor system fields
         private Entity anchorEntity = null;
         private Vector2 lastAnchorPosition;
@@ -154,6 +157,14 @@ namespace OvermorrowMod.Content.Particles
             {
                 // Normal movement when no anchor
                 particle.position += particle.velocity;
+            }
+
+            particle.velocity.Y += gravity;
+            if (bouncesOffTiles && particle.velocity.Y > 0f && Collision.SolidCollision(particle.position, 1, 1))
+            {
+                particle.position.Y -= particle.velocity.Y;
+                particle.velocity.Y *= -0.35f;
+                particle.velocity.X *= 0.7f;
             }
 
             if (rotateWithVelocity)
