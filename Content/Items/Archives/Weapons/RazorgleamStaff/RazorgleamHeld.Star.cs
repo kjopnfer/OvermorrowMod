@@ -108,7 +108,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private void UpdateStar()
         {
-            if (hasStar || state == State.Form)
+            if ((hasStar || state == State.Form) && hitstop == 0)
                 starRotation += spin * direction;
 
             if (runeTimer >= 0 && ++runeTimer > RuneTicks)
@@ -129,13 +129,27 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             }
 
             if (hasStar)
-                RazorgleamStar.AddStar(StarCenter + offset, starRadius, starRotation);
+            {
+                float jitter = 0.6f;
+                Vector2 center = StarCenter + offset + (hitstop > 0 ? Main.rand.NextVector2Square(-jitter, jitter) : Vector2.Zero);
+                RazorgleamStar.AddSpinningStar(center, starRadius, starRotation, hitstop > 0 ? 0f : spin * direction, SawGlow);
+
+                if (state == State.Hold && spinTicks < SawTick)
+                    RazorgleamStar.AddRing(center, starRadius + 4f, 1f, RazorgleamStar.Light with { A = 0 } * 0.5f, -MathHelper.PiOver2, MathHelper.TwoPi * spinTicks / SawTick);
+            }
 
             if (runeTimer >= 0)
                 RazorgleamStar.AddRing(StarCenter + offset, RuneRadius, 1f, RuneBandColor with { A = 0 } * (0.45f * RuneOpacity));
 
             RazorgleamStar.Flush();
         }
+
+        private float SawGlow => state switch
+        {
+            State.Hold => MathHelper.Clamp((spinTicks - SawTick + 8f) / 8f, 0f, 1f),
+            State.Sling => 1f,
+            _ => 0f,
+        };
 
         private float RuneRadius => 26f + runeTimer * 0.4f;
 

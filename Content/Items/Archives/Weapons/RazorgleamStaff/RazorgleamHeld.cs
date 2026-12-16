@@ -73,9 +73,13 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             Projectile.width = 8;
             Projectile.height = 8;
+            Projectile.friendly = true;
+            Projectile.DamageType = DamageClass.Magic;
             Projectile.penetrate = -1;
             Projectile.tileCollide = false;
             Projectile.ignoreWater = true;
+            Projectile.usesLocalNPCImmunity = true;
+            Projectile.localNPCHitCooldown = 7;
         }
 
         public override void AI()
@@ -93,6 +97,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 cursor = Main.MouseWorld;
 
             kick *= 0.75f;
+            spinDip *= 0.88f;
             if (state != State.Hold)
                 stir *= 0.8f;
 
@@ -126,6 +131,10 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Owner.SetCompositeArmFront(true, Stretch, ArmRotation);
             Projectile.Center = StarCenter;
 
+            float grindDamage = 0.5f;
+            Projectile.damage = (int)(Owner.GetWeaponDamage(Owner.HeldItem) * grindDamage);
+            Projectile.knockBack = Owner.GetWeaponKnockback(Owner.HeldItem) * 0.4f;
+
             if (!Main.dedServ)
             {
                 foreach (RazorgleamTassel tassel in tassels)
@@ -148,6 +157,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
                 case State.Hold:
                     spinTicks = 0;
+                    StartWhine();
                     break;
 
                 case State.Sling:
@@ -187,11 +197,17 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 return;
             }
 
-            spinTicks++;
-            float spinUp = Math.Min(1f, spinTicks / (float)FullSpinTicks);
+            if (hitstop > 0)
+            {
+                hitstop--;
+                return;
+            }
 
-            stirPhase += 0.12f + 0.3f * spinUp;
-            float stirRadius = 0.4f + 1.6f * spinUp;
+            spinTicks++;
+            SpinUpStar();
+
+            stirPhase += 0.12f + 0.3f * SpinUp;
+            float stirRadius = 0.4f + 1.6f * SpinUp;
             stir = new Vector2(MathF.Cos(stirPhase), MathF.Sin(stirPhase)) * stirRadius;
             angle += (AimAngle() + MathF.Sin(stirPhase + 0.8f) * 2.2f * stirRadius - angle) * 0.35f;
 

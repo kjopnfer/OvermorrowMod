@@ -35,6 +35,22 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             AddDisc(center, radius * 0.16f, White * (0.9f * opacity));
         }
 
+        public static void AddSpinningStar(Vector2 center, float radius, float rotation, float spin, float saw)
+        {
+            int ghosts = Math.Abs(spin) > 0.12f ? Math.Min(3, (int)MathF.Round(Math.Abs(spin) * 7f)) : 0;
+            for (int i = ghosts; i >= 1; i--)
+                AddStar(center, radius, rotation - i * spin * 0.3f, 0.15f);
+
+            AddStar(center, radius, rotation);
+
+            if (saw <= 0f)
+                return;
+
+            AddDisc(center, radius, Light with { A = 0 } * (0.07f * saw));
+            AddDashedRing(center, radius + 0.6f, 1.4f, Light with { A = 0 } * (0.75f * saw), rotation);
+            AddRing(center, radius * 0.7f, 0.6f, White with { A = 0 } * (0.35f * saw));
+        }
+
         public static void AddPoint(Vector2 center, float radius, float angle, float opacity = 1f)
         {
             AddKite(center, radius + 1f, angle, Deep * opacity, Deep * opacity);
@@ -65,6 +81,17 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 AddTriangle(center + from * inner, center + from * outer, center + to * outer, color);
                 AddTriangle(center + from * inner, center + to * outer, center + to * inner, color);
             }
+        }
+
+        public static void AddDashedRing(Vector2 center, float radius, float thickness, Color color, float rotation)
+        {
+            float dash = 2f;
+            float gap = 2.5f;
+
+            int count = (int)(MathHelper.TwoPi * radius / (dash + gap));
+            float step = MathHelper.TwoPi / count;
+            for (int i = 0; i < count; i++)
+                AddRing(center, radius, thickness, color, rotation + i * step, step * dash / (dash + gap));
         }
 
         public static void Flush()
