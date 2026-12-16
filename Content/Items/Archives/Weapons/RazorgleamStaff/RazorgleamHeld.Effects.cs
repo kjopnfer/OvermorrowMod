@@ -25,7 +25,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             }
 
             flash = 0.4f;
-            RazorgleamEffects.SpawnRing(StarCenter, 16f, 14, RazorgleamStar.Light);
+            RazorgleamStar.SpawnRing(StarCenter, 16f, 14, RazorgleamStar.Light);
         }
 
         private void LockEffects()
@@ -33,11 +33,11 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Vector2 center = StarCenter;
             flash = 0.7f;
 
-            RazorgleamEffects.SpawnFlashRing(center, 18f, 16);
+            RazorgleamStar.SpawnFlashRing(center, 18f, 16);
             for (int i = 0; i < RazorgleamStar.Points; i++)
-                RazorgleamEffects.SpawnGlint(center + RazorgleamStar.PointAngle(starRotation, i).ToRotationVector2() * starRadius, 5f, 14);
+                RazorgleamStar.SpawnGlint(center + RazorgleamStar.PointAngle(starRotation, i).ToRotationVector2() * starRadius, 5f, 14);
 
-            RazorgleamEffects.Burst(center, 10, 1.5f, 2.5f, 0.04f);
+            RazorgleamStar.Burst(center, 10, 1.5f, 2.5f, 0.04f);
         }
 
         private void SawEffects()
@@ -45,24 +45,24 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Vector2 center = StarCenter;
             flash = 0.6f;
 
-            RazorgleamEffects.SpawnRing(center, starRadius + 18f, 18, RazorgleamStar.White);
-            RazorgleamEffects.SpawnGlint(center - Vector2.UnitY * starRadius, 8f, 18);
-            RazorgleamEffects.Burst(center, 14, 2f, 3.5f, 0.05f);
-            RazorgleamEffects.Shake(Projectile.owner, center, 1.5f);
+            RazorgleamStar.SpawnRing(center, starRadius + 18f, 18, RazorgleamStar.White);
+            RazorgleamStar.SpawnGlint(center - Vector2.UnitY * starRadius, 8f, 18);
+            RazorgleamStar.Burst(center, 14, 2f, 3.5f, 0.05f);
+            RazorgleamStar.Shake(Projectile.owner, center, 1.5f);
         }
 
         private void GrindEffects()
         {
             flash = Math.Max(flash, 0.6f);
-            RazorgleamEffects.Burst(StarCenter, 10, 2f, 4.5f, 0.12f);
-            RazorgleamEffects.SpawnRing(StarCenter, starRadius + 6f, 8, RazorgleamStar.White);
-            RazorgleamEffects.Shake(Projectile.owner, StarCenter, 1.2f);
+            RazorgleamStar.Burst(StarCenter, 10, 2f, 4.5f, 0.12f);
+            RazorgleamStar.SpawnRing(StarCenter, starRadius + 6f, 8, RazorgleamStar.White);
+            RazorgleamStar.Shake(Projectile.owner, StarCenter, 1.2f);
         }
 
         private void ThrowEffects()
         {
-            RazorgleamEffects.SpawnRing(StarCenter, 10f, 10, RazorgleamStar.Light);
-            RazorgleamEffects.Burst(StarCenter, 6, 1.5f, 3f, 0.05f);
+            RazorgleamStar.SpawnRing(StarCenter, 10f, 10, RazorgleamStar.Light);
+            RazorgleamStar.Burst(StarCenter, 6, 1.5f, 3f, 0.05f);
         }
 
         private void SlingEffects(Vector2 velocity)
@@ -71,11 +71,11 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Vector2 aim = velocity.SafeNormalize(Vector2.UnitX * direction);
             flash = 0.9f;
 
-            RazorgleamEffects.SpawnRing(center, 22f, 16, RazorgleamStar.White);
+            RazorgleamStar.SpawnRing(center, 22f, 16, RazorgleamStar.White);
             for (int i = 0; i < 14; i++)
-                RazorgleamEffects.SpawnSpark(center, aim.RotatedByRandom(0.6f) * Main.rand.NextFloat(2f, 4.5f), 0.06f);
+                RazorgleamStar.SpawnSpark(center, aim.RotatedByRandom(0.6f) * Main.rand.NextFloat(2f, 4.5f), 0.06f);
 
-            RazorgleamEffects.Shake(Projectile.owner, center, 3f);
+            RazorgleamStar.Shake(Projectile.owner, center, 3f);
         }
 
         private void UpdateEffects()
@@ -108,7 +108,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             {
                 float rimAngle = Main.rand.NextFloat(MathHelper.TwoPi);
                 Vector2 tangent = new Vector2(-MathF.Sin(rimAngle), MathF.Cos(rimAngle)) * direction;
-                RazorgleamEffects.SpawnSpark(center + rimAngle.ToRotationVector2() * starRadius, tangent * (1f + 3f * SpinUp), 0.08f, 14);
+                RazorgleamStar.SpawnSpark(center + rimAngle.ToRotationVector2() * starRadius, tangent * (1f + 3f * SpinUp), 0.08f, 14);
             }
 
             Vector3 light = RazorgleamStar.Light.ToVector3();
@@ -134,7 +134,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Vector2 center = StarCenter + offset;
 
             if (hasStar)
-                RazorgleamEffects.DrawStarGlow(spriteBatch, center, starRadius, SawGlow);
+                RazorgleamStar.DrawStarGlow(spriteBatch, center, starRadius, SawGlow);
 
             if (shardsOut)
             {
