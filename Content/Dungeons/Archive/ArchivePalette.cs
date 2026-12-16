@@ -88,6 +88,12 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [(166, 25, 114)] = TexPlaceAction.CustomPlaceObject((x, y) => DrippyDrapesColumn.PlacePiece(2, x, y)),
             [(194, 37, 136)] = TexPlaceAction.CustomPlaceObject((x, y) => DrippyDrapesColumn.PlacePiece(3, x, y)),
             [(223, 207, 147)] = TexPlaceAction.CustomPlaceObject((x, y) => DrippyDrapesColumn.PlacePiece(4, x, y)),
+            [(41, 29, 24)] = TexPlaceAction.CustomPlaceObject((x, y) => FancyWindowColumn.PlacePiece<FancyWindowLatticeSide, FancyWindowLatticeMiddle>(0, x, y)),
+            [(72, 56, 28)] = TexPlaceAction.CustomPlaceObject((x, y) => FancyWindowColumn.PlacePiece<FancyWindowLatticeSide, FancyWindowLatticeMiddle>(1, x, y)),
+            [(102, 84, 41)] = TexPlaceAction.CustomPlaceObject((x, y) => FancyWindowColumn.PlacePiece<FancyWindowLatticeSide, FancyWindowLatticeMiddle>(2, x, y)),
+            [(116, 104, 73)] = TexPlaceAction.CustomPlaceObject((x, y) => FancyWindowColumn.PlacePiece<FancyWindowSide, FancyWindowMiddle>(0, x, y)),
+            [(135, 125, 97)] = TexPlaceAction.CustomPlaceObject((x, y) => FancyWindowColumn.PlacePiece<FancyWindowSide, FancyWindowMiddle>(1, x, y)),
+            [(171, 157, 121)] = TexPlaceAction.CustomPlaceObject((x, y) => FancyWindowColumn.PlacePiece<FancyWindowSide, FancyWindowMiddle>(2, x, y)),
 
             [(19, 215, 73)] = TexPlaceAction.CustomPlaceObject((x, y) =>
             {
