@@ -54,6 +54,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override void AI()
         {
+            if (SolidAt(Projectile.Center, includePlatforms: false))
+            {
+                Projectile.Kill();
+                return;
+            }
+
             NPC touching = TouchingEnemy();
             slow = touching == null ? 1f : 0.3f;
             if (touching != null)
@@ -88,6 +94,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             if (Blocked(nextX + Math.Sign(move) * Radius * 0.8f, center.Y - Radius * 0.8f, bottom - StepHeight))
             {
+                if (Blocked(center.X - move - Math.Sign(move) * Radius * 0.8f, center.Y - Radius * 0.8f, bottom - StepHeight))
+                {
+                    Projectile.Kill();
+                    return;
+                }
+
                 rollSpeed = -rollSpeed;
                 HitWall();
                 return;
