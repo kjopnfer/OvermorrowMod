@@ -17,6 +17,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private float Radius => Projectile.ai[0];
         private float Spin => Projectile.ai[1];
 
+        private readonly RazorgleamTrail trail = new();
+
         public override void SetStaticDefaults()
         {
             ProjectileID.Sets.TrailCacheLength[Type] = 12;
@@ -40,6 +42,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             Projectile.rotation += Spin;
             Lighting.AddLight(Projectile.Center, RazorgleamStar.Light.ToVector3() * 0.35f);
+
+            if (!Main.dedServ)
+                trail.Update(Projectile.Center, Projectile.rotation, Radius);
         }
 
         public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) => RazorgleamStar.Touches(Projectile.Center, Radius, targetHitbox);
@@ -53,8 +58,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override bool PreDraw(ref Color lightColor)
         {
-            RazorgleamStar.AddTrail(Projectile, Radius * 1.8f, RazorgleamStar.Light with { A = 0 } * 0.55f);
-            RazorgleamStar.AddTrail(Projectile, Radius * 0.6f, RazorgleamStar.White with { A = 0 } * 0.6f);
+            RazorgleamStar.AddTrail(Projectile, Radius * 1.8f, RazorgleamStar.Light with { A = 0 } * 0.25f);
+            trail.AddTipTrails(Radius, 1.6f, RazorgleamStar.Light with { A = 0 } * 0.85f);
             RazorgleamStar.AddSpinningStar(Projectile.Center, Radius, Projectile.rotation, Spin, 0f);
             RazorgleamStar.Flush();
             return false;

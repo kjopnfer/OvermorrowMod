@@ -26,6 +26,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public static bool Touches(Vector2 center, float radius, Rectangle hitbox) => Vector2.Distance(Vector2.Clamp(center, hitbox.TopLeft(), hitbox.BottomRight()), center) <= radius;
 
+        public static float TipDistance(float radius) => radius * (ShardGap + ShardLength);
+
         public static float PointAngle(float rotation, int point) => rotation + point * MathHelper.TwoPi / Points - MathHelper.PiOver2;
 
         public static void AddStar(Vector2 center, float radius, float rotation, float opacity = 1f)
@@ -122,14 +124,19 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         public static void AddTrail(Projectile projectile, float width, Color color)
         {
             Vector2[] points = [projectile.Center, .. projectile.oldPos.Where(position => position != Vector2.Zero).Select(position => position + projectile.Size / 2f)];
-            for (int i = 0; i < points.Length - 1; i++)
-            {
-                float from = 1f - i / (float)(points.Length - 1);
-                float to = 1f - (i + 1) / (float)(points.Length - 1);
-                Vector2 side = (points[i + 1] - points[i]).SafeNormalize(Vector2.UnitX).RotatedBy(MathHelper.PiOver2) / 2f;
+            AddRibbon(points, width, color);
+        }
 
-                AddTriangle(points[i] - side * width * from, points[i] + side * width * from, points[i + 1] + side * width * to, color * from);
-                AddTriangle(points[i] - side * width * from, points[i + 1] + side * width * to, points[i + 1] - side * width * to, color * to);
+        public static void AddRibbon(IReadOnlyList<Vector2> points, float width, Color color)
+        {
+            for (int i = 0; i < points.Count - 1; i++)
+            {
+                float from = 1f - i / (float)(points.Count - 1);
+                float to = 1f - (i + 1) / (float)(points.Count - 1);
+                Vector2 side = (points[i + 1] - points[i]).SafeNormalize(Vector2.UnitX).RotatedBy(MathHelper.PiOver2) * width / 2f;
+
+                AddTriangle(points[i] - side * from, points[i] + side * from, points[i + 1] + side * to, color * from, color * from, color * to);
+                AddTriangle(points[i] - side * from, points[i + 1] + side * to, points[i + 1] - side * to, color * from, color * to, color * to);
             }
         }
 
