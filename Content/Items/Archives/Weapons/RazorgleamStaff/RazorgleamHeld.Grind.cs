@@ -43,11 +43,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override bool? CanDamage() => IsSaw && hitstop == 0;
 
-        public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
-        {
-            Vector2 closest = Vector2.Clamp(Projectile.Center, targetHitbox.TopLeft(), targetHitbox.BottomRight());
-            return Vector2.Distance(closest, Projectile.Center) <= starRadius;
-        }
+        public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) => RazorgleamStar.Touches(Projectile.Center, starRadius, targetHitbox);
 
         public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
         {
@@ -60,7 +56,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             kick = 3f;
             spinDip = 0.5f;
 
-            SoundEngine.PlaySound(SoundID.NPCHit4 with { Volume = 0.5f, Pitch = 0.4f, PitchVariance = 0.3f, MaxInstances = 3 }, Projectile.Center);
+            RazorgleamEffects.PlayGrind(Projectile.Center);
         }
     }
 }

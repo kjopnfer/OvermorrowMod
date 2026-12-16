@@ -22,6 +22,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private static readonly List<VertexPositionColorTexture> vertices = [];
 
+        public static bool Touches(Vector2 center, float radius, Rectangle hitbox) => Vector2.Distance(Vector2.Clamp(center, hitbox.TopLeft(), hitbox.BottomRight()), center) <= radius;
+
         public static float PointAngle(float rotation, int point) => rotation + point * MathHelper.TwoPi / Points - MathHelper.PiOver2;
 
         public static void AddStar(Vector2 center, float radius, float rotation, float opacity = 1f)

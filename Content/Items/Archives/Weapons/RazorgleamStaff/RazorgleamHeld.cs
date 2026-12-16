@@ -4,7 +4,9 @@ using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using System;
 using Terraria;
+using Terraria.Audio;
 using Terraria.GameContent;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.Archives.Weapons
@@ -229,7 +231,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 angle = aim - 10f + 10f * EasingUtils.EaseInOutCubic((timer - 8) / 6f);
 
             if (timer == ThrowReleaseTick)
-                hasStar = false;
+                ThrowShuriken();
 
             if (timer >= 14)
                 Begin(State.Rest);
@@ -248,10 +250,42 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 angle = aim - 14f + 14f * EasingUtils.EaseInOutCubic((timer - 13) / 9f);
 
             if (timer == SlingReleaseTick)
-                hasStar = false;
+                LaunchSaw();
 
             if (timer >= 22)
                 Begin(State.Rest);
+        }
+
+        private void ThrowShuriken()
+        {
+            float damageMultiplier = 1.5f;
+
+            Vector2 velocity = (cursor - StarCenter).SafeNormalize(Vector2.UnitX * direction) * RazorgleamShuriken.Speed;
+            SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/DaggerThrow") { Volume = 0.7f, Pitch = 0.3f, PitchVariance = 0.15f }, StarCenter);
+            ReleaseStar(ModContent.ProjectileType<RazorgleamShuriken>(), velocity, damageMultiplier, starRadius * 0.85f, 0.4f * direction);
+        }
+
+        private void LaunchSaw()
+        {
+            float damageMultiplier = 0.75f;
+
+            Vector2 velocity = (cursor - StarCenter).SafeNormalize(Vector2.UnitX * direction) * (5f + 3f * slingPower) - Vector2.UnitY;
+            SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/Woosh2") { Volume = 0.6f, Pitch = -0.1f }, StarCenter);
+            SoundEngine.PlaySound(SoundID.Item1 with { Pitch = -0.4f }, StarCenter);
+            ReleaseStar(ModContent.ProjectileType<RazorgleamSaw>(), velocity, damageMultiplier, starRadius, slingPower, spin * direction);
+        }
+
+        private void ReleaseStar(int type, Vector2 velocity, float damageMultiplier, float radius, float ai1, float ai2 = 0f)
+        {
+            hasStar = false;
+
+            if (Projectile.owner != Main.myPlayer)
+                return;
+
+            int damage = (int)(Owner.GetWeaponDamage(Owner.HeldItem) * damageMultiplier);
+            Projectile star = Projectile.NewProjectileDirect(Projectile.GetSource_FromThis(), StarCenter, velocity, type, damage, Owner.GetWeaponKnockback(Owner.HeldItem), Projectile.owner, radius, ai1, ai2);
+            star.rotation = starRotation;
+            star.direction = direction;
         }
 
         private bool Holding => Owner.controlUseItem;
