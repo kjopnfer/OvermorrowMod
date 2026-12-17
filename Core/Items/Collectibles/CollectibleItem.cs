@@ -20,6 +20,9 @@ namespace OvermorrowMod.Core.Items.Collectibles
         public override string Texture => AssetDirectory.Collectibles + Name;
 
         public abstract Rarity Rarity { get; }
+
+        public virtual bool IsFood => false;
+
         protected abstract CollectibleBonus[] Bonuses { get; }
 
         /// <summary>

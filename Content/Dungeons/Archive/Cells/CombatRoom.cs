@@ -3,6 +3,7 @@ using OvermorrowMod.Common;
 using OvermorrowMod.Common.RoomManager;
 using OvermorrowMod.Common.TextureMapping;
 using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Content.Misc;
 using OvermorrowMod.Content.Tiles.Archives;
 using OvermorrowMod.Content.Tiles.Misc;
 using System;
@@ -86,6 +87,10 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         protected virtual string AsepritePath => AssetDirectory.GrandArchives + "CombatRoom.aseprite";
 
         protected virtual int MinibossType => 0;
+
+        protected virtual int EnemiesPerWave => CombatOrchestrator.DefaultEnemiesPerWave;
+
+        protected virtual bool FoodRewards => false;
 
         private static Dictionary<(byte, byte, byte), TexPlaceFunction> BuildObjectMap(DungeonPalette palette) => new()
         {
@@ -183,19 +188,19 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             int leftId = ModContent.GetInstance<CombatDoor_TE>().Place(leftTile, floorRow);
             int rightId = ModContent.GetInstance<CombatDoor_TE>().Place(rightTile, floorRow);
 
-            if (TileEntity.ByID.TryGetValue(leftId, out var leftTE) && leftTE is CombatDoor_TE leftDoor)
-            {
-                leftDoor.SiblingTEID = rightId;
-                leftDoor.Zone = ctx.Zone;
-                leftDoor.MinibossType = MinibossType;
-            }
+            ConfigureDoor(leftId, rightId, ctx.Zone);
+            ConfigureDoor(rightId, leftId, ctx.Zone);
+        }
 
-            if (TileEntity.ByID.TryGetValue(rightId, out var rightTE) && rightTE is CombatDoor_TE rightDoor)
-            {
-                rightDoor.SiblingTEID = leftId;
-                rightDoor.Zone = ctx.Zone;
-                rightDoor.MinibossType = MinibossType;
-            }
+        private void ConfigureDoor(int doorId, int siblingId, int zone)
+        {
+            if (!TileEntity.ByID.TryGetValue(doorId, out var entity) || entity is not CombatDoor_TE door) return;
+
+            door.SiblingTEID = siblingId;
+            door.Zone = zone;
+            door.MinibossType = MinibossType;
+            door.EnemiesPerWave = EnemiesPerWave;
+            door.FoodRewards = FoodRewards;
         }
     }
 }

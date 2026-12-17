@@ -6,6 +6,7 @@ using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.NPCs.Archives;
 using OvermorrowMod.Content.Particles;
 using OvermorrowMod.Content.Tiles.Archives;
+using OvermorrowMod.Core.Items.Collectibles;
 using OvermorrowMod.Core.Loot;
 using OvermorrowMod.Core.Loot.Pools;
 using OvermorrowMod.Core.NPCs;
@@ -36,6 +37,7 @@ namespace OvermorrowMod.Content.Misc
 
         public const int DefaultEnemiesPerWave = 2;
         public int EnemiesPerWave = DefaultEnemiesPerWave;
+        public bool FoodRewards;
 
         private Phase phase = Phase.Setup;
         private int entrySide;
@@ -337,6 +339,12 @@ namespace OvermorrowMod.Content.Misc
 
         private int RollRewardSlot(LootPool gear, LootPool collectibles, HashSet<int> used, Rarity minRarity)
         {
+            if (FoodRewards)
+            {
+                int food = RollFood(collectibles, used, minRarity);
+                if (food != 0) return food;
+            }
+
             ItemKind primary = PickRewardCategory();
             int id = RollCategory(primary, gear, collectibles, used, minRarity);
             if (id != 0) return id;
@@ -356,6 +364,15 @@ namespace OvermorrowMod.Content.Misc
                 return LootRoller.RollOne(collectibles, ItemKind.Consumable, default, Main.LocalPlayer, used, minRarity);
 
             return LootRoller.RollOne(gear, kind, eliteFought ? EliteRewardModifier : RewardModifier, Main.LocalPlayer, used, minRarity);
+        }
+
+        private static int RollFood(LootPool collectibles, HashSet<int> used, Rarity minRarity)
+        {
+            var exclude = new HashSet<int>(used);
+            foreach (var (type, _) in LootMetadata.EntriesInPool(typeof(CollectiblesPool)))
+                if (ItemLoader.GetItem(type) is not CollectibleItem { IsFood: true }) exclude.Add(type);
+
+            return LootRoller.RollOne(collectibles, ItemKind.Consumable, default, Main.LocalPlayer, exclude, minRarity);
         }
 
         private ItemKind PickRewardCategory()

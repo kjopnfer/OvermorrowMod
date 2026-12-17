@@ -133,7 +133,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             () => new MiddleStair(),
         };
 
-        public override GridRoom CreateCombat(bool isFeature) => new CombatRoom { IsFeature = isFeature };
+        public override GridRoom CreateCombat(bool isFeature, Random rand) => rand.NextDouble() < DiningRoomChance ? new DiningRoom { IsFeature = isFeature } : new CombatRoom { IsFeature = isFeature };
         public override GridRoom CreateChest(bool isFeature) => new ChestRoom { IsFeature = isFeature };
         public override GridRoom CreateDoor(bool isFeature) => new DoorRoom { IsFeature = isFeature };
         public override GridRoom CreateTreasureDoor(bool isFeature) => new TreasureDoorRoom { IsFeature = isFeature };
@@ -179,6 +179,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive
         {
             [typeof(BookshelfCell)] = 2
         };
+
+        private const double DiningRoomChance = 0.75;
 
         private const double FireplaceChanceFalloff = 0.06;
         private const int MinFireplaceSpacing = 5;

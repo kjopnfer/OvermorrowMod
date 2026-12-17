@@ -7,6 +7,8 @@ namespace OvermorrowMod.Content.Items.Collectibles
     {
         public override Rarity Rarity => Rarity.Rare;
 
+        public override bool IsFood => true;
+
         protected override CollectibleBonus[] Bonuses => new[]
         {
             new CollectibleBonus(CollectibleStat.MaxLife, 35),

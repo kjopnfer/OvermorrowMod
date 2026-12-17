@@ -28,6 +28,9 @@ namespace OvermorrowMod.Common.RoomManager
         /// </summary>
         public int MinibossType;
 
+        public int EnemiesPerWave = CombatOrchestrator.DefaultEnemiesPerWave;
+        public bool FoodRewards;
+
         public DoorState State = DoorState.Closed;
         public int StateTimer = 0;
 
@@ -182,6 +185,8 @@ namespace OvermorrowMod.Common.RoomManager
                 orch.RightDoorTEID = rightDoorID;
                 orch.Zone = Zone;
                 orch.MinibossType = MinibossType;
+                orch.EnemiesPerWave = EnemiesPerWave;
+                orch.FoodRewards = FoodRewards;
                 return orch;
             }
             return null;
@@ -200,6 +205,8 @@ namespace OvermorrowMod.Common.RoomManager
             tag["Sibling"] = SiblingTEID;
             tag["Zone"] = Zone;
             if (MinibossType > 0) tag["Miniboss"] = NPCLoader.GetNPC(MinibossType).FullName;
+            tag["EnemiesPerWave"] = EnemiesPerWave;
+            tag["FoodRewards"] = FoodRewards;
             tag["Disabled"] = IsDisabled || DisableAfterOpen;
             tag["RewardPending"] = RewardPending;
             tag["RewardOffers"] = RewardOffers;
@@ -211,6 +218,8 @@ namespace OvermorrowMod.Common.RoomManager
             SiblingTEID = tag.Get<int>("Sibling");
             Zone = tag.GetInt("Zone");
             MinibossType = tag.TryGet("Miniboss", out string name) && ModContent.TryFind(name, out ModNPC miniboss) ? miniboss.Type : 0;
+            if (tag.TryGet("EnemiesPerWave", out int enemiesPerWave)) EnemiesPerWave = enemiesPerWave;
+            FoodRewards = tag.GetBool("FoodRewards");
             IsDisabled = tag.Get<bool>("Disabled");
             RewardPending = tag.GetBool("RewardPending");
             RewardOffers = tag.GetIntArray("RewardOffers");

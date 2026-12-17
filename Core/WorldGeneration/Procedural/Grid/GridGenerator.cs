@@ -1343,9 +1343,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             }
             if (beforeNodes.Count == 0 || afterNodes.Count == 0) return null;
 
-            var branchCombatProto = _content.CreateCombat(true);
-            int bw = branchCombatProto.CellWidth;
-            int bh = branchCombatProto.CellHeight;
             const int BranchDepthMin = 2;
             const int BranchDepthMax = 4;
             const int MaxColumnJitter = 4;
@@ -1358,6 +1355,9 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
             for (int posAttempt = 0; posAttempt < MaxPositionAttempts; posAttempt++)
             {
+                var branchCombat = _content.CreateCombat(true, rand);
+                int bw = branchCombat.CellWidth;
+                int bh = branchCombat.CellHeight;
                 int depth = BranchDepthMin + rand.Next(BranchDepthMax - BranchDepthMin + 1);
                 bool positive = rand.Next(2) == 0 && !above;
                 Point posCandidate;
@@ -1385,10 +1385,9 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     if (col + bw > gridCols - EdgeBorder - 1) continue;
                     posCandidate = new Point(col, row);
                 }
-                if (!FootprintAndNeighborsClear(grid, branchCombatProto, posCandidate)) continue;
-                if (!branchCombatProto.IsValidPlacement(grid, posCandidate)) continue;
+                if (!FootprintAndNeighborsClear(grid, branchCombat, posCandidate)) continue;
+                if (!branchCombat.IsValidPlacement(grid, posCandidate)) continue;
 
-                var branchCombat = _content.CreateCombat(true);
                 grid.Place(branchCombat, posCandidate.X, posCandidate.Y, grid.NextGroupId());
 
                 int Distance(PathStep s) => System.Math.Abs(s.Anchor.X - posCandidate.X) + System.Math.Abs(s.Anchor.Y - posCandidate.Y);
@@ -1559,14 +1558,14 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// <summary>Across-combat closed loop: place a third combat, route two A* legs through it.</summary>
         private DungeonPath TryAuxAcrossCombat(DungeonGrid grid, DungeonPath parent, PathStep a, PathStep b, int newId, EdgeCost costFn, int gridCols, int gridRows, Random rand)
         {
-            var combatProto = _content.CreateCombat(true);
-            int cw = combatProto.CellWidth;
-            int ch = combatProto.CellHeight;
             int midX = (a.Anchor.X + b.Anchor.X) / 2;
             int midY = (a.Anchor.Y + b.Anchor.Y) / 2;
 
             for (int posAttempt = 0; posAttempt < AuxCombatPositionAttempts; posAttempt++)
             {
+                var auxCombat = _content.CreateCombat(true, rand);
+                int cw = auxCombat.CellWidth;
+                int ch = auxCombat.CellHeight;
                 int col = midX + rand.Next(-3, 4);
                 int row = midY + rand.Next(-3, 4);
 
@@ -1574,10 +1573,9 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 if (row < EdgeBorder || row + ch > gridRows - EdgeBorder) continue;
 
                 var pos = new Point(col, row);
-                if (!FootprintAndNeighborsClear(grid, combatProto, pos)) continue;
-                if (!combatProto.IsValidPlacement(grid, pos)) continue;
+                if (!FootprintAndNeighborsClear(grid, auxCombat, pos)) continue;
+                if (!auxCombat.IsValidPlacement(grid, pos)) continue;
 
-                var auxCombat = _content.CreateCombat(true);
                 grid.Place(auxCombat, pos.X, pos.Y, grid.NextGroupId());
 
                 var leg1 = _search.FindPath(a.Anchor, pos, a.Cell, costFn);
