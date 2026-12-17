@@ -9,6 +9,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public SubworldDoorRoom(string target) => _target = target;
 
+        public override string MapIcon => "ExitDoor";
+
         protected override void PlaceDoorTile(int x, int y)
         {
             var door = TileUtils.PlaceTileWithEntity<SubworldDoor, SubworldDoor_TE>(x, y);

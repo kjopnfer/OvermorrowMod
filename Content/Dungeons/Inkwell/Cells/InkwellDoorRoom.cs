@@ -10,6 +10,8 @@ namespace OvermorrowMod.Content.Dungeons.Inkwell.Cells
 
         public InkwellDoorRoom(string target) => _target = target;
 
+        public override string MapIcon => "ExitDoor";
+
         protected override void PlaceDoorTile(int x, int y)
         {
             var door = TileUtils.PlaceTileWithEntity<InkwellDoor, InkwellDoor_TE>(x, y);

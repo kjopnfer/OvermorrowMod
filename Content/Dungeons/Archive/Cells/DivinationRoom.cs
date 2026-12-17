@@ -16,6 +16,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         public override int CellWidth => 2;
         public override int CellHeight => 2;
 
+        public override string MapIcon => "Stargaze";
+
         public override int PaddingPriority => 10;
 
         protected override IReadOnlySet<string> AcceptedTags(Direction side) => side is Direction.Left or Direction.Right ? ArchiveTags.FloorPath : null;

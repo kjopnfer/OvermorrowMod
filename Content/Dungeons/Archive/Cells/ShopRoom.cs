@@ -19,6 +19,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         public override int CellWidth => 1;
         public override int CellHeight => 1;
 
+        public override string MapIcon => "Shop";
+
         public override RoomType Type => RoomType.Filler;
 
         public override bool IsHubJunction => true;

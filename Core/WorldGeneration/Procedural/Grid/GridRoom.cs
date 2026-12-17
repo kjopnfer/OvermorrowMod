@@ -116,6 +116,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public virtual bool IsWaypoint => false;
 
         /// <summary>
+        /// Texture name in <see cref="Common.AssetDirectory.Misc"/> drawn on the map over this room once special rooms are revealed.
+        /// </summary>
+        public virtual string MapIcon => null;
+
+        /// <summary>
         /// Paints the padding strip on one outward side; called once per side per room.
         /// </summary>
         public virtual void BuildPadding(PaddingContext ctx) { }

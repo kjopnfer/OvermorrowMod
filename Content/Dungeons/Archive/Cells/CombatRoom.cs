@@ -21,6 +21,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         public override int CellWidth => 3;
         public override int CellHeight => 1;
 
+        public override string MapIcon => "Combat";
+
         public override RoomType Type => RoomType.Combat;
 
         // Prevents combat-corridor-combat clusters.
