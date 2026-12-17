@@ -1238,6 +1238,7 @@ Items: {
 	BeefWellington: {
 		DisplayName: Beef Wellington
 		Tooltip: ""
+		Flavor: I would not recommend eating 9999 of these.
 	}
 
 	Bread: {
@@ -1264,6 +1265,7 @@ Items: {
 	Chocolate: {
 		DisplayName: Chocolate
 		Tooltip: ""
+		Flavor: Chocolate? Chocolate!? CHOCOLAAAATE!!!
 	}
 
 	Coffee: {
@@ -1365,7 +1367,7 @@ Items: {
 	}
 
 	SomethingHeavy: {
-		DisplayName: Something Heavy
+		DisplayName: Heavy Metals
 		Tooltip: ""
 		Flavor: What's heavier? A kilogram of steel or a kilogram of feathers?
 	}
@@ -1373,11 +1375,17 @@ Items: {
 	SugarCubes: {
 		DisplayName: Sugar Cubes
 		Tooltip: ""
+		Flavor: SUGAR... IN WATER.
 	}
 
 	SundropBerry: {
 		DisplayName: Sundrop Berry
 		Tooltip: ""
+		Flavor:
+			'''
+			'Isn't this an egg? Why are you calling it a berry?'
+			'Because it is a berry.'
+			'''
 	}
 
 	WavebreakBadge: {
@@ -1388,6 +1396,7 @@ Items: {
 	Wurst: {
 		DisplayName: Wurst
 		Tooltip: ""
+		Flavor: This is a wurst-case scenario
 	}
 
 	Zinfandel: {
