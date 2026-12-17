@@ -41,23 +41,25 @@ namespace OvermorrowMod.Content.Dungeons.Archive
 
         public List<Point> Chandeliers { get; } = new();
 
-        public List<Point> ClothTables { get; } = new();
+        public List<Point> Tables { get; } = new();
 
         public ArchiveContent()
         {
             Palette = new ArchivePalette().With(objects: new Dictionary<(byte R, byte G, byte B), TexPlaceFunction>
             {
                 [ArchivePalette.Chandelier] = TexPlaceAction.CustomPlaceObject(PlaceChandelier),
-                [ArchivePalette.LongTable] = PlaceClothTable(ModContent.TileType<LOONGTable>(), TableCloth.Pink),
-                [ArchivePalette.DiningTable] = PlaceClothTable(ModContent.TileType<DiningRoomTable>(), TableCloth.Pink),
+                [ArchivePalette.LongTable] = PlaceClothTable(ModContent.TileType<LOONGTable>(), ClothOf(0)),
+                [ArchivePalette.DiningTable] = PlaceClothTable(ModContent.TileType<DiningRoomTable>(), ClothOf(0)),
             });
         }
+
+        public static TableCloth ClothOf(int zone) => zone == 1 ? TableCloth.Red : TableCloth.Pink;
 
         private TexPlaceFunction PlaceClothTable(int type, TableCloth cloth) => (x, y) =>
         {
             bool dressed = WorldGen.genRand.NextBool();
-            if (WorldGen.PlaceObject(x, y, type, true, (int)(dressed ? cloth : TableCloth.Plain)) && dressed)
-                ClothTables.Add(new Point(x, y));
+            if (WorldGen.PlaceObject(x, y, type, true, (int)(dressed ? cloth : TableCloth.Plain)))
+                Tables.Add(new Point(x, y));
         };
 
         private void PlaceChandelier(int x, int y)
@@ -98,8 +100,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive
                 objects[ArchivePalette.CozyChairLeft] = TexPlaceAction.PlaceObject(ModContent.TileType<CozyChairRed>());
                 objects[ArchivePalette.CozyChairRight] = TexPlaceAction.PlaceObject(ModContent.TileType<CozyChairRed>(), direction: 1);
                 objectTypes[ModContent.TileType<SmallChair>()] = ModContent.TileType<SmallChairRed>();
-                objects[ArchivePalette.LongTable] = PlaceClothTable(ModContent.TileType<LOONGTable>(), TableCloth.Red);
-                objects[ArchivePalette.DiningTable] = PlaceClothTable(ModContent.TileType<DiningRoomTable>(), TableCloth.Red);
+                objects[ArchivePalette.LongTable] = PlaceClothTable(ModContent.TileType<LOONGTable>(), ClothOf(zone));
+                objects[ArchivePalette.DiningTable] = PlaceClothTable(ModContent.TileType<DiningRoomTable>(), ClothOf(zone));
             }
             return _zonePalettes[zone] = Palette.With(walls, objects, objectTypes);
         }

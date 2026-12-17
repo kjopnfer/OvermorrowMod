@@ -22,6 +22,23 @@ namespace OvermorrowMod.Content.Tiles.Archives
         public override string Texture => AssetDirectory.ArchiveTiles + Name;
         public override bool CanExplode(int i, int j) => false;
         protected abstract int Width { get; }
+
+        public static bool IsDressed(int x, int y) => TileObjectData.GetTileStyle(Main.tile[x, y]) != (int)TableCloth.Plain;
+
+        public static void SetCloth(int left, int top, TableCloth cloth)
+        {
+            TileObjectData data = TileObjectData.GetTileData(Main.tile[left, top]);
+            int styleWidth = data.CoordinateFullWidth;
+
+            for (int x = left; x < left + data.Width; x++)
+            {
+                for (int y = top; y < top + data.Height; y++)
+                {
+                    Tile tile = Main.tile[x, y];
+                    tile.TileFrameX = (short)(tile.TileFrameX % styleWidth + (int)cloth * styleWidth);
+                }
+            }
+        }
         public override void SetStaticDefaults()
         {
             Main.tileFrameImportant[Type] = true;
