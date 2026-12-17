@@ -55,7 +55,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive
 
         private TexPlaceFunction PlaceClothTable(int type, TableCloth cloth) => (x, y) =>
         {
-            if (WorldGen.PlaceObject(x, y, type, true, (int)cloth))
+            bool dressed = WorldGen.genRand.NextBool();
+            if (WorldGen.PlaceObject(x, y, type, true, (int)(dressed ? cloth : TableCloth.Plain)) && dressed)
                 ClothTables.Add(new Point(x, y));
         };
 
