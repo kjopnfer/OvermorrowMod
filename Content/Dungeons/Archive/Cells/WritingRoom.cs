@@ -69,7 +69,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         private const string AsepritePath = AssetDirectory.GrandArchives + "WritingRoom.aseprite";
 
-        private static Dictionary<(byte, byte, byte), TexPlaceFunction> BuildObjectMap(DungeonPalette palette) => new()
+        internal static Dictionary<(byte, byte, byte), TexPlaceFunction> BuildObjectMap(DungeonPalette palette) => new()
         {
             [(134, 42, 104)] = TexPlaceAction.PlaceObject(palette.ObjectType(ModContent.TileType<SmallChair>())),
             [(131, 42, 134)] = TexPlaceAction.PlaceObject(palette.ObjectType(ModContent.TileType<SmallChair>()), direction: -1),
@@ -114,10 +114,11 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
             if (!specialType)
             {
+                int tableX = facingRight ? x + 2 : x;
                 if (Main.rand.NextBool())
-                    WorldGen.PlaceObject(x, y - 2, ModContent.TileType<BookPileTable>(), true);
+                    WorldGen.PlaceObject(tableX, y - 2, ModContent.TileType<BookPileTable>(), true);
                 if (Main.rand.NextBool())
-                    WorldGen.PlaceObject(x + 2, y - 2, ModContent.TileType<Content.Tiles.Archives.Inkwell>(), true);
+                    WorldGen.PlaceObject(tableX + 2, y - 2, ModContent.TileType<Content.Tiles.Archives.Inkwell>(), true);
             }
         }
 

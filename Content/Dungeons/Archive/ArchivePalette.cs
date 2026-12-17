@@ -4,6 +4,7 @@ using OvermorrowMod.Content.Tiles.Misc;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.ModLoader;
+using Terraria.ObjectData;
 
 using OvermorrowMod.Core.WorldGeneration.Procedural.Grid;
 
@@ -88,6 +89,12 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [(143, 119, 54)] = TexPlaceAction.PlaceObject(ModContent.TileType<SmallArchiveBanner>()),
             [(54, 125, 143)] = TexPlaceAction.PlaceObject(ModContent.TileType<StarBanner>()),
             [(84, 235, 207)] = TexPlaceAction.PlaceObject(ModContent.TileType<GreenBanner>()),
+            [(100, 61, 41)] = TexPlaceAction.PlaceObject(ModContent.TileType<LeftShelf>()),
+            [(108, 108, 224)] = TexPlaceAction.PlaceObject(ModContent.TileType<MeebooBall>()),
+            [(255, 215, 193)] = TexPlaceAction.PlaceObject(ModContent.TileType<LegLamp>()),
+            [(255, 190, 150)] = TexPlaceAction.CustomPlaceObject(PlaceLampTable),
+            [(31, 45, 82)] = TexPlaceAction.PlaceObject(ModContent.TileType<Starchart>()),
+            [(125, 0, 7)] = TexPlaceAction.PlaceObject(ModContent.TileType<Faked>()),
             [(56, 0, 0)] = TexPlaceAction.CustomPlaceObject((x, y) => DrippyDrapesColumn.PlacePiece(0, x, y)),
             [(93, 0, 59)] = TexPlaceAction.CustomPlaceObject((x, y) => DrippyDrapesColumn.PlacePiece(1, x, y)),
             [(166, 25, 114)] = TexPlaceAction.CustomPlaceObject((x, y) => DrippyDrapesColumn.PlacePiece(2, x, y)),
@@ -161,6 +168,13 @@ namespace OvermorrowMod.Content.Dungeons.Archive
                     WorldGen.PlaceObject(x, y, ModContent.TileType<Crates>(), true, Main.rand.Next(0, 3));
                     break;
             }
+        }
+
+        private static void PlaceLampTable(int x, int y)
+        {
+            int tableType = Main.rand.NextBool() ? ModContent.TileType<ArchiveTablePink>() : ModContent.TileType<ArchiveTable1>();
+            if (WorldGen.PlaceObject(x, y, tableType, true))
+                WorldGen.PlaceObject(x + 1, y - TileObjectData.GetTileData(tableType, 0).Height, ModContent.TileType<LegLamp>(), true);
         }
 
         private static void PlaceBookStack(int x, int y, int minHeight)

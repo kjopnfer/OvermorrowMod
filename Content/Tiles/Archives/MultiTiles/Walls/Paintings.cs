@@ -198,4 +198,18 @@ namespace OvermorrowMod.Content.Tiles.Archives
         public override int Height => 8;
         public override Color MapColor => new Color(85, 42, 18);
     }
+
+    public class Starchart : Painting
+    {
+        public override int Width => 6;
+        public override int Height => 5;
+        public override Color MapColor => new Color(31, 45, 82);
+    }
+
+    public class Faked : Painting
+    {
+        public override int Width => 5;
+        public override int Height => 4;
+        public override Color MapColor => new Color(85, 42, 18);
+    }
 }

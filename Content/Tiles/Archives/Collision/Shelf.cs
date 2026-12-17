@@ -16,10 +16,20 @@ namespace OvermorrowMod.Content.Tiles.Archives
 
         public override bool CanExplode(int i, int j) => false;
         protected virtual int Height => 13;
+
+        private static readonly Vector2[] CandleFlames = { new(4.31f, 1.94f), new(3.44f, 2.13f), new(3.75f, 2.38f), new(7.5f, 7.25f), new(7.13f, 7.5f) };
+
+        protected virtual Vector2[] Flames => CandleFlames;
+
         public override void SetStaticDefaults()
         {
             Main.tileFrameImportant[Type] = true;
             Main.tileNoAttach[Type] = true;
+            if (Flames.Length > 0)
+            {
+                Main.tileLighted[Type] = true;
+                ArchiveLights.LightTileTypes.Add(Type);
+            }
 
             TileObjectData.newTile.Width = 10;
             TileObjectData.newTile.Height = Height;
@@ -36,13 +46,35 @@ namespace OvermorrowMod.Content.Tiles.Archives
             LocalizedText name = CreateMapEntryName();
             AddMapEntry(new Color(100, 61, 41), name);
         }
-    
+
+        public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
+        {
+            Tile tile = Framing.GetTileSafely(i, j);
+            int frameX = tile.TileFrameX / 18;
+            int frameY = tile.TileFrameY / 18;
+            if (!Flames.Any(flame => (int)flame.X == frameX && (int)flame.Y == frameY)) return;
+
+            float brightness = ArchiveLights.GetBrightness(i, j);
+            r = 0.9f * brightness;
+            g = 0.675f * brightness;
+            b = 0f;
+        }
+
         public override void NearbyEffects(int i, int j, bool closer)
         {
             Tile tile = Framing.GetTileSafely(i, j);
             if (tile.TileFrameX == 0 && tile.TileFrameY == 0)
             {
                 SpawnCollisionHandler<LeftShelfCollision>(i, j, ModContent.NPCType<LeftShelfCollision>());
+
+                float brightness = ArchiveLights.GetBrightness(i, j);
+                if (!Main.gamePaused && brightness > 0.05f)
+                {
+                    float scale = 0.1f * brightness;
+                    Vector2 velocity = -Vector2.UnitY * 0.4f;
+                    foreach (Vector2 flame in Flames)
+                        WaxCandleholder.CreateEmberParticle((new Vector2(i, j) + flame) * 16, velocity, scale);
+                }
                 /*Vector2 pos = new Vector2(i * 16, j * 16);
                 if (!Main.npc.Any(NPC => NPC.type == ModContent.NPCType<LeftShelfCollision>() && (NPC.ModNPC as LeftShelfCollision).parentTile == Main.tile[i, j] && NPC.active))
                 {
@@ -58,6 +90,9 @@ namespace OvermorrowMod.Content.Tiles.Archives
     public class RightShelf : LeftShelf
     {
         protected override int Height => 10;
+
+        protected override Vector2[] Flames => System.Array.Empty<Vector2>();
+
         public override void NearbyEffects(int i, int j, bool closer)
         {
             Tile tile = Framing.GetTileSafely(i, j);
