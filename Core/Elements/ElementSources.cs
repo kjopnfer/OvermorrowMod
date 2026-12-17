@@ -1,8 +1,10 @@
+using OvermorrowMod.Common;
 using System;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Core.Elements
@@ -16,11 +18,32 @@ namespace OvermorrowMod.Core.Elements
             [ItemID.PhoenixBlaster] = new ElementHit(ElementType.Burn, 10f),
         };
 
+        private const float MagmaStoneBurnPoints = 10f;
+
         public ElementPoints Points { get; private set; } = new();
 
         public override void SetDefaults(Item item)
         {
             if (VanillaPoints.TryGetValue(item.type, out ElementHit vanilla)) Points[vanilla.Type] = vanilla.Points;
+        }
+
+        public override void UpdateAccessory(Item item, Player player, bool hideVisual)
+        {
+            if (item.type != ItemID.MagmaStone) return;
+
+            player.magmaStone = false;
+            player.GetModPlayer<ElementPlayer>().AddBonus(ElementType.Burn, MagmaStoneBurnPoints, DamageClass.Melee);
+        }
+
+        public override void ModifyTooltips(Item item, List<TooltipLine> tooltips)
+        {
+            if (item.type != ItemID.MagmaStone) return;
+
+            TooltipLine first = tooltips.Find(line => line.Mod == "Terraria" && line.Name == "Tooltip0");
+            if (first == null) return;
+
+            tooltips.RemoveAll(line => line.Mod == "Terraria" && line.Name.StartsWith("Tooltip") && line != first);
+            first.Text = Language.GetTextValue(LocalizationPath.Items + "MagmaStone.Tooltip").Replace("{BurnPoints}", MagmaStoneBurnPoints.ToString());
         }
 
         public override GlobalItem Clone(Item from, Item to)

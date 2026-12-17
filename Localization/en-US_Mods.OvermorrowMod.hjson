@@ -849,6 +849,11 @@ Items: {
 		Tooltip: "{Keyword:Reload}: Increase accuracy for each block clicked"
 	}
 
+	MagmaStone: {
+		DisplayName: Magma Stone
+		Tooltip: Melee weapons deal {Increase:{BurnPoints}} {Keyword:Burn} affliction
+	}
+
 	PhoenixBlaster: {
 		DisplayName: Phoenix Blaster
 		Tooltip:
