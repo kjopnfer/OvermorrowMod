@@ -8,10 +8,20 @@ using Terraria.ObjectData;
 
 namespace OvermorrowMod.Content.Tiles.Archives
 {
-    public class LOONGTable : ModTile
+    public enum TableCloth
+    {
+        Blue = 0,
+        Red = 1,
+        Pink = 2,
+        Green = 3,
+        Plain = 4,
+    }
+
+    public abstract class ClothTable : ModTile
     {
         public override string Texture => AssetDirectory.ArchiveTiles + Name;
         public override bool CanExplode(int i, int j) => false;
+        protected abstract int Width { get; }
         public override void SetStaticDefaults()
         {
             Main.tileFrameImportant[Type] = true;
@@ -20,12 +30,13 @@ namespace OvermorrowMod.Content.Tiles.Archives
 
             Main.tileSolidTop[Type] = true;
 
-            TileObjectData.newTile.Width = 12;
+            TileObjectData.newTile.Width = Width;
             TileObjectData.newTile.Height = 2;
             TileObjectData.newTile.CoordinateHeights = [16, 16];
 
             TileObjectData.newTile.UsesCustomCanPlace = true;
             TileObjectData.newTile.Origin = new Point16(0, 1);
+            TileObjectData.newTile.StyleHorizontal = true;
 
             TileObjectData.newTile.CoordinateWidth = 16;
             TileObjectData.newTile.CoordinatePadding = 2;
@@ -35,5 +46,15 @@ namespace OvermorrowMod.Content.Tiles.Archives
             AddToArray(ref TileID.Sets.RoomNeeds.CountsAsTable);
             AddMapEntry(new Color(78, 67, 62));
         }
+    }
+
+    public class LOONGTable : ClothTable
+    {
+        protected override int Width => 12;
+    }
+
+    public class DiningRoomTable : ClothTable
+    {
+        protected override int Width => 24;
     }
 }

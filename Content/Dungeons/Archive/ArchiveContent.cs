@@ -68,7 +68,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
         };
 
         /// <summary>
-        /// Zone 1 paints the wood wall's panels red with red chairs, zone 2 yellow panels with the default chairs; every
+        /// Zone 1 paints the wood wall's panels red with red chairs and tables, zone 2 yellow panels with the default furniture; every
         /// other zone keeps the default palette.
         /// </summary>
         public override DungeonPalette ZonePalette(int zone)
@@ -87,6 +87,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive
                 objects[ArchivePalette.CozyChairLeft] = TexPlaceAction.PlaceObject(ModContent.TileType<CozyChairRed>());
                 objects[ArchivePalette.CozyChairRight] = TexPlaceAction.PlaceObject(ModContent.TileType<CozyChairRed>(), direction: 1);
                 objectTypes[ModContent.TileType<SmallChair>()] = ModContent.TileType<SmallChairRed>();
+                objects[ArchivePalette.LongTable] = TexPlaceAction.PlaceObject(ModContent.TileType<LOONGTable>(), style: (int)TableCloth.Red);
+                objects[ArchivePalette.DiningTable] = TexPlaceAction.PlaceObject(ModContent.TileType<DiningRoomTable>(), style: (int)TableCloth.Red);
             }
             return _zonePalettes[zone] = Palette.With(walls, objects, objectTypes);
         }

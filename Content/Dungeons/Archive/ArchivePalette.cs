@@ -24,6 +24,9 @@ namespace OvermorrowMod.Content.Dungeons.Archive
 
         public static readonly (byte R, byte G, byte B) Chandelier = (153, 229, 80);
 
+        public static readonly (byte R, byte G, byte B) LongTable = (85, 37, 84);
+        public static readonly (byte R, byte G, byte B) DiningTable = (88, 52, 88);
+
         public ArchivePalette() : base(BuildWalls(), BuildTiles(), BuildObjects()) { }
 
         private static Dictionary<(byte R, byte G, byte B), TexPlaceFunction> BuildWalls() => new()
@@ -75,7 +78,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [(255, 128, 0)] = TexPlaceAction.PlaceObject(ModContent.TileType<WreckedBookshelves>()),
             [(2, 193, 239)] = TexPlaceAction.PlaceObject(ModContent.TileType<TallWindow>()),
             [(246, 219, 185)] = TexPlaceAction.PlaceObject(ModContent.TileType<SmolBridge>()),
-            [(85, 37, 84)] = TexPlaceAction.PlaceObject(ModContent.TileType<LOONGTable>()),
+            [LongTable] = TexPlaceAction.PlaceObject(ModContent.TileType<LOONGTable>(), style: (int)TableCloth.Pink),
+            [DiningTable] = TexPlaceAction.PlaceObject(ModContent.TileType<DiningRoomTable>(), style: (int)TableCloth.Pink),
             [(196, 195, 176)] = TexPlaceAction.PlaceObject(ModContent.TileType<SpiralStairLeft>()),
             [(232, 231, 211)] = TexPlaceAction.PlaceObject(ModContent.TileType<SpiralStairRight>()),
             [(191, 110, 23)] = TexPlaceAction.PlaceObject(ModContent.TileType<TheDayIMetHer>()),
