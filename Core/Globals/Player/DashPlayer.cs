@@ -32,7 +32,7 @@ namespace OvermorrowMod.Core.Globals
         private int tapDirection;
         private int dodgeTicksLeft;
 
-        private bool Dashing => dashTicksLeft > 0 || sliding;
+        public bool Dashing => dashTicksLeft > 0 || sliding;
 
         public int Charges => charges;
 

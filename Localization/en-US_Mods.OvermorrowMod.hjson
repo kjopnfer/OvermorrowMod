@@ -1620,6 +1620,7 @@ Projectiles: {
 	RazorgleamShuriken.DisplayName: Razorgleam Star
 	RazorgleamSaw.DisplayName: Razorgleam Saw
 	RazorgleamPiece.DisplayName: Razorgleam Piece
+	FlyingTableware.DisplayName: Flying Tableware
 }
 
 CollectibleBonus: {

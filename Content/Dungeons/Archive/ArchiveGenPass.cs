@@ -59,6 +59,9 @@ namespace OvermorrowMod.Content.Dungeons.Archive
 
         protected override void PostBuild(DungeonLayout layout, Random rand)
         {
+            foreach (var table in layout.Contents.OfType<ArchiveContent>().SelectMany(content => content.ClothTables))
+                Tableware.SetTable(table.X, table.Y, rand);
+
             var chandeliers = layout.Contents.OfType<ArchiveContent>().SelectMany(content => content.Chandeliers).ToList();
             if (chandeliers.Count == 0) return;
 
