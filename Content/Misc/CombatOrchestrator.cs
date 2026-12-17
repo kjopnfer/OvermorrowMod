@@ -34,6 +34,9 @@ namespace OvermorrowMod.Content.Misc
 
         public int MinibossType;
 
+        public const int DefaultEnemiesPerWave = 2;
+        public int EnemiesPerWave = DefaultEnemiesPerWave;
+
         private Phase phase = Phase.Setup;
         private int entrySide;
         private readonly List<int> spawnedNPCs = new();
@@ -610,25 +613,37 @@ namespace OvermorrowMod.Content.Misc
             int floorRow = left.Position.Y;
             int midX = (leftDoorX + rightDoorX) / 2;
 
-            int leftMinX = leftDoorX + MinTilesFromDoor;
-            int leftMaxX = System.Math.Max(leftMinX, midX - 1);
-            int rightMaxX = rightDoorX - MinTilesFromDoor;
-            int rightMinX = System.Math.Min(rightMaxX, midX);
-
-            int ratAX = Main.rand.Next(leftMinX, leftMaxX + 1);
-            int ratBX = Main.rand.Next(rightMinX, rightMaxX + 1);
-
             if (MinibossType > 0)
             {
                 SpawnEnemy(MinibossType, midX, floorRow, null);
             }
             else
             {
-                QueueSpawn(PickWaveEnemy(), ratAX, floorRow, 1);
-                QueueSpawn(PickWaveEnemy(), ratBX, floorRow, -1);
+                int playerX = (int)(Main.LocalPlayer.Center.X / 16);
+                foreach (int tileX in WaveSpawnColumns(playerX, leftDoorX + MinTilesFromDoor, rightDoorX - MinTilesFromDoor))
+                    QueueSpawn(PickWaveEnemy(), tileX, floorRow, tileX < playerX ? 1 : -1);
             }
 
             telegraphTimer = TelegraphDuration;
+        }
+
+        private List<int> WaveSpawnColumns(int playerX, int minX, int maxX)
+        {
+            int minDistance = 14;
+
+            var open = new List<int>();
+            for (int x = minX; x <= maxX; x++)
+                if (System.Math.Abs(x - playerX) >= minDistance) open.Add(x);
+
+            float share = open.Count / (float)EnemiesPerWave;
+            int jitter = (int)(share / 4);
+            var columns = new List<int>(EnemiesPerWave);
+            for (int i = 0; i < EnemiesPerWave; i++)
+            {
+                int index = (int)(share * (i + 0.5f)) + Main.rand.Next(-jitter, jitter + 1);
+                columns.Add(open[System.Math.Clamp(index, 0, open.Count - 1)]);
+            }
+            return columns;
         }
 
         private int PickWaveEnemy()
