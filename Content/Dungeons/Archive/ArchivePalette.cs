@@ -83,6 +83,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [(196, 195, 176)] = TexPlaceAction.PlaceObject(ModContent.TileType<SpiralStairLeft>()),
             [(232, 231, 211)] = TexPlaceAction.PlaceObject(ModContent.TileType<SpiralStairRight>()),
             [(191, 110, 23)] = TexPlaceAction.PlaceObject(ModContent.TileType<TheDayIMetHer>()),
+            [(99, 40, 22)] = TexPlaceAction.CustomPlaceObject((x, y) => WorldGen.PlaceObject(x, y + ModContent.GetInstance<BeatriceTheGolden>().Height - 1, ModContent.TileType<BeatriceTheGolden>())),
             [(95, 135, 55)] = TexPlaceAction.CustomPlaceObject((x, y) => PlaceBookStack(x, y, 1)),
             [(143, 119, 54)] = TexPlaceAction.PlaceObject(ModContent.TileType<SmallArchiveBanner>()),
             [(54, 125, 143)] = TexPlaceAction.PlaceObject(ModContent.TileType<StarBanner>()),
