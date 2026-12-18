@@ -122,6 +122,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 AttackCooldown--;
 
             NPC.dontTakeDamage = !Awake;
+            NPC.ShowNameOnHover = Awake;
             if (Awake && !FlameReady && ++FlameMeter == FlameMeterTicks)
                 BackingOff = true;
 
