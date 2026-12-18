@@ -19,10 +19,14 @@ namespace OvermorrowMod.Core.NPCs
             this.substates = substates;
         }
 
-        /// <summary>
-        /// Picks one substate from the candidates with probability proportional to its weight.
-        /// Returns null when there are no candidates.
-        /// </summary>
+        protected T PickSubstate()
+        {
+            if (substates == null)
+                return null;
+
+            return PickWeightedRandom(substates.Where(s => s.CanExecute()).ToList());
+        }
+
         protected static T PickWeightedRandom(List<T> valid)
         {
             if (valid == null || valid.Count == 0)
@@ -44,18 +48,11 @@ namespace OvermorrowMod.Core.NPCs
             return valid[0];
         }
 
-
         public bool ContainsSubstate(State substate)
         {
-            string listContents = string.Join(", ", substates.Select(s => s.GetType().Name));
-            //Main.NewText("Checking for substates: [" + listContents + "]");
-
             return substates.Contains((T)substate);
         }
 
-        /// <summary>
-        /// Removes a specific substate from this superstate.
-        /// </summary>
         public void RemoveSubstate<U>() where U : T
         {
             substates.RemoveAll(s => s.GetType() == typeof(U));
@@ -66,13 +63,10 @@ namespace OvermorrowMod.Core.NPCs
             substates.Remove((T)substate);
         }
 
-        /// <summary>
-        /// Adds a new substate to this superstate if it matches the type.
-        /// </summary>
         public void AddSubstate(T substate)
         {
             if (substate == null || substates.Any(s => s.GetType() == substate.GetType()))
-                return; // Avoid adding duplicates
+                return;
 
             substates.Add(substate);
         }

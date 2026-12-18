@@ -168,7 +168,7 @@ namespace OvermorrowMod.Content.Projectiles.Archives
             Projectile.rotation = lastMovement.ToRotation();
 
             Projectile.localAI[0] = depth;
-            Projectile.scale = MathHelper.Lerp(0.1625f, 0.2875f, (depth + 1f) / 2f);
+            Projectile.scale = 0.25f * MathHelper.Lerp(0.65f, 1.15f, (depth + 1f) / 2f);
 
             trail.Insert(0, Projectile.Center);
             while (trail.Count > trailLength) trail.RemoveAt(trail.Count - 1);

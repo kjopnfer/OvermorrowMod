@@ -3,9 +3,7 @@ using Microsoft.Xna.Framework;
 namespace OvermorrowMod.Core.NPCs
 {
     /// <summary>
-    /// One painted candidate from a cell's Spawns layer. Holds its world position,
-    /// painted color, grid cell coords and dungeon zone. Pool and resolved NPC type
-    /// are filled in by the selector.
+    /// One painted candidate from a cell's Spawns layer. EncounterSelector fills in Pool and ResolvedNpcType.
     /// </summary>
     public class SpawnSlot
     {

@@ -34,7 +34,6 @@ namespace OvermorrowMod.Core.Globals
             InitializeSetBonuses(item);
             InitializeVanillaItems(item);
 
-            // Initialize from interface
             if (item.ModItem is ITooltipEntities tooltipProvider)
             {
                 TooltipEntities = tooltipProvider.TooltipObjects();
@@ -59,7 +58,6 @@ namespace OvermorrowMod.Core.Globals
             var orderedTooltips = entities.OrderBy(obj => obj.Priority).ToList();
             string widest = lines.OrderBy(n => ChatManager.GetStringSize(FontAssets.MouseText.Value, n.Text, Vector2.One).X).Last().Text;
 
-            // Use TooltipRenderer for all drawing logic
             TooltipRenderer.DrawTooltipEntities(Main.spriteBatch, orderedTooltips, widest, x, y);
             TooltipRenderer.DrawKeywordTooltips(Main.spriteBatch, KeyWords, widest, x, y, orderedTooltips.Count);
 
@@ -88,9 +86,6 @@ namespace OvermorrowMod.Core.Globals
             return false;
         }
 
-        /// <summary>
-        /// Determines whether or not the item is equipped in vanity based on if the 'Social' tooltip is displayed
-        /// </summary>
         private bool CheckInVanity(List<TooltipLine> tooltips)
         {
             for (int lines = 0; lines < tooltips.Count; lines++)
@@ -110,34 +105,20 @@ namespace OvermorrowMod.Core.Globals
                 name = item.ModItem.Name;
             }
 
-            // Add weapon type
             AddWeaponTypeTooltip(item, tooltips);
-
             AddElementsToDamageLine(item, tooltips);
 
-            // Add tooltips from interface
-            var interfaceTooltips = TooltipSystem.GetTooltipLines(item);
-            foreach (var tooltipText in interfaceTooltips)
-            {
-                //tooltips.Insert(3, new TooltipLine(Mod, "InterfaceTooltip", tooltipText));
-                tooltips.Insert(3, new TooltipLine(Mod, "InterfaceTooltip", "BRUHHHHHHHHHH"));
-                //tooltips.Add(new TooltipLine(Mod, "InterfaceTooltip", tooltipText));
-            }
-
-            // Hijack and remove the tooltips from vanilla
             List<TooltipLine> hijackedTooltips = new List<TooltipLine>();
 
             foreach (var line in tooltips.ToList())
             {
                 if (line.Name.Contains("Tooltip"))
                 {
-                    //Main.NewText($"Removed: {line.Name}");
                     hijackedTooltips.Add(new TooltipLine(Mod, line.Name, line.Text));
                     tooltips.Remove(line);
                 }
             }
 
-            // Re-add modified tooltips using a for-loop
             for (int i = 0; i < hijackedTooltips.Count; i++)
             {
                 TooltipLine tooltipLine = hijackedTooltips[i];
@@ -146,10 +127,7 @@ namespace OvermorrowMod.Core.Globals
 
             AddArmorSetTooltip(item, tooltips);
 
-            // Draw flavor text
             var flavorKey = LocalizationPath.Items + name + ".Flavor";
-            //Main.NewText(Language.GetTextValue(flavorKey));
-
             if (Language.Exists(flavorKey))
             {
                 var flavor = Language.GetTextValue(flavorKey);
@@ -160,7 +138,6 @@ namespace OvermorrowMod.Core.Globals
                 }
             }
 
-            // Add shift prompt
             if (TooltipEntities.Count > 0 || KeyWords.Count > 0)
             {
                 if (!TooltipSystem.IsTooltipKeyPressed)
@@ -173,7 +150,6 @@ namespace OvermorrowMod.Core.Globals
                     line.Text = accessory.FillStats(line.Text);
             }
 
-            // Process keywords and parse text
             ProcessTooltipKeywords(tooltips);
             ParseTooltipText(tooltips);
 
@@ -225,7 +201,6 @@ namespace OvermorrowMod.Core.Globals
             if (weaponType == WeaponType.None)
                 return;
 
-            // Find where to insert the weapon type (after item name)
             int insertIndex = tooltips.FindIndex(tip => tip.Name.StartsWith("ItemName"));
             if (insertIndex == -1)
                 insertIndex = 0;
@@ -241,7 +216,6 @@ namespace OvermorrowMod.Core.Globals
             // TODO: Get localized text for these
             List<string> types = new List<string>();
 
-            // Check each weapon type flag and add to the list
             if (weaponType.HasFlag(WeaponType.Sword))
                 types.Add("Sword");
             if (weaponType.HasFlag(WeaponType.Broadsword))
@@ -281,15 +255,11 @@ namespace OvermorrowMod.Core.Globals
             if (weaponType.HasFlag(WeaponType.Sniper))
                 types.Add("Sniper");
 
-            // Combine weapon types
-            string result = string.Join(" & ", types);
-
-            return result;
+            return string.Join(" & ", types);
         }
 
         private void InitializeSetBonuses(Item item)
         {
-            // Wood armor set
             if (IsWoodArmor(item.type))
             {
                 TooltipEntities.Add(TooltipEntity.CreateSetBonusTooltip(
@@ -299,7 +269,6 @@ namespace OvermorrowMod.Core.Globals
                     new List<int> { ItemID.WoodHelmet, ItemID.WoodBreastplate, ItemID.WoodGreaves }));
             }
 
-            // Cowboy armor set
             if (IsCowboyArmor(item.type))
             {
                 TooltipEntities.Add(TooltipEntity.CreateSetBonusTooltip(

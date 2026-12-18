@@ -4,10 +4,6 @@ using Terraria.ModLoader;
 
 namespace OvermorrowMod.Core.Globals
 {
-    /// <summary>
-    /// Per-player run state for the loot system: tracks recently offered items per pool
-    /// for the bag-exclusion window.
-    /// </summary>
     public class LootPlayer : ModPlayer
     {
         private const int BagWindow = 2;

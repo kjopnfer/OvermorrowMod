@@ -24,7 +24,7 @@ namespace OvermorrowMod.Content.Items.Collectibles
 
         protected override void OnApplied(Player player)
         {
-            player.GetModPlayer<CollectiblePlayer>().SetEffect(CollectibleEffect.ShopMarkup, 0.20f);
+            player.GetModPlayer<CollectiblePlayer>().AddEffect(CollectibleEffect.ShopMarkup, 0.20f);
         }
     }
 }

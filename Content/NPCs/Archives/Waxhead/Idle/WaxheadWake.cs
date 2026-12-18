@@ -47,7 +47,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 Rig.Jolt(MathHelper.Lerp(3.4f, 1.6f, stutter), Main.rand.NextFloat(-0.015f, 0.015f));
                 Waxhead.ShakeScreen(Rig.Hip, MathHelper.Lerp(2.2f, 1.2f, stutter));
                 SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/MetalSlam") { MaxInstances = 4, Volume = 0.4f, Pitch = MathHelper.Lerp(-0.6f, 0.1f, stutter) }, Rig.Hip);
-                nextJolt = tick + Math.Max(3, (int)Math.Round(MathHelper.Lerp(18, 3, stutter * stutter)));
+                nextJolt = tick + (int)Math.Round(MathHelper.Lerp(18, 3, stutter * stutter));
             }
             else if (tick <= 110)
             {

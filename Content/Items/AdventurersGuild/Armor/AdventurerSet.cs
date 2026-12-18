@@ -15,11 +15,9 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Armor
 
         public override int[] Pieces => [ModContent.ItemType<AdventurerHat>(), ModContent.ItemType<AdventurerArmor>(), ModContent.ItemType<AdventurerBoots>()];
 
-        public static bool HasTwoPiece(Player player) => RunState.InRun && player.GetModPlayer<ArmorSetPlayer>().PiecesWorn<AdventurerSet>() >= 2;
+        public static bool HasPieces(Player player, int count) => RunState.InRun && player.GetModPlayer<ArmorSetPlayer>().PiecesWorn<AdventurerSet>() >= count;
 
-        public static bool HasThreePiece(Player player) => RunState.InRun && player.GetModPlayer<ArmorSetPlayer>().PiecesWorn<AdventurerSet>() >= 3;
-
-        public static int BonusStones(Player player) => HasTwoPiece(player) && Main.rand.NextFloat() < BonusStoneChance ? 1 : 0;
+        public static int BonusStones(Player player) => HasPieces(player, 2) && Main.rand.NextFloat() < BonusStoneChance ? 1 : 0;
     }
 
     public class AdventurerSetNPC : GlobalNPC
@@ -29,7 +27,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Armor
         public override void OnKill(NPC npc)
         {
             Player player = Main.LocalPlayer;
-            if (!AdventurerSet.HasTwoPiece(player) || !npc.CanBeChasedBy(ignoreDontTakeDamage: true) || NPCID.Sets.CountsAsCritter[npc.type]) return;
+            if (!AdventurerSet.HasPieces(player, 2) || !npc.CanBeChasedBy(ignoreDontTakeDamage: true) || NPCID.Sets.CountsAsCritter[npc.type]) return;
 
             if (EnemyTiers.IsMinibossOrBoss(npc))
                 player.GetModPlayer<RerollPlayer>().Rerolls++;

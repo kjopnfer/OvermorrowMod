@@ -54,12 +54,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         protected override float BaseForwardTime => 4f;
         protected override float BaseHoldTime => 4f;
 
-        private bool hasHitNPC = false;
-        protected override void OnDaggerHit(NPC target, NPC.HitInfo hit, int damageDone)
-        {
-            hasHitNPC = true;
-        }
-
         protected override void CreateThrownHitEffects(Vector2 strikePoint)
         {
             Texture2D sparkTexture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "trace_01").Value;
@@ -86,18 +80,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
                 ParticleManager.CreateParticleDirect(lightSpark, strikePoint, particleVelocity, TrailColor, 1f, randomScale, 0f, ParticleDrawLayer.BehindProjectiles, useAdditiveBlending: true);
             }
-        }
-
-        protected override void OnDaggerPickup()
-        {
-        }
-
-        protected override void OnDaggerImpale(NPC target, NPC.HitInfo hit, int damageDone)
-        {
-        }
-
-        protected override void OnImpaleDamage(NPC target, int damage)
-        {
         }
     }
 }

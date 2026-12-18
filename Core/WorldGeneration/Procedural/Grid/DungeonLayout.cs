@@ -79,10 +79,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
     }
 
     /// <summary>
-    /// Declares a set of dungeons and the directional connections between them,
-    /// then generates, positions, and links them. Placement is derived from the
-    /// graph: a dungeon linked east of another is built east of it, so a door
-    /// always leads toward the dungeon drawn in that direction.
+    /// Placement follows the graph: a dungeon linked east of another is built east of it.
     /// </summary>
     public class DungeonLayout
     {
@@ -129,7 +126,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         }
 
         /// <summary>
-        /// Connects two dungeons given  <paramref name="from"/> and <paramref name="to"/>.
+        /// Places <paramref name="to"/> one step toward <paramref name="dir"/> from <paramref name="from"/>, joined by a door pair.
         /// </summary>
         public void Connect(int from, LayoutDirection dir, int to) => _edges.Add(new Edge(from, dir, to));
 
@@ -155,8 +152,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public void SetRoot(int node) => _rootId = node;
 
         /// <summary>
-        /// Plans every dungeon without placing tiles. Each dungeon plans from its own seed drawn from
-        /// <paramref name="rand"/>, so the result is the same in parallel and sequential mode.
+        /// Each dungeon plans from its own seed drawn from <paramref name="rand"/>. Parallel and sequential mode give the
+        /// same result.
         /// </summary>
         public DungeonPlan[] Plan(Random rand, PlanOptions options)
         {
@@ -189,14 +186,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             WarnOnSpineEndConflicts();
             WarnOnBackwardEdges();
 
-            // 1. Plan each tile placement without placing tiles.
             var plans = Plan(rand, new PlanOptions { Diagnostics = true });
 
-            // 2. Position from the graph using the measured footprints.
             AssignCoarseCoords();
             AssignWorldOrigins(worldCenter, plans);
 
-            // 3. Render each at its origin and resolve its doors.
             for (int i = 0; i < _nodes.Count; i++)
             {
                 GridGenerator.Render(plans[i], i, _nodes[i].WorldOrigin, rand, out Point spawnTile, out var placements);
@@ -211,7 +205,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
             var treasureDoors = BuildTreasureRooms(plans, rand);
 
-            // 4. Assign unique door ids, then pair each edge reciprocally.
             int nextDoorId = 9001;
             foreach (var node in _nodes)
             {
@@ -275,7 +268,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     else if (edge.To == cur) { other = edge.From; step = edge.Dir.Opposite(); }
                     else continue;
 
-                    if (_nodes[other].Placed) continue;  // chord edge: don't move an already-placed dungeon
+                    if (_nodes[other].Placed) continue;
 
                     Point coord = _nodes[cur].CoarseCoord + step.Delta();
                     if (occupied.TryGetValue(coord, out int taken) && taken != other)

@@ -20,7 +20,7 @@ namespace OvermorrowMod.Content.Items.Collectibles
 
         protected override void OnApplied(Player player)
         {
-            player.GetModPlayer<CollectiblePlayer>().SetEffect(CollectibleEffect.DecreaseSourceScaling, 1f);
+            player.GetModPlayer<CollectiblePlayer>().AddEffect(CollectibleEffect.DecreaseSourceScaling, 1f);
         }
     }
 }

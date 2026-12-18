@@ -38,7 +38,7 @@ namespace OvermorrowMod.Core.Elements
         /// <summary>
         /// Points shown as a full bar on a triggered meter.
         /// </summary>
-        public virtual float DisplayScale => 100f;
+        public float DisplayScale => 100f;
 
         /// <summary>
         /// The meter is removed once its points reach 0.

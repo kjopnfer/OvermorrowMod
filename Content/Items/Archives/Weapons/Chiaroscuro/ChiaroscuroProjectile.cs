@@ -9,7 +9,6 @@ using OvermorrowMod.Core.Items;
 using OvermorrowMod.Core.Particles;
 using ReLogic.Content;
 using System;
-using System.IO;
 using System.Linq;
 using Terraria;
 using Terraria.Audio;
@@ -55,16 +54,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             stretch = (Player.CompositeArmStretchAmount)Main.rand.Next(4);
         }
 
-        public override void SendExtraAI(BinaryWriter writer)
-        {
-            base.SendExtraAI(writer);
-        }
-
-        public override void ReceiveExtraAI(BinaryReader reader)
-        {
-            base.ReceiveExtraAI(reader);
-        }
-
         public override void AI()
         {
             Lighting.AddLight(Projectile.Center, new Color(108, 108, 224).ToVector3() * 0.5f);
@@ -82,7 +71,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             Projectile.Center = Owner.MountedCenter;
 
-            float randomScale = Main.rand.NextFloat(0.35f, 0.5f);
             Texture2D sparkTexture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "trace_01", AssetRequestMode.ImmediateLoad).Value;
 
             var hitboxHeight = 140;
@@ -93,7 +81,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             {
                 //if (Main.rand.NextBool(2))
                 {
-                    randomScale = Main.rand.NextFloat(1f, 1.75f);
+                    float randomScale = Main.rand.NextFloat(1f, 1.75f);
                     Vector2 RandomVelocity = Vector2.UnitX.RotatedByRandom(MathHelper.ToRadians(90)) * Main.rand.Next(10, 12);
                     Color color = new Color(108, 108, 224);
 
@@ -112,21 +100,19 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             {
                 if (Main.rand.NextBool(3))
                 {
-                    randomScale = Main.rand.NextFloat(1f, 1.75f);
                     Color color = new(108, 108, 224);
 
-                    float randomPosition = Main.rand.NextFloat(0.2f, 0.9f); // Don't spawn too close to ends
+                    float randomPosition = Main.rand.NextFloat(0.2f, 0.9f);
                     Vector2 sparkPosition = Vector2.Lerp(bladeStart, bladeEnd, randomPosition);
 
-                    randomScale = Main.rand.NextFloat(0.25f, 0.35f);
+                    float randomScale = Main.rand.NextFloat(0.25f, 0.35f);
 
                     var lightSpark = new Spark(sparkTexture, 0f, true, 0f)
                     {
                         endColor = new Color(108, 108, 224),
                         rotationOffset = MathHelper.PiOver2
                     };
-                    Vector2 randomVelocity = Vector2.UnitX.RotatedByRandom(MathHelper.ToRadians(90)) * Main.rand.Next(10, 12);
-                    randomVelocity = -Vector2.Normalize(Projectile.velocity) * Main.rand.Next(1, 2);
+                    Vector2 randomVelocity = -Vector2.Normalize(Projectile.velocity);
                     ParticleManager.CreateParticleDirect(lightSpark, sparkPosition, randomVelocity, color, 1f, randomScale, MathHelper.Pi, useAdditiveBlending: true);
                 }
             }
@@ -184,7 +170,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             if (Owner.HasBuff(ModContent.BuffType<Buffs.ChiaroscuroStance>()))
             {
-                // Find a shadow that is invisible and doesn't have an attack target
                 for (int i = 0; i < Main.maxProjectiles; i++)
                 {
                     if (Main.projectile[i].active && Main.projectile[i].type == ModContent.ProjectileType<ChiaroscuroShadow>() &&
@@ -247,16 +232,13 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             //Texture2D texture = TextureAssets.Projectile[Projectile.type].Value;
 
-            float swordOffset = MathHelper.Lerp(-50, 10, EasingUtils.EaseOutCirc(progress));
-            Vector2 off = new Vector2(swordOffset, -20).RotatedBy(Projectile.rotation - MathHelper.PiOver2);
-
             Texture2D effect = ModContent.Request<Texture2D>(AssetDirectory.Textures + "slash_01").Value;
             Color color = new(108, 108, 224);
 
             float stabOffset = MathHelper.Lerp(-50, 30, EasingUtils.EaseOutCirc(progress));
             float slashAlpha = normalizedTime > animationDuration ? MathHelper.Lerp(1f, 0f, (normalizedTime - animationDuration) / (1f - animationDuration)) : 1f;
 
-            off = new Vector2(-200 + stabOffset, 12).RotatedBy(Projectile.rotation - MathHelper.PiOver2);
+            Vector2 off = new Vector2(-200 + stabOffset, 12).RotatedBy(Projectile.rotation - MathHelper.PiOver2);
             spriteBatch.Draw(effect, Projectile.Center - Main.screenPosition + new Vector2(0, Main.player[Projectile.owner].gfxOffY) + off, null, color * slashAlpha, Projectile.rotation + MathHelper.Pi, Vector2.Zero, new Vector2(0.05f, 0.8f), 0, 0);
         }
     }

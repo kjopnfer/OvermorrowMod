@@ -165,7 +165,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
             foreach (WaxheadRig.Foot foot in Rig.Feet)
                 foot.InAir = true;
 
-            fallSpeed = Math.Max(fallSpeed, 0);
             startY = Rig.Hip.Y;
             NextPhase(Phase.Drop);
         }
@@ -335,8 +334,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private static void Spark(Vector2 position, Vector2 velocity)
         {
-            Dust spark = Dust.NewDustPerfect(position, DustID.Torch, velocity, Scale: 1.2f);
-            spark.noGravity = false;
+            Dust.NewDustPerfect(position, DustID.Torch, velocity, Scale: 1.2f);
         }
 
         private static void Smoke(Vector2 position, Vector2 velocity, float size)

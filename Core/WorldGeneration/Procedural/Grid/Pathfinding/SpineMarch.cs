@@ -28,7 +28,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
         public abstract bool TargetAllowed(DungeonGrid grid, GridRoom prototype, int target, int edgeBorder, Func<GridRoom, Point, bool> allowAnchor);
 
         /// <summary>
-        /// Open anchors for the required room at position <paramref name="index"/> in the march order, best first.
+        /// Open anchors for a required room, best first.
         /// </summary>
         /// <param name="target">
         /// The room's target position along the march.
@@ -36,7 +36,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
         /// <param name="last">
         /// The room is the last before the end door.
         /// </param>
-        public abstract IEnumerable<Point> Candidates(DungeonGrid grid, GridRoom prototype, int index, int target, Point prevAnchor, GridRoom prevRoom, Point endDoor, bool last, HashSet<Point> blocked, int edgeBorder, Func<GridRoom, Point, bool> allowAnchor);
+        public abstract IEnumerable<Point> Candidates(DungeonGrid grid, GridRoom prototype, int target, Point prevAnchor, GridRoom prevRoom, Point endDoor, bool last, HashSet<Point> blocked, int edgeBorder, Func<GridRoom, Point, bool> allowAnchor);
 
         protected static bool FootprintIsOpen(DungeonGrid grid, GridRoom prototype, Point anchor, HashSet<Point> blocked)
         {
@@ -119,7 +119,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
         /// door, nearest first. A room never sits more rows from the previous room, or from the end door when it is the
         /// last room, than there are columns between them to climb in.
         /// </summary>
-        public override IEnumerable<Point> Candidates(DungeonGrid grid, GridRoom prototype, int index, int target, Point prevAnchor, GridRoom prevRoom, Point endDoor, bool last, HashSet<Point> blocked, int edgeBorder, Func<GridRoom, Point, bool> allowAnchor)
+        public override IEnumerable<Point> Candidates(DungeonGrid grid, GridRoom prototype, int target, Point prevAnchor, GridRoom prevRoom, Point endDoor, bool last, HashSet<Point> blocked, int edgeBorder, Func<GridRoom, Point, bool> allowAnchor)
         {
             int w = prototype.CellWidth;
             int h = prototype.CellHeight;
@@ -220,7 +220,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
         /// Anchors near the line's cell at <paramref name="target"/>, no higher than the previous room's bottom row and
         /// above the end door, nearest first.
         /// </summary>
-        public override IEnumerable<Point> Candidates(DungeonGrid grid, GridRoom prototype, int index, int target, Point prevAnchor, GridRoom prevRoom, Point endDoor, bool last, HashSet<Point> blocked, int edgeBorder, Func<GridRoom, Point, bool> allowAnchor)
+        public override IEnumerable<Point> Candidates(DungeonGrid grid, GridRoom prototype, int target, Point prevAnchor, GridRoom prevRoom, Point endDoor, bool last, HashSet<Point> blocked, int edgeBorder, Func<GridRoom, Point, bool> allowAnchor)
         {
             int w = prototype.CellWidth;
             int h = prototype.CellHeight;

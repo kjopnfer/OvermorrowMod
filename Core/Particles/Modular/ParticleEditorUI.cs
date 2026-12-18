@@ -16,10 +16,6 @@ using Terraria.ModLoader;
 
 namespace OvermorrowMod.Core.Particles.Modular
 {
-    /// <summary>
-    /// Immediate-mode debug panel that edits <see cref="ParticleEditorSystem.Spec"/> live: sliders,
-    /// cyclers, toggles, color rows, a looping preview pane, and a Copy-as-C# export.
-    /// </summary>
     public static class ParticleEditorUI
     {
         public static Rectangle Panel = new(16, 20, 380, 900);
@@ -33,15 +29,13 @@ namespace OvermorrowMod.Core.Particles.Modular
         private static bool click;
         private static bool rclick;
 
-        // Persisted HSL per color row so hue/sat survive at white/gray instead of snapping back.
+        // Hue and saturation are lost when white or gray round-trips through RGB.
         private static readonly Dictionary<string, Vector3> _hsl = new();
         private static readonly Dictionary<string, Color> _hslColor = new();
 
         private static bool texturePickerOpen;
         private static Rectangle pickerRect;
 
-        // Safeguards: destructive buttons arm on first click and only fire on a second click; the spec
-        // from before the last destructive action is kept so Undo can restore it.
         private static string _armed;
         private static int _armedTimer;
         private static ParticleSpec _undo;
@@ -52,7 +46,6 @@ namespace OvermorrowMod.Core.Particles.Modular
             texturePickerOpen = false;
         }
 
-        /// <summary>True when the cursor is over the panel or the open texture picker (blocks world clicks).</summary>
         public static bool IsMouseOverUI()
         {
             Point m = Main.MouseScreen.ToPoint();
@@ -100,19 +93,17 @@ namespace OvermorrowMod.Core.Particles.Modular
             Text(sb, "PARTICLE EDITOR", p, Color.White, 0.85f);
             p.Y += 22;
 
-            // Reserve the preview pane area; the pane itself is drawn last (additive) to avoid
-            // disturbing the control layout's spritebatch state.
             Rectangle pane = new(Panel.X + 10, (int)p.Y, Panel.Width - 20, 80);
             p.Y += pane.Height + 8;
 
             // Emission
             spec.Count = (int)Slider(sb, "Count", spec.Count, 1, 60, ref p, "count", "Particles spawned per burst (left-click).");
             spec.Rate = Slider(sb, "Stream rate", spec.Rate, 0, 120, ref p, "rate", "Particles per second while holding right-click in the world. 0 = default 20/s.");
-            spec.Shape = (EmitShape)Cycler(sb, "Shape", (int)spec.Shape, ShapeNames, ref p, "shp", "Where particles spawn: point, circle, ring, or cone.");
+            spec.Shape = (EmitShape)Cycler(sb, "Shape", (int)spec.Shape, ShapeNames, ref p, "Where particles spawn: point, circle, ring, or cone.");
             bool areaShape = spec.Shape == EmitShape.Circle || spec.Shape == EmitShape.Ring;
             if (areaShape)
                 spec.ShapeRadius = Slider(sb, "Radius", spec.ShapeRadius, 0, 200, ref p, "rad", "Spawn radius for Circle/Ring shapes.");
-            spec.DirectionMode = (EmitDirection)Cycler(sb, "Direction", (int)spec.DirectionMode, DirNames, ref p, "dir", "How launch direction is chosen.");
+            spec.DirectionMode = (EmitDirection)Cycler(sb, "Direction", (int)spec.DirectionMode, DirNames, ref p, "How launch direction is chosen.");
             bool angleUsed = spec.DirectionMode == EmitDirection.FixedAngle
                 || (spec.DirectionMode == EmitDirection.OutwardFromShape && !areaShape);
             if (angleUsed)
@@ -131,15 +122,15 @@ namespace OvermorrowMod.Core.Particles.Modular
             spec.Turbulence = Slider(sb, "Turbulence", spec.Turbulence, 0, 3, ref p, "turb", "Random jitter added to velocity each frame.");
 
             // Orientation
-            spec.Orientation = (ParticleOrientation)Cycler(sb, "Orient", (int)spec.Orientation, OrientNames, ref p, "ori", "FaceVelocity = face travel; Spin = curve the path each frame; Fixed = constant angle.");
+            spec.Orientation = (ParticleOrientation)Cycler(sb, "Orient", (int)spec.Orientation, OrientNames, ref p, "FaceVelocity = face travel; Spin = curve the path each frame; Fixed = constant angle.");
             if (spec.Orientation == ParticleOrientation.Spin)
             {
                 spec.AngularVelMin = Slider(sb, "Turn min", spec.AngularVelMin, -0.3f, 0.3f, ref p, "spnmn", "Lowest turn rate: velocity rotates this many radians/frame (curves the path).");
                 spec.AngularVelMax = Slider(sb, "Turn max", spec.AngularVelMax, -0.3f, 0.3f, ref p, "spnmx", "Highest turn rate: velocity rotates this many radians/frame (curves the path).");
             }
             spec.RotationOffsetDeg = Slider(sb, "Rot offset", spec.RotationOffsetDeg, -180, 180, ref p, "rotoff", "Degrees added to the sprite's rotation (fix texture orientation).");
-            spec.FlipHorizontal = Toggle(sb, "Flip X", spec.FlipHorizontal, ref p, "flx", "Mirror the sprite horizontally.");
-            spec.FlipVertical = Toggle(sb, "Flip Y", spec.FlipVertical, ref p, "fly", "Mirror the sprite vertically.");
+            spec.FlipHorizontal = Toggle(sb, "Flip X", spec.FlipHorizontal, ref p, "Mirror the sprite horizontally.");
+            spec.FlipVertical = Toggle(sb, "Flip Y", spec.FlipVertical, ref p, "Mirror the sprite vertically.");
 
             // Life / size / color
             spec.LifetimeMin = (int)Slider(sb, "Life min", spec.LifetimeMin, 5, 180, ref p, "lfmn", "Shortest lifetime in ticks (60 = 1 second).");
@@ -147,7 +138,7 @@ namespace OvermorrowMod.Core.Particles.Modular
             spec.StartScaleMin = Slider(sb, "Scale min", spec.StartScaleMin, 0, 2.5f, ref p, "scmn", "Lowest starting size.");
             spec.StartScaleMax = Slider(sb, "Scale max", spec.StartScaleMax, 0, 2.5f, ref p, "scmx", "Highest starting size.");
             spec.EndScale = Slider(sb, "End scale", spec.EndScale, 0, 2.5f, ref p, "escl", "Size at end of life. Set below Scale min/max to shrink over time, above it to grow.");
-            spec.ScaleEasing = (ParticleEasing)Cycler(sb, "Ease", (int)spec.ScaleEasing, EaseNames, ref p, "eas", "Curve for the scale-over-life transition.");
+            spec.ScaleEasing = (ParticleEasing)Cycler(sb, "Ease", (int)spec.ScaleEasing, EaseNames, ref p, "Curve for the scale-over-life transition.");
             spec.AlphaFadeInFrac = Slider(sb, "Fade in", spec.AlphaFadeInFrac, 0, 1, ref p, "fin", "Fraction of life spent fading in.");
             spec.AlphaFadeOutFrac = Slider(sb, "Fade out", spec.AlphaFadeOutFrac, 0, 1, ref p, "fout", "Fraction of life spent fading out.");
             spec.StartColor = ColorRow(sb, "Start col", spec.StartColor, ref p, "sc", "Color at spawn (lerps to End col over life).");
@@ -155,21 +146,19 @@ namespace OvermorrowMod.Core.Particles.Modular
 
             // Render
             TextureRow(sb, spec, ref p);
-            spec.DrawLayer = (ParticleDrawLayer)Cycler(sb, "Layer", (int)spec.DrawLayer, LayerNames, ref p, "lay", "Render/draw-order layer.");
-            spec.Additive = Toggle(sb, "Additive", spec.Additive, ref p, "add", "Additive blending (bright/glowy) vs normal alpha.");
-            spec.Shader = CyclerStr(sb, "Shader", spec.Shader, ParticleShaderRegistry.Names.ToArray(), ref p, "shd", "Per-pixel material shader (None for plain).");
+            spec.DrawLayer = (ParticleDrawLayer)Cycler(sb, "Layer", (int)spec.DrawLayer, LayerNames, ref p, "Render/draw-order layer.");
+            spec.Additive = Toggle(sb, "Additive", spec.Additive, ref p, "Additive blending (bright/glowy) vs normal alpha.");
+            spec.Shader = CyclerStr(sb, "Shader", spec.Shader, ParticleShaderRegistry.Names.ToArray(), ref p, "Per-pixel material shader (None for plain).");
             if (spec.Shader != ParticleShaderRegistry.None)
                 spec.ShaderColor = ColorRow(sb, "Shader col", spec.ShaderColor, ref p, "shc", "Color fed to the shader.");
 
-            if (Button(sb, "Copy as C#", ref p, "copy", "Copy this spec as a C# ParticleSpec to the clipboard.")) CopyCSharp(spec);
-            if (Button(sb, "Copy JSON", ref p, "copyjson", "Copy this spec as JSON (re-importable with Paste JSON).")) CopyJson(spec);
+            if (Button(sb, "Copy as C#", ref p, "Copy this spec as a C# ParticleSpec to the clipboard.")) CopyCSharp(spec);
+            if (Button(sb, "Copy JSON", ref p, "Copy this spec as JSON (re-importable with Paste JSON).")) CopyJson(spec);
             if (DangerButton(sb, "Paste JSON", ref p, "pastejson", "OVERWRITES the current spec with JSON from the clipboard. Click twice to confirm; Undo restores it.")) { Snapshot(); PasteJson(); }
             if (DangerButton(sb, "Paste C#", ref p, "pastecs", "OVERWRITES the current spec with a C# literal from the clipboard. Click twice to confirm; Undo restores it.")) { Snapshot(); PasteCSharp(); }
             if (DangerButton(sb, "Reset", ref p, "reset", "OVERWRITES the current spec with defaults. Click twice to confirm; Undo restores it.")) { Snapshot(); ParticleEditorSystem.Spec = new(); }
-            if (Button(sb, "Undo", ref p, "undo", "Restore the spec from before the last Paste/Reset (click again to redo).")) Undo();
+            if (Button(sb, "Undo", ref p, "Restore the spec from before the last Paste/Reset (click again to redo).")) Undo();
 
-            // Preview pane, drawn last. Plain alpha draw to keep the UI spritebatch state intact
-            // (additive glow is visible on world-spawned particles).
             Box(sb, pane, Color.Black * 0.7f);
             Outline(sb, pane, new Color(60, 60, 80));
             ParticleEditorSystem.Preview.Draw(sb, pane.Center.ToVector2(), useShader: false);
@@ -190,7 +179,6 @@ namespace OvermorrowMod.Core.Particles.Modular
             Rectangle valBox = new(track.Right + 8, (int)pos.Y - 1, 62, 16);
             bool overVal = valBox.Contains(Main.MouseScreen.ToPoint());
 
-            // Click the value box to type an exact number (typed values may exceed the slider range).
             if (overVal && click && focused != id)
             {
                 focused = id;
@@ -243,7 +231,7 @@ namespace OvermorrowMod.Core.Particles.Modular
             return val;
         }
 
-        private static int Cycler(SpriteBatch sb, string label, int idx, string[] names, ref Vector2 pos, string id, string tip = null)
+        private static int Cycler(SpriteBatch sb, string label, int idx, string[] names, ref Vector2 pos, string tip = null)
         {
             Hover(pos, tip);
             Text(sb, label, pos, Color.White, 0.8f);
@@ -257,15 +245,15 @@ namespace OvermorrowMod.Core.Particles.Modular
             return idx;
         }
 
-        private static string CyclerStr(SpriteBatch sb, string label, string current, string[] options, ref Vector2 pos, string id, string tip = null)
+        private static string CyclerStr(SpriteBatch sb, string label, string current, string[] options, ref Vector2 pos, string tip = null)
         {
             int idx = Array.IndexOf(options, current);
             if (idx < 0) idx = 0;
-            idx = Cycler(sb, label, idx, options, ref pos, id, tip);
+            idx = Cycler(sb, label, idx, options, ref pos, tip);
             return options[idx];
         }
 
-        private static bool Toggle(SpriteBatch sb, string label, bool val, ref Vector2 pos, string id, string tip = null)
+        private static bool Toggle(SpriteBatch sb, string label, bool val, ref Vector2 pos, string tip = null)
         {
             Hover(pos, tip);
             Text(sb, label, pos, Color.White, 0.8f);
@@ -282,7 +270,6 @@ namespace OvermorrowMod.Core.Particles.Modular
             Hover(pos, tip);
             Text(sb, label, pos, Color.White, 0.8f);
 
-            // Pull persisted HSL; resync only when the color was changed externally (paste/reset/hex).
             if (!_hsl.TryGetValue(id, out Vector3 state) || !_hslColor.TryGetValue(id, out Color lastC) || lastC != c)
             {
                 state = Main.rgbToHsl(c);
@@ -290,7 +277,6 @@ namespace OvermorrowMod.Core.Particles.Modular
                 _hslColor[id] = c;
             }
 
-            // Row 1: hex field + swatch.
             string hexId = id + "#";
             Rectangle hexBox = new((int)pos.X + 108, (int)pos.Y - 1, 78, 16);
             bool overHex = hexBox.Contains(Main.MouseScreen.ToPoint());
@@ -332,7 +318,6 @@ namespace OvermorrowMod.Core.Particles.Modular
             Box(sb, new Rectangle((int)pos.X + 192, (int)pos.Y, 18, 14), c);
             pos.Y += 20;
 
-            // Rows 2-3: HSL sliders (driven by persisted state, not the round-tripped color).
             float h = state.X, s = state.Y, l = state.Z;
 
             Text(sb, "H", pos, new Color(180, 180, 180), 0.7f);
@@ -356,10 +341,8 @@ namespace OvermorrowMod.Core.Particles.Modular
             Box(sb, new Rectangle(lTrack.X + (int)(nl * lTrack.Width) - 2, lTrack.Y - 3, 4, 12), Color.White);
             pos.Y += 20;
 
-            // Only rebuild from HSL when a slider actually moved, so a typed hex stays exact.
             if (!hexCommitted && (nh != h || ns != s || nl != l))
             {
-                // Dragging hue out of a white/gray color makes it vivid instead of staying colorless.
                 if (nh != h)
                 {
                     if (ns <= 0.001f) ns = 1f;
@@ -407,7 +390,7 @@ namespace OvermorrowMod.Core.Particles.Modular
             }
         }
 
-        private static bool Button(SpriteBatch sb, string label, ref Vector2 pos, string id, string tip = null)
+        private static bool Button(SpriteBatch sb, string label, ref Vector2 pos, string tip = null)
         {
             Rectangle box = new((int)pos.X, (int)pos.Y, 156, 20);
             bool over = box.Contains(Main.MouseScreen.ToPoint());
@@ -418,10 +401,6 @@ namespace OvermorrowMod.Core.Particles.Modular
             return over && click;
         }
 
-        /// <summary>
-        /// A button that must be clicked twice to fire: the first click arms it (for a couple seconds),
-        /// the second confirms. Guards destructive actions against a single accidental click.
-        /// </summary>
         private static bool DangerButton(SpriteBatch sb, string label, ref Vector2 pos, string id, string tip)
         {
             bool armed = _armed == id;
@@ -658,10 +637,6 @@ namespace OvermorrowMod.Core.Particles.Modular
             }
         }
 
-        /// <summary>
-        /// Parses a C# <c>new ParticleSpec { ... }</c> literal (as produced by Copy as C#) back into a
-        /// spec. Tolerant of surrounding <c>var x =</c> / trailing semicolons and of bare field lists.
-        /// </summary>
         private static bool TryParseCSharp(string text, out ParticleSpec spec)
         {
             spec = new ParticleSpec();

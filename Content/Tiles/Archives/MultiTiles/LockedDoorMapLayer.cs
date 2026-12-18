@@ -18,7 +18,7 @@ namespace OvermorrowMod.Content.Tiles.Archives
             if (!door.IsLocked) return false;
 
             Player player = Main.LocalPlayer;
-            return AdventurerSet.HasThreePiece(player) || (player.HasItem(ModContent.ItemType<ArchiveKey>()) && MapReveal.IsSeen(door));
+            return AdventurerSet.HasPieces(player, 3) || (player.HasItem(ModContent.ItemType<ArchiveKey>()) && MapReveal.IsSeen(door));
         }
 
         public override void Draw(ref MapOverlayDrawContext context, ref string text)

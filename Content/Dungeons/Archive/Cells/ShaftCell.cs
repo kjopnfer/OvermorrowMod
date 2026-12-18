@@ -64,7 +64,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
                 case Direction.Top:
                 case Direction.Bottom:
                     // PlaceShaftFloorPadding leaves the diagonal-stair gap; FillWoodFloor would seal it.
-                    PaddingBuilder.PlaceShaftFloorPadding(ctx.X, ctx.Y, ctx.Width, ctx.Height, ctx.FillTileType);
+                    PaddingBuilder.PlaceShaftFloorPadding(ctx.X, ctx.Y, ctx.Width, ctx.Height);
                     break;
             }
         }

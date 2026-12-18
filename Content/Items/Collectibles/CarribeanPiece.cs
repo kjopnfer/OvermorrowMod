@@ -18,7 +18,7 @@ namespace OvermorrowMod.Content.Items.Collectibles
 
         protected override void OnApplied(Player player)
         {
-            player.GetModPlayer<CollectiblePlayer>().SetEffect(CollectibleEffect.ExtraCoinsOnHit, 0.05f);
+            player.GetModPlayer<CollectiblePlayer>().AddEffect(CollectibleEffect.ExtraCoinsOnHit, 0.05f);
         }
     }
 }

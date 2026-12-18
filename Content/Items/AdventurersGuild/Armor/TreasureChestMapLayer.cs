@@ -14,7 +14,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Armor
     {
         public override void Draw(ref MapOverlayDrawContext context, ref string text)
         {
-            if (!AdventurerSet.HasThreePiece(Main.LocalPlayer)) return;
+            if (!AdventurerSet.HasPieces(Main.LocalPlayer, 3)) return;
 
             Texture2D icon = ModContent.Request<Texture2D>(AssetDirectory.Misc + "Treasure").Value;
             var frame = new SpriteFrame(1, 1);

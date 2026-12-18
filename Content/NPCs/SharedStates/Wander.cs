@@ -12,22 +12,9 @@ namespace OvermorrowMod.Content.NPCs
         public override int Weight => 1;
         public override bool CanExit => true;
 
-        /// <summary>
-        /// Minimum range of tiles that the NPC must choose to wander from its spawn point.
-        /// </summary>
         public int MinWanderRange { get; private set; }
-
-        /// <summary>
-        /// Maximum range of tiles that the NPC can wander from its spawn point.
-        /// </summary>
         public int MaxWanderRange { get; private set; }
 
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="npc"></param>
-        /// <param name="minRange">The minimum range in tiles that the NPC must choose to wander from.</param>
-        /// <param name="maxRange">The maxmimum range in tiles that the NPC can choose to wander to.</param>
         private const int MaxWanderTicks = 240;
         private const int MaxWallTicks = 20;
 
@@ -55,8 +42,6 @@ namespace OvermorrowMod.Content.NPCs
             }
 
             Vector2 spawnPosition = OvermorrowNPC.IdleAnchor.Value;
-
-            // Start from max range and work down to min range
             for (int range = MaxWanderRange; range >= MinWanderRange; range--)
             {
                 if (TryFindValidPosition(spawnPosition, range, out Vector2 validPosition))
@@ -66,7 +51,6 @@ namespace OvermorrowMod.Content.NPCs
                 }
             }
 
-            // If min range still didn't work, try fractional partitions of min range
             float[] fractions = { 0.75f, 0.5f, 0.25f, 0.1f };
             foreach (float fraction in fractions)
             {
@@ -78,7 +62,6 @@ namespace OvermorrowMod.Content.NPCs
                 }
             }
 
-            // No valid position found at any range
             IsFinished = true;
             OvermorrowNPC.IdleCounter = Main.rand.Next(30, 60);
         }
@@ -93,9 +76,7 @@ namespace OvermorrowMod.Content.NPCs
                 position = spawnPos + new Vector2(offsetX, offsetY);
                 position = TileUtils.FindNearestGround(position);
 
-                // For the emergency ranges (below MinWanderRange), skip the distance check
-                bool meetsDistanceRequirement = range < MinWanderRange ||
-                                               Vector2.Distance(NPC.Center, position) >= ModUtils.TilesToPixels(MinWanderRange);
+                bool meetsDistanceRequirement = range < MinWanderRange || Vector2.Distance(NPC.Center, position) >= ModUtils.TilesToPixels(MinWanderRange);
 
                 if (meetsDistanceRequirement && IsGroundPathClear(NPC.Center, position))
                 {
@@ -107,15 +88,9 @@ namespace OvermorrowMod.Content.NPCs
             return false;
         }
 
-        /// <summary>
-        /// Checks if there's a walkable path along the ground between two positions
-        /// </summary>
-        /// <param name="from">Starting position</param>
-        /// <param name="to">Target position</param>
-        /// <returns>True if the path is walkable</returns>
         private bool IsGroundPathClear(Vector2 from, Vector2 to)
         {
-            int steps = (int)(Math.Abs(to.X - from.X) / 16f); // Check every tile
+            int steps = (int)(Math.Abs(to.X - from.X) / 16f);
             if (steps == 0) return true;
 
             Vector2 fromGround = TileUtils.FindNearestGround(from);
@@ -127,13 +102,10 @@ namespace OvermorrowMod.Content.NPCs
                 Vector2 checkPos = Vector2.Lerp(from, to, progress);
                 Vector2 groundPos = TileUtils.FindNearestGround(checkPos);
 
-                // Instead of checking against the lerped position, check against reasonable movement limits
                 Vector2 expectedPos = Vector2.Lerp(fromGround, toGround, progress);
-                float heightDiff = Math.Abs(groundPos.Y - expectedPos.Y);
 
-                // Allow more tolerance for drops (NPCs can fall) vs climbs
-                float maxClimb = ModUtils.TilesToPixels(3);  // Can climb up 3 tiles
-                float maxDrop = ModUtils.TilesToPixels(10);  // Can drop down 10 tiles
+                float maxClimb = ModUtils.TilesToPixels(3);
+                float maxDrop = ModUtils.TilesToPixels(10);
 
                 float verticalChange = groundPos.Y - expectedPos.Y;
                 if (verticalChange < -maxClimb || verticalChange > maxDrop)
@@ -163,7 +135,7 @@ namespace OvermorrowMod.Content.NPCs
 
             if (distance.X <= ModUtils.TilesToPixels(1))
             {
-                if (!IsFinished) // Prevent setting multiple times
+                if (!IsFinished)
                 {
                     OvermorrowNPC.IdleCounter = Main.rand.Next(12, 15) * 10;
                     IsFinished = true;

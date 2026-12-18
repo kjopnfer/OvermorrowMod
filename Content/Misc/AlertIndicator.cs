@@ -31,47 +31,6 @@ namespace OvermorrowMod.Content.Misc
 
         float flashSpeed = 20;
 
-        /// <summary>
-        /// Gets the effective alert buffer for the current target, accounting for AlertBonus.
-        /// Now uses the new AggroRadius system.
-        /// </summary>
-        private float GetEffectiveAlertBuffer(OvermorrowNPC overmorrowNPC, Entity target)
-        {
-            // Use the targeting module's GetAlertBuffer method which now works with AggroRadius
-            float? alertBuffer = overmorrowNPC.TargetingModule.GetAlertBuffer(target);
-
-            if (alertBuffer.HasValue)
-                return alertBuffer.Value;
-
-            // Fallback calculation using the new system if targeting module method fails
-            var config = overmorrowNPC.TargetingConfig();
-            if (config.AlertRadius == null || config.AggroRadius == null)
-                return 0f;
-
-            // Get the effective radii for this specific target and NPC direction
-            AggroRadius effectiveAlertRadius = GetEffectiveAlertRadius(overmorrowNPC, target);
-            AggroRadius effectiveTargetRadius = GetEffectiveTargetRadius(overmorrowNPC, target);
-
-            // Calculate the buffer in the direction of the target
-            Vector2 directionToTarget = (target.Center - overmorrowNPC.NPC.Center);
-            if (directionToTarget != Vector2.Zero)
-            {
-                directionToTarget.Normalize();
-
-                float alertRadiusInDirection = effectiveAlertRadius.GetRadiusInDirection(directionToTarget, overmorrowNPC.NPC.direction);
-                float targetRadiusInDirection = effectiveTargetRadius.GetRadiusInDirection(directionToTarget, overmorrowNPC.NPC.direction);
-
-                return alertRadiusInDirection - targetRadiusInDirection;
-            }
-
-            // Fallback to max radius difference
-            return effectiveAlertRadius.GetMaxRadius() - effectiveTargetRadius.GetMaxRadius();
-        }
-
-        /// <summary>
-        /// Gets the effective aggro radius for the current target, accounting for AlertBonus.
-        /// Updated to work with AggroRadius system.
-        /// </summary>
         private AggroRadius GetEffectiveTargetRadius(OvermorrowNPC overmorrowNPC, Entity target)
         {
             var config = overmorrowNPC.TargetingConfig();
@@ -80,8 +39,6 @@ namespace OvermorrowMod.Content.Misc
             if (target is Player player)
             {
                 int alertBonus = player.GetModPlayer<GlobalPlayer>().AlertBonus;
-
-                // AlertBonus reduces all radius values proportionally
                 float reductionFactor = Math.Max(0.1f, 1f - (alertBonus / baseRadius.GetMaxRadius()));
 
                 return new AggroRadius(
@@ -96,10 +53,6 @@ namespace OvermorrowMod.Content.Misc
             return baseRadius;
         }
 
-        /// <summary>
-        /// Gets the effective alert radius for the current target, accounting for AlertBonus.
-        /// Updated to work with AggroRadius system.
-        /// </summary>
         private AggroRadius GetEffectiveAlertRadius(OvermorrowNPC overmorrowNPC, Entity target)
         {
             var config = overmorrowNPC.TargetingConfig();
@@ -112,8 +65,6 @@ namespace OvermorrowMod.Content.Misc
             if (target is Player player)
             {
                 int alertBonus = player.GetModPlayer<GlobalPlayer>().AlertBonus;
-
-                // AlertBonus increases alert radius
                 return new AggroRadius(
                     right: baseRadius.Right + alertBonus,
                     left: baseRadius.Left + alertBonus,
@@ -124,27 +75,6 @@ namespace OvermorrowMod.Content.Misc
             }
 
             return baseRadius;
-        }
-
-        /// <summary>
-        /// Gets the distance from NPC to target in the specific direction of the target.
-        /// This accounts for the custom shape of the aggro radius.
-        /// </summary>
-        private float GetDirectionalDistance(OvermorrowNPC overmorrowNPC, Entity target, AggroRadius radius)
-        {
-            Vector2 directionToTarget = target.Center - overmorrowNPC.NPC.Center;
-            float actualDistance = directionToTarget.Length();
-
-            if (directionToTarget != Vector2.Zero)
-            {
-                directionToTarget.Normalize();
-                float radiusInDirection = radius.GetRadiusInDirection(directionToTarget, overmorrowNPC.NPC.direction);
-
-                // Return the "normalized" distance - how far along the radius the target is
-                return actualDistance;
-            }
-
-            return actualDistance;
         }
 
         public override void AI()
@@ -175,24 +105,17 @@ namespace OvermorrowMod.Content.Misc
                     {
                         directionToTarget.Normalize();
 
-                        // Get the radius values in the specific direction of the target
                         float targetRadiusInDirection = effectiveTargetRadius.GetRadiusInDirection(directionToTarget, npc.direction);
                         float alertRadiusInDirection = effectiveAlertRadius.GetRadiusInDirection(directionToTarget, npc.direction);
                         float effectiveAlertBuffer = alertRadiusInDirection - targetRadiusInDirection;
 
                         if (effectiveAlertBuffer > 0)
                         {
-                            float flashProgress = MathHelper.Clamp(
-                                (actualDistance - targetRadiusInDirection) / effectiveAlertBuffer, 0f, 1f);
-
-                            // Flash speed increases as the target gets closer to aggro range
-                            // At max alert distance (flashProgress = 1): slow flash (30f)
-                            // At aggro threshold (flashProgress = 0): fast flash (5f)
+                            float flashProgress = MathHelper.Clamp((actualDistance - targetRadiusInDirection) / effectiveAlertBuffer, 0f, 1f);
                             flashSpeed = MathHelper.Lerp(5f, 30f, flashProgress);
                         }
                         else
                         {
-                            // If buffer is 0 or negative, use fast flashing
                             flashSpeed = 5f;
                         }
                     }
@@ -203,7 +126,6 @@ namespace OvermorrowMod.Content.Misc
                 }
                 else
                 {
-                    // Fallback if no target found (shouldn't happen in IsInAlertState)
                     flashSpeed = 30f;
                 }
             }

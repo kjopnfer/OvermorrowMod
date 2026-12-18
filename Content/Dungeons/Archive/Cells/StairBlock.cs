@@ -20,27 +20,12 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         /// </summary>
         protected abstract bool DescendsLeftToRight { get; }
 
-        /// <summary>Path to the aseprite covering this 2x2 stair block.</summary>
         protected abstract string AsepritePath { get; }
-
-        private bool _descendLeftToRight => DescendsLeftToRight;
 
         public override int CellWidth => 2;
         public override int CellHeight => 2;
 
         public override RoomType Type => RoomType.DiagonalConnector;
-
-        public bool IsBottomLandingSubCell(int subCol, int subRow)
-        {
-            if (subRow != 1) return false;
-            return _descendLeftToRight ? subCol == 1 : subCol == 0;
-        }
-
-        public bool IsTopLandingSubCell(int subCol, int subRow)
-        {
-            if (subRow != 0) return false;
-            return _descendLeftToRight ? subCol == 0 : subCol == 1;
-        }
 
         private static readonly HashSet<string> FloorAccepted = new() { ArchiveTags.Shelf, ArchiveTags.Corridor, ArchiveTags.Combat, ArchiveTags.Junction };
 
@@ -59,7 +44,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         /// The cursor sits on the entry landing: top-left (descending) or bottom-left (ascending), or the right landing
         /// for <see cref="EntersFromRight"/>.
         /// </summary>
-        public override Point AnchorOffsetFromCursor => (_descendLeftToRight, EntersFromRight) switch
+        public override Point AnchorOffsetFromCursor => (DescendsLeftToRight, EntersFromRight) switch
         {
             (true, false) => Point.Zero,
             (false, false) => new Point(0, -1),
@@ -73,15 +58,13 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         protected override CellExit[] CreateExits() => new[]
         {
             new CellExit(
-                new Point(EntersFromRight ? -2 : 2, _descendLeftToRight == EntersFromRight ? -1 : 1),
+                new Point(EntersFromRight ? -2 : 2, DescendsLeftToRight == EntersFromRight ? -1 : 1),
                 EntersFromRight ? Direction.Left : Direction.Right,
-                EntersFromRight ? new Point(0, _descendLeftToRight ? 0 : 1) : new Point(1, _descendLeftToRight ? 1 : 0))
+                EntersFromRight ? new Point(0, DescendsLeftToRight ? 0 : 1) : new Point(1, DescendsLeftToRight ? 1 : 0))
         };
 
         /// <summary>
-        /// A stair's 2x2 top row cannot sit immediately below a shaft, since
-        /// shafts only accept bookshelves on their vertical ends. The same
-        /// rule applies to the bottom row sitting above a shaft.
+        /// Shafts accept only bookshelves on their vertical ends.
         /// </summary>
         public override bool IsValidPlacement(DungeonGrid grid, Point anchor, PendingPlacements pending = null)
         {
@@ -100,7 +83,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         {
             if (IsInternalEdge(subCol, subRow, side)) return false;
 
-            if (_descendLeftToRight)
+            if (DescendsLeftToRight)
             {
                 if (subCol == 0 && subRow == 0 && side == Direction.Left) return true;
                 if (subCol == 1 && subRow == 1 && side == Direction.Right) return true;
@@ -125,8 +108,6 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         }
 
         public override bool OwnsPadding => true;
-
-        // Build / BuildPadding / PlaceFurniture
 
         public override void Build(BuildContext ctx)
         {
@@ -205,20 +186,12 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         }
     }
 
-    /// <summary>
-    /// A 2x2 staircase that goes down from left to right. Cursor enters at
-    /// the top-left landing and exits at the bottom-right landing.
-    /// </summary>
     public class DescendingStair : StairBlock
     {
         protected override bool DescendsLeftToRight => true;
         protected override string AsepritePath => AssetDirectory.GrandArchives + "StairBlockRight.aseprite";
     }
 
-    /// <summary>
-    /// A 2x2 staircase that goes up from left to right. Cursor enters at
-    /// the bottom-left landing and exits at the top-right landing.
-    /// </summary>
     public class AscendingStair : StairBlock
     {
         protected override bool DescendsLeftToRight => false;

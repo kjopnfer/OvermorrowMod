@@ -6,10 +6,6 @@ using Terraria.ModLoader;
 
 namespace OvermorrowMod.Core.Particles.Modular
 {
-    /// <summary>
-    /// Temporary Phase 1 verification: the ParticleDebugSpawn keybind fires a demo spec at the cursor
-    /// that exercises drag + gravity + spin + color/scale-over-life at once. Replaced by the editor.
-    /// </summary>
     public class ParticleDebugPlayer : ModPlayer
     {
         private static readonly ParticleSpec Demo = new()

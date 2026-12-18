@@ -67,30 +67,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
     /// </summary>
     public sealed class GridGenerator
     {
-        /// <summary>
-        /// Width of the un-buildable border ring.
-        /// </summary>
         private const int EdgeBorder = 3;
-
-        /// <summary>
-        /// Empty rows reserved above and below the spine on the scratch grid so forks
-        /// have room to branch out. Trimmed away by the footprint crop.
-        /// </summary>
         private const int ForkHeadroom = 12;
 
-        /// <summary>
-        /// Columns in the band a top-to-bottom spine switches back across.
-        /// </summary>
         private const int SwitchbackWidth = 12;
-
-        /// <summary>
-        /// Rows between the doors of a top-to-bottom spine.
-        /// </summary>
         private const int SwitchbackDepth = 12;
-
-        /// <summary>
-        /// Sideways runs across the band between the doors of a top-to-bottom spine.
-        /// </summary>
         private const int SwitchbackRuns = 2;
 
         /// <summary>
@@ -117,9 +98,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// </summary>
         private MoveMask _doorMoves;
 
-        /// <summary>
-        /// The spine marches top to bottom (<see cref="LayoutDirections.MarchesDown"/>) rather than west to east.
-        /// </summary>
         private bool _marchesDown;
 
         /// <summary>
@@ -141,9 +119,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             _streakLimits = content.StreakLimits;
             _minStreakLimits = content.MinStreakLimits;
             _maxVerticalRun = content.MaxVerticalRun;
-            // _requiredRooms is what forks decorate with: the dungeon's own feature set, less rooms a fork's one way in and
-            // one way out can't satisfy (PassThroughSuffices). _spineRequiredRooms adds the per-dungeon extras (e.g. a portal
-            // door) the spine must place exactly once, kept out of the fork's feature picker so they are never duplicated.
+            // Forks decorate with _requiredRooms. Per-dungeon extras such as a portal door go only in _spineRequiredRooms.
             _requiredRooms = requiredRooms.Concat(placedRooms.Select(slot => slot[0])).Where(factory => PassThroughSuffices(factory())).ToList();
             _placedRooms = new List<Func<GridRoom>[]>(placedRooms);
             _spineRequiredRooms = new List<Func<GridRoom>>(requiredRooms);
@@ -210,9 +186,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             return plan;
         }
 
-        /// <summary>
-        /// Times a dungeon is planned with its exits as given before they move onto the spine.
-        /// </summary>
         private const int ExitPlanAttempts = 3;
 
         /// <param name="dropMayFail">
@@ -277,15 +250,10 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             int margin = DungeonGrid.HorizontalPadding;
 
-            // Scratch grid: the spine's natural size plus ForkHeadroom empty cells on every side,
-            // giving forks open canvas to branch into. The spine is centered; the occupied region is
-            // measured and cropped by Render, so the unused headroom never reaches the world.
             int gridCols = content.Cols + 2 * ForkHeadroom;
             int gridRows = content.Rows + 2 * ForkHeadroom;
             var grid = new DungeonGrid(gridCols, gridRows, new Point(margin, margin));
 
-            // Phase 1: critical path. Center the spine vertically so the headroom above and
-            // below stays clear for forks in either direction.
             int doorRowMin = gridRows / 2 - 3;
             int doorRowMax = gridRows / 2 + 3;
             const int MaxDoorRowOffset = 2;
@@ -372,8 +340,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     baseRow = rand.Next(doorRowMin, doorRowMax + 1);
                     startRow = ClampRow(baseRow + rand.Next(-MaxDoorRowOffset, MaxDoorRowOffset + 1), gridRows);
                     endRow = ClampRow(baseRow + rand.Next(-MaxDoorRowOffset, MaxDoorRowOffset + 1), gridRows);
-                    // Spine endpoints are inset by ForkHeadroom so its natural width stays unchanged while
-                    // leaving open columns on each side for horizontal (intercardinal) fork branches.
                     start = new Point(ForkHeadroom + EdgeBorder, startRow);
                     endTarget = new Point(gridCols - 1 - EdgeBorder - ForkHeadroom, endRow);
                 }
@@ -399,7 +365,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     }
                 }
 
-                // Each endpoint is a door, a hub's junction, or a plain filler room.
                 startDoor = doorAtStart ? startDoorFactory() : hub ? Junction() : content.CreateFiller(true);
                 grid.Place(startDoor, start.X, start.Y, grid.NextGroupId());
                 var endDoor = doorAtEnd ? endDoorFactory() : hub ? Junction() : content.CreateFiller(true);
@@ -422,7 +387,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
                 for (int spineAttempt = 0; spineAttempt < MaxSpinePlanAttempts; spineAttempt++)
                 {
-                    // Clear everything from the previous attempt except the endpoints and the hub's start.
                     if (spineSteps != null || requiredAnchors != null)
                     {
                         for (int c = 0; c < gridCols; c++)
@@ -437,7 +401,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                         requiredAnchors = null;
                     }
 
-                    // Re-roll noise until the curve has enough vertical range.
                     for (int retry = 0; !_marchesDown && retry < MaxNoiseRetries; retry++)
                     {
                         var fnElev = new FastNoiseLite(rand.Next());
@@ -446,7 +409,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                         elevation = new double[gridCols];
                         for (int c = 0; c < gridCols; c++)
                         {
-                            float n = fnElev.GetNoise(c, 0f); // -1..1
+                            float n = fnElev.GetNoise(c, 0f);
                             elevation[c] = hub || dropsFromSpawn ? baseRow - Math.Abs(n) * ElevationAmplitude : baseRow + n * ElevationAmplitude;
                         }
                         elevation[start.X] = startRow;
@@ -517,7 +480,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     }
                     int spineSpanRows = maxR - minR;
 
-                    // Spine must have exactly one Combat with no bypass around it.
                     int spineCombatCount = grid.CountPlacements(RoomType.Combat);
                     bool spineHasOneCombat = spineCombatCount == 1;
                     bool combatMandatory = !HasCombatBypass(grid, start, endTarget);
@@ -594,7 +556,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 hubStart = bestHubStart;
                 spawn = bestSpawn;
 
-                // Rebuild cost function for downstream consumers.
                 noiseField = PathfindingCost.BuildSimplexNoiseField(grid.Cols, grid.Rows, rand.Next());
                 EdgeCost noiseCostFn = PathfindingCost.FromNoise(noiseField, _typeWeights);
                 EdgeCost shaftAdjacencyAwareCost = ShaftSpacedCost(grid, noiseCostFn);
@@ -611,8 +572,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 };
             }
 
-            // The player spawns on the floor of a non-door endpoint; if both endpoints are
-            // doors, spawn in the most-central spine room instead.
             Point spawnAnchor;
             if (!doorAtStart) spawnAnchor = start;
             else if (!doorAtEnd) spawnAnchor = endTarget;
@@ -649,19 +608,16 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             }
             var spineAndHubSteps = new List<PathStep>(spineSteps ?? new List<PathStep>());
             if (hubStart.HasValue) spineAndHubSteps.AddRange(hubStart.Value.Leg);
-            var spinePath = new DungeonPath(id: 1, role: PathRole.Spine, parent: null, steps: spineAndHubSteps, combatAnchor: spineCombatAnchor, rooms: RoomSteps(grid, requiredAnchors));
+            var spinePath = new DungeonPath(steps: spineAndHubSteps, combatAnchor: spineCombatAnchor, rooms: RoomSteps(grid, requiredAnchors));
             paths.Add(spinePath);
 
             _stats.BranchPlaced = bestBranchPlacement.HasValue;
             if (bestBranchPlacement.HasValue)
             {
                 var bp = bestBranchPlacement.Value;
-                paths.Add(new DungeonPath(id: 2, role: PathRole.ClosedLoopBranch, parent: spinePath, steps: bp.Steps, combatAnchor: bp.CombatAnchor));
+                paths.Add(new DungeonPath(steps: bp.Steps, combatAnchor: bp.CombatAnchor));
             }
 
-            // Phase 2: fork doors, placed before the aux branches so the headroom beside the spine is still open.
-            // Doors keyed by direction (anchors only). Endpoint doors are the spine
-            // start/end; every other direction is a fork branch toward it.
             var doorAnchors = new Dictionary<LayoutDirection, Point>();
             if (startDir.HasValue) doorAnchors[startDir.Value] = start;
             if (endDir.HasValue) doorAnchors[endDir.Value] = endTarget;
@@ -669,8 +625,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             if (startExit.Factory != null) exitAnchors.Add((startExit.Dir, start));
             if (endExit.Factory != null) exitAnchors.Add((endExit.Dir, endTarget));
 
-            // Fork legs route on plain noise with no elevation term, so a branch is free to leave the
-            // spine's row rather than being pulled back toward it.
             EdgeCost forkCostFn = PathfindingCost.FromNoise(noiseField, _typeWeights);
 
             _search.Phase = SearchPhase.Fork;
@@ -725,7 +679,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             _search.Phase = SearchPhase.Tributary;
             TryAddTributaries(grid, paths, trunks, keyPoints, forkCostFn, hubStart.HasValue ? (doorAtEnd ? 1 : -1) : 0, rand);
 
-            // Phase 3: aux branches
             _walkOrigin = spawnRoomAnchor ?? (doorAnchors.Count > 0 ? doorAnchors.First().Value : null);
             _onwardDoors = doorAnchors.Select(kv => (kv.Key, kv.Value)).Concat(exitAnchors).Where(d => d.Item2 != _walkOrigin).ToList();
             _search.Phase = SearchPhase.Aux;
@@ -748,7 +701,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 DumpGrid(grid, _dungeonIndex, baseRow, start, endTarget, requiredAnchors, elevation, stopwatch.ElapsedMilliseconds, slot => borderZones.TryGetValue(slot.GroupId, out int z) ? z : zone);
             }
 
-            // Measure the occupied region: the dungeon's real footprint.
             int minCol = int.MaxValue, minRow = int.MaxValue, maxCol = int.MinValue, maxRow = int.MinValue;
             for (int c = 0; c < grid.Cols; c++)
             {
@@ -835,12 +787,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             int marginX = DungeonPlan.StoneMarginX;
             int marginY = DungeonPlan.StoneMarginY;
 
-            // Rebase the grid so the occupied region's top-left cell sits one margin inside worldOrigin.
-            grid.Origin = new Point(
-                worldOrigin.X + marginX - plan.BoundsMin.X * DungeonGrid.HorizontalSpacing,
-                worldOrigin.Y + marginY - plan.BoundsMin.Y * DungeonGrid.VerticalSpacing);
+            grid.Origin = new Point(worldOrigin.X + marginX - plan.BoundsMin.X * DungeonGrid.HorizontalSpacing, worldOrigin.Y + marginY - plan.BoundsMin.Y * DungeonGrid.VerticalSpacing);
 
-            // Fill stone over the footprint only.
             ushort fill = (ushort)fillTileType;
             for (int x = 0; x < plan.FootprintWidth; x++)
                 for (int y = 0; y < plan.FootprintHeight; y++)
@@ -848,7 +796,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
             content.RefineLayout(grid, rand);
 
-            // Render rooms.
             for (int col = 0; col < grid.Cols; col++)
             {
                 for (int row = 0; row < grid.Rows; row++)
@@ -867,7 +814,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             content.Decorate(grid);
             ApplySideCaps(grid, CollectDeadEndSides(grid), fillTileType);
 
-            // Place furniture.
             for (int col = 0; col < grid.Cols; col++)
             {
                 for (int row = 0; row < grid.Rows; row++)
@@ -899,11 +845,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     if (local != null) cellLocalBindings[new Point(col, row)] = local;
                 }
 
-            // Keep the starting cell and its immediate neighbors clear
             Point spawnGrid = plan.SpawnAnchor;
-            allSlots.RemoveAll(s =>
-                System.Math.Abs(s.GridCoord.X - spawnGrid.X) <= StartRoomSpawnBuffer &&
-                System.Math.Abs(s.GridCoord.Y - spawnGrid.Y) <= StartRoomSpawnBuffer);
+            allSlots.RemoveAll(s => System.Math.Abs(s.GridCoord.X - spawnGrid.X) <= StartRoomSpawnBuffer && System.Math.Abs(s.GridCoord.Y - spawnGrid.Y) <= StartRoomSpawnBuffer);
 
             EncounterSelector.Run(allSlots, content.SpawnBindingsFor, cellLocalBindings, baseDensity, eliteChance, rand);
 
@@ -915,9 +858,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 doors[kv.Key] = MakeDoorPlacement(grid, kv.Value);
         }
 
-        /// <summary>
-        /// Stone left standing on each outer edge of a carved void strip run. Rooms beside a strip clear their own side gutter.
-        /// </summary>
         private const int VoidStripWallThickness = 6;
 
         /// <summary>
@@ -959,7 +899,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             }
         }
 
-        /// <summary>Tile radius (in cells) around the spawn cleared of enemy spawns.</summary>
         private const int StartRoomSpawnBuffer = 1;
 
         private static Point? FindSpawnRoomAnchor(DungeonGrid grid)
@@ -981,7 +920,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             return door;
         };
 
-        /// <summary>Writes the diagnostic grid dump; failures are logged, not thrown.</summary>
         private static void DumpGrid(DungeonGrid grid, int dungeonIndex, int baseRow, Point start, Point endTarget, List<Point> requiredAnchors, double[] elevation, long elapsedMs, Func<GridSlot, int> zoneOf)
         {
             try
@@ -992,7 +930,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     BaseRow = baseRow,
                     StartDoor = start,
                     EndDoor = endTarget,
-                    SpineWaypoints = new List<Point>(anchors),
                     RequiredRoomAnchors = new List<Point>(anchors),
                     Elevation = elevation,
                     ElapsedMilliseconds = elapsedMs,
@@ -1010,7 +947,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             }
         }
 
-        /// <summary>Writes the joined side gap check; failures are logged, not thrown.</summary>
         private static void WriteGapCheck(DungeonGrid grid, int dungeonIndex)
         {
             try
@@ -1036,14 +972,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             if (_diagnostics) Terraria.ModLoader.Logging.PublicLogger.Warn($"[dungeon {_dungeonIndex}] {message}");
         }
 
-        /// <summary>
-        /// Columns kept clear between a spine endpoint and a void strip.
-        /// </summary>
         private const int StripEndpointMargin = 4;
-
-        /// <summary>
-        /// Minimum columns between two void strips.
-        /// </summary>
         private const int MinStripGap = 3;
 
         /// <summary>
@@ -1088,15 +1017,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             return targetsWithStrips;
         }
 
-        /// <summary>Clamps a row inside the playable area, leaving room for 2-row stair footprints.</summary>
-        private static int ClampRow(int row, int gridRows)
-        {
-            int min = EdgeBorder;
-            int max = gridRows - 1 - EdgeBorder;
-            min = Math.Max(min, 1);
-            max = Math.Min(max, gridRows - 2);
-            return Math.Max(min, Math.Min(max, row));
-        }
+        private static int ClampRow(int row, int gridRows) => Math.Max(EdgeBorder, Math.Min(gridRows - 1 - EdgeBorder, row));
 
         /// <summary>True if there's a start-to-end route that bypasses every CombatRoom.</summary>
         private static bool HasCombatBypass(DungeonGrid grid, Point startDoor, Point endDoor)
@@ -1145,7 +1066,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         private static HashSet<Point> ForwardCells(DungeonGrid grid, Point origin, LayoutDirection dir) => DirectedReach(grid, origin, dir.Delta(), towardStart: false);
 
         /// <param name="towardStart">
-        /// Search backward: collect the cells a player can walk from to <paramref name="start"/>, rather than to from it.
+        /// Collect the cells a player can walk from to <paramref name="start"/>.
         /// </param>
         private static HashSet<Point> DirectedReach(DungeonGrid grid, Point start, Point forward, bool towardStart)
         {
@@ -1319,7 +1240,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     if (!GridRoom.Connects(slot, d.side, nSlot)) continue;
                     if (parent.TryGetValue(n, out var par))
                     {
-                        // Visited. Cycle iff it's not the parent we came from.
                         if (par != p && parent[p] != n) return false;
                     }
                     else
@@ -1469,23 +1389,18 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
                 if (success.HasValue) return success;
 
-                // Every (nodeA, nodeB) at this position failed to close.
-                // Roll the combat back and try a fresh position.
                 grid.Clear(branchCombat, posCandidate.X, posCandidate.Y);
             }
 
             return null;
         }
 
-        /// <summary>Minimum cell distance an extra exit door must keep from any other door.</summary>
         private const int MinExitDoorSpacing = 8;
 
-        // Aux branch tuning
         private const int MaxAuxNodeManhattan = 10;
         private const int MinAuxNodeManhattan = 3;
         private const int MinDeadEndDepth = 3;
         private const int MaxDeadEndDepth = 6;
-        // Per-aux-branch internal retries.
         private const int AuxNodePickAttempts = 12;
         private const int AuxCombatPositionAttempts = 8;
 
@@ -1532,11 +1447,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             {
                 var parent = paths[rand.Next(parentLimit)];
                 bool closedLoop = rand.Next(2) == 0;
-                int newId = paths.Count + 1;
 
-                DungeonPath result = UnlessTrapping(grid, () => closedLoop
-                    ? TryAddClosedLoopAux(grid, parent, newId, costFn, gridCols, gridRows, rand)
-                    : TryAddDeadEndAux(grid, parent, newId, costFn, gridCols, gridRows, rand));
+                DungeonPath result = UnlessTrapping(grid, () => closedLoop ? TryAddClosedLoopAux(grid, parent, costFn, gridCols, gridRows, rand) : TryAddDeadEndAux(grid, parent, costFn, gridCols, gridRows, rand));
 
                 if (result != null)
                 {
@@ -1553,7 +1465,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// Picks two nearby parent nodes and routes a closed-loop branch
         /// between them. Loops crossing the parent's combat get their own combat.
         /// </summary>
-        private DungeonPath TryAddClosedLoopAux(DungeonGrid grid, DungeonPath parent, int newId, EdgeCost costFn, int gridCols, int gridRows, Random rand)
+        private DungeonPath TryAddClosedLoopAux(DungeonGrid grid, DungeonPath parent, EdgeCost costFn, int gridCols, int gridRows, Random rand)
         {
             var nodes = BranchNodes(grid, parent.Steps, parent.Rooms);
             if (nodes.Count < 2) return null;
@@ -1569,16 +1481,13 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
                 bool needsCombat = parent.ClosedLoopAcrossCombat(a.Anchor, b.Anchor);
 
-                DungeonPath placed = needsCombat
-                    ? TryAuxAcrossCombat(grid, parent, a, b, newId, costFn, gridCols, gridRows, rand)
-                    : TryAuxSameSide(grid, parent, a, b, newId, costFn, rand);
+                DungeonPath placed = needsCombat ? TryAuxAcrossCombat(grid, a, b, costFn, gridCols, gridRows, rand) : TryAuxSameSide(grid, a, b, costFn);
                 if (placed != null) return placed;
             }
             return null;
         }
 
-        /// <summary>Same-side closed loop: a single A* leg, no new combat.</summary>
-        private DungeonPath TryAuxSameSide(DungeonGrid grid, DungeonPath parent, PathStep a, PathStep b, int newId, EdgeCost costFn, Random rand)
+        private DungeonPath TryAuxSameSide(DungeonGrid grid, PathStep a, PathStep b, EdgeCost costFn)
         {
             var legSteps = _search.FindPath(a.Anchor, b.Anchor, a.Cell, costFn);
             if (legSteps == null) return null;
@@ -1586,11 +1495,10 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             foreach (var s in legSteps)
                 grid.Place(s.Cell, s.Anchor.X, s.Anchor.Y, grid.NextGroupId());
 
-            return new DungeonPath(id: newId, role: PathRole.ClosedLoopBranch, parent: parent, steps: legSteps, combatAnchor: null);
+            return new DungeonPath(steps: legSteps, combatAnchor: null);
         }
 
-        /// <summary>Across-combat closed loop: place a third combat, route two A* legs through it.</summary>
-        private DungeonPath TryAuxAcrossCombat(DungeonGrid grid, DungeonPath parent, PathStep a, PathStep b, int newId, EdgeCost costFn, int gridCols, int gridRows, Random rand)
+        private DungeonPath TryAuxAcrossCombat(DungeonGrid grid, PathStep a, PathStep b, EdgeCost costFn, int gridCols, int gridRows, Random rand)
         {
             int midX = (a.Anchor.X + b.Anchor.X) / 2;
             int midY = (a.Anchor.Y + b.Anchor.Y) / 2;
@@ -1638,13 +1546,12 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 combined.AddRange(leg1);
                 combined.AddRange(leg2);
 
-                return new DungeonPath(id: newId, role: PathRole.ClosedLoopBranch, parent: parent, steps: combined, combatAnchor: pos);
+                return new DungeonPath(steps: combined, combatAnchor: pos);
             }
             return null;
         }
 
-        /// <summary>Dead-end aux branch terminating in a ChestRoom.</summary>
-        private DungeonPath TryAddDeadEndAux(DungeonGrid grid, DungeonPath parent, int newId, EdgeCost costFn, int gridCols, int gridRows, Random rand)
+        private DungeonPath TryAddDeadEndAux(DungeonGrid grid, DungeonPath parent, EdgeCost costFn, int gridCols, int gridRows, Random rand)
         {
             var nodes = BranchNodes(grid, parent.Steps, parent.Rooms);
             if (nodes.Count == 0) return null;
@@ -1661,7 +1568,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 {
                     var (dx, dy) = dirs[(dirStart + di) % 4];
                     int depth = MinDeadEndDepth + rand.Next(MaxDeadEndDepth - MinDeadEndDepth + 1);
-                    var branch = TryDeadEndTo(grid, parent, nodeA, new Point(nodeA.Anchor.X + dx * depth, nodeA.Anchor.Y + dy * depth), newId, costFn, gridCols, gridRows, rand);
+                    var branch = TryDeadEndTo(grid, nodeA, new Point(nodeA.Anchor.X + dx * depth, nodeA.Anchor.Y + dy * depth), costFn, gridCols, gridRows, rand);
                     if (branch != null) return branch;
                 }
             }
@@ -1673,7 +1580,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// then rolls whether the chest room becomes a treasure door. Leaves the grid unchanged and returns null on failure.
         /// A target farther than <paramref name="nodeA"/> toward one of the dungeon's doors is rejected.
         /// </summary>
-        private DungeonPath TryDeadEndTo(DungeonGrid grid, DungeonPath parent, PathStep nodeA, Point target, int newId, EdgeCost costFn, int gridCols, int gridRows, Random rand)
+        private DungeonPath TryDeadEndTo(DungeonGrid grid, PathStep nodeA, Point target, EdgeCost costFn, int gridCols, int gridRows, Random rand)
         {
             if (_doorMoves.Includes(new Point(target.X - nodeA.Anchor.X, target.Y - nodeA.Anchor.Y))) return null;
             if (target.X < EdgeBorder + 1 || target.X >= gridCols - EdgeBorder - 1) return null;
@@ -1703,7 +1610,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 _treasureDoors++;
             }
 
-            return new DungeonPath(id: newId, role: PathRole.DeadEndBranch, parent: parent, steps: legSteps, combatAnchor: null, placeholderAnchor: target);
+            return new DungeonPath(steps: legSteps, combatAnchor: null, placeholderAnchor: target);
         }
 
         private const double TreasureDoorBaseChance = 0.15;
@@ -1712,14 +1619,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         private const double TreasureDoorFalloff = 0.5;
         private const double InlineTreasureDoorChance = 0.02;
 
-        /// <summary>
-        /// Cells kept between an inline treasure door and the dungeon's edge doors or spawn room.
-        /// </summary>
         private const int InlineTreasureDoorClearance = 3;
-
-        /// <summary>
-        /// Minimum cells between any two treasure doors in one dungeon.
-        /// </summary>
         private const int TreasureDoorSpacing = 6;
 
         private bool NearTreasureDoor(DungeonGrid grid, Point cell)
@@ -1852,7 +1752,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         {
             for (int tries = 0; tries < room.Cell.Openings.Length && !HasRequiredConnections(grid, room) && HasFreeOpening(grid, room); tries++)
             {
-                var branch = UnlessTrapping(grid, () => rand.Next(2) == 0 ? TryJunctionReward(grid, paths[0], room, paths.Count + 1, costFn, gridCols, gridRows, rand) : TryJunctionLoop(grid, paths, paths[0], room, paths.Count + 1, start, end, bypassBefore, costFn, rand));
+                var branch = UnlessTrapping(grid, () => rand.Next(2) == 0 ? TryJunctionReward(grid, room, costFn, gridCols, gridRows, rand) : TryJunctionLoop(grid, paths, room, start, end, bypassBefore, costFn, rand));
                 if (branch != null) paths.Add(branch);
             }
             return HasRequiredConnections(grid, room);
@@ -1938,24 +1838,9 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             return runs.OrderByDescending(r => r.Count).ToList();
         }
 
-        /// <summary>
-        /// Most rooms <see cref="TryRerouteLandmark"/> cuts from a run.
-        /// </summary>
         private const int MaxRerouteCut = 6;
-
-        /// <summary>
-        /// Cells around the cut where <see cref="TryRerouteLandmark"/> may place the landmark's footprint.
-        /// </summary>
         private const int RerouteReach = 2;
-
-        /// <summary>
-        /// Score added in <see cref="TryRerouteLandmark"/> to a spot whose footprint covers none of the cut cells.
-        /// </summary>
         private const double OffCutPenalty = 4;
-
-        /// <summary>
-        /// Landmark spots tried per room in <see cref="TryRerouteLandmark"/>.
-        /// </summary>
         private const int RerouteSpotTries = 6;
 
         /// <summary>
@@ -2039,7 +1924,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     if (!bypassBefore && HasCombatBypass(grid, start, end)) continue;
 
                     var step = new PathStep(room, anchor);
-                    paths.Add(new DungeonPath(id: paths.Count + 1, role: PathRole.ClosedLoopBranch, parent: paths[0], steps: legIn.Concat(legOut).ToList(), combatAnchor: null, rooms: new List<PathStep> { step }));
+                    paths.Add(new DungeonPath(steps: legIn.Concat(legOut).ToList(), combatAnchor: null, rooms: new List<PathStep> { step }));
                     if (!SettleRoom(grid, paths, step, start, end, bypassBefore, costFn, gridCols, gridRows, rand)) continue;
                     if (_walkOrigin.HasValue && _onwardDoors.Count > 0 && CountTrapped(grid) > trappedBefore) continue;
                     return true;
@@ -2158,9 +2043,9 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// </summary>
         private DungeonPath TryBranchToRoom(DungeonGrid grid, List<DungeonPath> paths, GridRoom room, EdgeCost costFn, int gridCols, int gridRows, Random rand)
         {
-            var nodes = paths.SelectMany(path => BranchNodes(grid, path.Steps, path.Rooms).Select(node => (node, path))).Where(n => StillPlaced(grid, n.node)).ToList();
+            var nodes = paths.SelectMany(path => BranchNodes(grid, path.Steps, path.Rooms)).Where(node => StillPlaced(grid, node)).ToList();
             ShuffleInPlace(nodes, rand);
-            foreach (var (node, parent) in nodes.Take(RoomBranchNodes))
+            foreach (var node in nodes.Take(RoomBranchNodes))
             {
                 for (int t = 0; t < RoomBranchTargets; t++)
                 {
@@ -2181,7 +2066,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     }
                     foreach (var s in leg)
                         grid.Place(s.Cell, s.Anchor.X, s.Anchor.Y, grid.NextGroupId());
-                    return new DungeonPath(id: paths.Count + 1, role: PathRole.DeadEndBranch, parent: parent, steps: leg, combatAnchor: null, placeholderAnchor: target);
+                    return new DungeonPath(steps: leg, combatAnchor: null, placeholderAnchor: target);
                 }
             }
             return null;
@@ -2302,11 +2187,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 var outside = new Point(room.Anchor.X + opening.OutsideCell.X, room.Anchor.Y + opening.OutsideCell.Y);
                 if (!IsEmptyCell(grid, outside.X, outside.Y)) continue;
 
-                var branch = UnlessTrapping(grid, () => TryGrowReward(grid, paths[0], room, opening, paths.Count + 1, rand));
+                var branch = UnlessTrapping(grid, () => TryGrowReward(grid, room, opening, rand));
                 if (branch != null) _stats.GrownRewards++;
                 else
                 {
-                    branch = UnlessTrapping(grid, () => TryJunctionLoop(grid, paths, paths[0], room, paths.Count + 1, start, end, bypassBefore, costFn, rand));
+                    branch = UnlessTrapping(grid, () => TryJunctionLoop(grid, paths, room, start, end, bypassBefore, costFn, rand));
                     if (branch != null) _stats.GrownLoops++;
                 }
                 if (branch != null) paths.Add(branch);
@@ -2318,7 +2203,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// to their type weights and ending in a chest room no farther toward a door than <paramref name="room"/>, then rolls
         /// whether the chest room becomes a treasure door. Leaves the grid unchanged and returns null on failure.
         /// </summary>
-        private DungeonPath TryGrowReward(DungeonGrid grid, DungeonPath parent, PathStep room, RoomOpening opening, int newId, Random rand)
+        private DungeonPath TryGrowReward(DungeonGrid grid, PathStep room, RoomOpening opening, Random rand)
         {
             var steps = _search.Grow(room.Anchor, room.Cell, opening, _content.CreateChest(true), MinDeadEndDepth, MaxDeadEndDepth, GrowWeight, _content.MaxPlainRun, anchor => !_doorMoves.Includes(new Point(anchor.X - room.Anchor.X, anchor.Y - room.Anchor.Y)), rand, GrowExpansions);
             if (steps == null) return null;
@@ -2332,7 +2217,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 grid.Place(_content.CreateTreasureDoor(true), target.X, target.Y, grid.NextGroupId());
                 _treasureDoors++;
             }
-            return new DungeonPath(id: newId, role: PathRole.DeadEndBranch, parent: parent, steps: steps.Take(steps.Count - 1).ToList(), combatAnchor: null, placeholderAnchor: target);
+            return new DungeonPath(steps: steps.Take(steps.Count - 1).ToList(), combatAnchor: null, placeholderAnchor: target);
         }
 
         private double GrowWeight(GridRoom room) => _typeWeights.TryGetValue(room.GetType(), out double weight) ? 1 / weight : 1;
@@ -2341,7 +2226,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         private const int JunctionRewardReach = 5;
         private const int JunctionLoopTargets = 6;
 
-        private DungeonPath TryJunctionReward(DungeonGrid grid, DungeonPath parent, PathStep room, int newId, EdgeCost costFn, int gridCols, int gridRows, Random rand)
+        private DungeonPath TryJunctionReward(DungeonGrid grid, PathStep room, EdgeCost costFn, int gridCols, int gridRows, Random rand)
         {
             var openings = new List<RoomOpening>(room.Cell.Openings);
             ShuffleInPlace(openings, rand);
@@ -2350,8 +2235,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 var outside = new Point(room.Anchor.X + opening.OutsideCell.X, room.Anchor.Y + opening.OutsideCell.Y);
                 if (!IsEmptyCell(grid, outside.X, outside.Y)) continue;
 
-                // Aim out of the opening and away from the room's middle, since the path through the room
-                // usually continues straight out of the openings on the other rows.
                 var along = opening.Side.Step();
                 bool horizontal = along.X != 0;
                 var perp = horizontal ? new Point(0, 1) : new Point(1, 0);
@@ -2365,7 +2248,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     int side = rand.Next(JunctionRewardReach);
                     if (ahead + side < MinDeadEndDepth) continue;
                     var target = new Point(outside.X + along.X * ahead + perp.X * away * side, outside.Y + along.Y * ahead + perp.Y * away * side);
-                    var branch = TryDeadEndTo(grid, parent, room, target, newId, costFn, gridCols, gridRows, rand);
+                    var branch = TryDeadEndTo(grid, room, target, costFn, gridCols, gridRows, rand);
                     if (branch != null) return branch;
                 }
             }
@@ -2376,7 +2259,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// Routes a loop from <paramref name="room"/> back to a nearby branch node on any path. A loop that opens a
         /// route around every combat room is rolled back.
         /// </summary>
-        private DungeonPath TryJunctionLoop(DungeonGrid grid, List<DungeonPath> paths, DungeonPath parent, PathStep room, int newId, Point start, Point end, bool bypassBefore, EdgeCost costFn, Random rand)
+        private DungeonPath TryJunctionLoop(DungeonGrid grid, List<DungeonPath> paths, PathStep room, Point start, Point end, bool bypassBefore, EdgeCost costFn, Random rand)
         {
             var targets = new List<PathStep>();
             foreach (var path in paths)
@@ -2406,7 +2289,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     continue;
                 }
 
-                return new DungeonPath(id: newId, role: PathRole.ClosedLoopBranch, parent: parent, steps: legSteps, combatAnchor: null);
+                return new DungeonPath(steps: legSteps, combatAnchor: null);
             }
             return null;
         }
@@ -2504,7 +2387,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             var steps = new List<PathStep> { shaft, landing };
             steps.AddRange(plan.Steps);
             steps.Add(new PathStep(door, doorPos));
-            paths.Add(new DungeonPath(id: paths.Count + 1, role: PathRole.DeadEndBranch, parent: paths[0], steps: steps, combatAnchor: null, placeholderAnchor: doorPos, rooms: RoomSteps(grid, plan.RequiredAnchors)));
+            paths.Add(new DungeonPath(steps: steps, combatAnchor: null, placeholderAnchor: doorPos, rooms: RoomSteps(grid, plan.RequiredAnchors)));
             return doorPos;
         }
 
@@ -2545,27 +2428,14 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             return null;
         }
 
-        // Per-candidate retries of the sub-spine before giving up on that attach cell.
         private const int ForkSpineAttempts = 2;
-
-        // Number of attach cells the first (rich) fork pass tries before falling back.
         private const int ForkCandidateTries = 8;
-
-        // Placement attempts per fork node and per fork door.
         private const int ForkPlacementAttempts = 8;
-
-        // Fork legs route through open headroom where a real route is short; a doomed leg should bail
-        // quickly rather than burn the full spine expansion budget across dozens of attempts.
         private const int ForkLegMaxExpansions = 400;
 
         /// <summary>
-        /// Places a fork door toward <paramref name="dir"/> as a secondary critical path. A short
-        /// hand-built punch (shaft + landing) drops from an exposed mid-spine cell out of the dense
-        /// spine band into the clear headroom; from that landing an A* sub-spine winds through two of
-        /// the dungeon's required rooms to a horizontal door (so it reads like a second spine). Every
-        /// attach cell is retried several times for a long, feature-rich branch; only if none can grow
-        /// one does a short fallback door place, so the connection is never lost. Attaches away from
-        /// the spine start so the door tends toward the middle/end. Returns the door anchor, or null.
+        /// Drops a shaft and landing from an exposed spine filler into the headroom, then routes a sub-spine through
+        /// two required rooms to a door. Falls back to a short door beside the landing when no sub-spine fits.
         /// </summary>
         /// <param name="driftX">
         /// The column direction a straight North or South fork drifts in.
@@ -2580,19 +2450,13 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
             Point delta = dir.Delta();
             int dy = System.Math.Sign(delta.Y);
-            if (dy == 0) return null;  // forks always carry a vertical component
+            if (dy == 0) return null;
             int dx = delta.X == 0 ? driftX : System.Math.Sign(delta.X);
             MoveMask backward = MoveMasks.Toward(new Point(0, -dy));
-
-            // Intercardinal forks (a horizontal component in the direction) read as side branches and
-            // lean horizontal; only a true North/South fork leans into the vertical headroom.
             bool favorHorizontal = delta.X != 0;
 
-            const int ForkStartMargin = 6;   // keep misc doors away from the entrance
+            const int ForkStartMargin = 6;
 
-            // Exposed spine fillers at the band's edge: the column is open for three cells in the
-            // fork's direction, so a one-pair punch lands in clear headroom. Away from the start so
-            // the door tends toward the middle/end rather than the beginning.
             float spineMiddleRow = paths[0].Steps.Count > 0 ? (paths[0].Steps.Min(s => s.Anchor.Y) + paths[0].Steps.Max(s => s.Anchor.Y)) / 2f : spineStart.Y;
             var candidates = new List<PathStep>();
             for (int p = 0; p < parentLimit; p++)
@@ -2610,8 +2474,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             ShuffleInPlace(candidates, rand);
             int tries = System.Math.Min(candidates.Count, ForkCandidateTries);
 
-            // First pass: try hard for a long, feature-rich sub-spine. Each attach cell gets several
-            // randomized attempts; a chain shorter than the minimum span is rejected and retried.
             for (int t = 0; t < tries; t++)
             {
                 int c = candidates[t].Anchor.X;
@@ -2635,8 +2497,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 grid.Clear(shaft, shaftPos.X, shaftPos.Y);
             }
 
-            // Last resort: a short door beside the landing so the connection is never lost. Rare,
-            // since the headroom almost always admits a full sub-spine.
             for (int t = 0; t < tries; t++)
             {
                 int c = candidates[t].Anchor.X;
@@ -2659,7 +2519,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 grid.Place(landing, b0.X, b0.Y, grid.NextGroupId());
                 grid.Place(fbDoor, fb.X, fb.Y, grid.NextGroupId());
                 var steps = new List<PathStep> { new PathStep(shaft, shaftPos), new PathStep(landing, b0), new PathStep(fbDoor, fb) };
-                paths.Add(new DungeonPath(id: paths.Count + 1, role: PathRole.DeadEndBranch, parent: paths[0], steps: steps, combatAnchor: null, placeholderAnchor: fb));
+                paths.Add(new DungeonPath(steps: steps, combatAnchor: null, placeholderAnchor: fb));
                 _stats.ForkStubs++;
                 LogWarn($"OvermorrowDungeon: {dir} fork fell back to a short exit (no sub-spine fit).");
                 return fb;
@@ -2667,7 +2527,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             return null;
         }
 
-        // Spine attach cells and join targets tried per tributary before its band is skipped.
         private const int TributaryAttachTries = 3;
         private const int TributaryTargetTries = 3;
         private const int TributaryExpansionsPerCell = 80;
@@ -2709,7 +2568,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                         if ((tributary = TryTributaryFrom(grid, attach, dy, towardSide, backward, joinable, gatedPairs, noRooms, costFn)) != null) break;
                     if (tributary == null) continue;
 
-                    paths.Add(new DungeonPath(id: paths.Count + 1, role: PathRole.ClosedLoopBranch, parent: trunk, steps: tributary, combatAnchor: null));
+                    paths.Add(new DungeonPath(steps: tributary, combatAnchor: null));
                     joinable.AddRange(tributary);
                     _stats.TributariesPlaced++;
                 }
@@ -2755,29 +2614,12 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             return null;
         }
 
-        // Feature rooms marched along a fork and the minimum it must span (cells, Manhattan from the
-        // punch landing to the door) to count as a real branch rather than a stubby exit.
         private const int ForkFeatureCount = 2;
         private const int MinForkSpan = 10;
 
-        /// <summary>
-        /// Per-leg reach of a fork sub-spine. An intercardinal fork (a diagonal climb) leans
-        /// horizontal so it reads as a side branch rather than a vertical plunge; a true vertical
-        /// (North/South) fork leans into the tall headroom instead. Returns the min and span of the
-        /// random column and row advance per leg.
-        /// </summary>
         private static (int colMin, int colSpan, int rowMin, int rowSpan) ForkReach(bool favorHorizontal)
             => favorHorizontal ? (4, 4, 1, 3) : (1, 2, 3, 5);
 
-        /// <summary>
-        /// Routes the sub-spine of a fork through the clear headroom: marches <see cref="ForkFeatureCount"/>
-        /// of the dungeon's required rooms outward from the punch landing <paramref name="b0"/>,
-        /// A*-linking each (the legs pick up the dungeon's lounges and bookshelves), then a horizontal
-        /// door past the last room. An intercardinal fork leans horizontal, a vertical fork leans into
-        /// the headroom (<see cref="ForkReach"/>). Rejects (and rolls back) a chain that does not reach
-        /// <see cref="MinForkSpan"/> so the result is never a stubby exit. Returns the door anchor, or
-        /// null if nothing routed. No leg moves in a <paramref name="forbidden"/> direction.
-        /// </summary>
         private Point? TryHeadroomSpine(DungeonGrid grid, Point b0, GridRoom startCell, int dx, int dy, bool favorHorizontal, MoveMask forbidden, Func<GridRoom> doorFactory, EdgeCost costFn, int gridCols, int gridRows, Random rand, List<PathStep> prefix, List<DungeonPath> paths)
         {
             var factories = new List<Func<GridRoom>>(_requiredRooms);
@@ -2812,7 +2654,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 return null;
             }
 
-            paths.Add(new DungeonPath(id: paths.Count + 1, role: PathRole.DeadEndBranch, parent: paths[0], steps: steps, combatAnchor: null, placeholderAnchor: doorAnchor.Value));
+            paths.Add(new DungeonPath(steps: steps, combatAnchor: null, placeholderAnchor: doorAnchor.Value));
             return doorAnchor;
         }
 
@@ -2821,13 +2663,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// </summary>
         private static bool PassThroughSuffices(GridRoom room) => room.Openings.Any(a => room.Openings.Any(b => room.HasRequiredConnections(o => o.Equals(a) || o.Equals(b))));
 
-        /// <summary>
-        /// Places one feature room (built by <paramref name="factory"/>, marked a planner feature so
-        /// corridors may dock against it) a leg's reach toward (<paramref name="dx"/>, <paramref name="dy"/>)
-        /// from the chain's current end, then A*-routes the corridor that links them. On success the
-        /// room and corridor are committed, appended to <paramref name="placed"/>/<paramref name="steps"/>,
-        /// and the chain end advances. Returns false (grid left clean for this node) if nothing fit.
-        /// </summary>
         private bool TryLinkForkNode(DungeonGrid grid, Func<GridRoom> factory, int dx, int dy, bool favorHorizontal, MoveMask forbidden, EdgeCost costFn, int gridCols, int gridRows, Random rand, List<(GridRoom cell, Point anchor)> placed, List<PathStep> steps, ref Point prevAnchor, ref GridRoom prevCell)
         {
             var proto = factory();
@@ -2836,8 +2671,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             int ch = proto.CellHeight;
             var (colMin, colSpan, rowMin, rowSpan) = ForkReach(favorHorizontal);
 
-            const int Attempts = ForkPlacementAttempts;
-            for (int i = 0; i < Attempts; i++)
+            for (int i = 0; i < ForkPlacementAttempts; i++)
             {
                 int col = prevAnchor.X + dx * (colMin + rand.Next(colSpan));
                 int row = prevAnchor.Y + dy * (rowMin + rand.Next(rowSpan));
@@ -2873,19 +2707,12 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             return false;
         }
 
-        /// <summary>
-        /// Caps the fork with a horizontal door a leg's reach past the chain's end, A*-routing the
-        /// final corridor to it. Committed cells are appended to <paramref name="placed"/>/<paramref name="steps"/>.
-        /// Returns the door anchor, or null (grid left clean for this attempt) if nothing fit.
-        /// </summary>
         private Point? TryLinkForkDoor(DungeonGrid grid, Point prevAnchor, GridRoom prevCell, int dx, int dy, bool favorHorizontal, MoveMask forbidden, Func<GridRoom> doorFactory, EdgeCost costFn, int gridCols, int gridRows, Random rand, List<(GridRoom cell, Point anchor)> placed, List<PathStep> steps)
         {
             var (colMin, colSpan, _, _) = ForkReach(favorHorizontal);
 
-            const int Attempts = ForkPlacementAttempts;
-            for (int i = 0; i < Attempts; i++)
+            for (int i = 0; i < ForkPlacementAttempts; i++)
             {
-                // The door opens left/right, so its approach is horizontal regardless of the fork's bias.
                 int col = prevAnchor.X + dx * (colMin + rand.Next(colSpan));
                 int row = prevAnchor.Y + dy * rand.Next(3);
                 if (!InColBounds(gridCols, col) || !InVerticalBounds(gridRows, row)) continue;
@@ -3061,11 +2888,9 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     {
                         int nx = ix + dx;
                         int ny = iy + dy;
-                        // Skip cells inside the room's own footprint.
-                        if (nx >= anchor.X && nx < anchor.X + w
-                         && ny >= anchor.Y && ny < anchor.Y + h) continue;
+                        if (nx >= anchor.X && nx < anchor.X + w && ny >= anchor.Y && ny < anchor.Y + h) continue;
                         var slot = grid.GetSlot(nx, ny);
-                        if (slot == null) continue;   // off-grid is empty
+                        if (slot == null) continue;
                         if (!slot.IsEmpty) return false;
                     }
                 }

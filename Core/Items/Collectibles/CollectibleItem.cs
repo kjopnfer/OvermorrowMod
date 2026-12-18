@@ -26,8 +26,7 @@ namespace OvermorrowMod.Core.Items.Collectibles
         protected abstract CollectibleBonus[] Bonuses { get; }
 
         /// <summary>
-        /// Effects not expressed as <see cref="Bonuses"/> (the bespoke flags set in
-        /// <see cref="OnConsumed"/>). Each resolves to a localized description line.
+        /// Effects set in <see cref="OnApplied"/>. Each resolves to a localized description line.
         /// </summary>
         protected virtual CollectibleEffect[] DescribedEffects => null;
 
@@ -101,8 +100,7 @@ namespace OvermorrowMod.Core.Items.Collectibles
         }
 
         /// <summary>
-        /// Sets any non-stat effect flags on the player. Stat bonuses
-        /// declared in <see cref="Bonuses"/> are already applied before this runs.
+        /// Runs after <see cref="Bonuses"/> are applied.
         /// </summary>
         protected virtual void OnApplied(Player player) { }
 

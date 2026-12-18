@@ -37,7 +37,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             float playerChargeBonus = 0.25f * Main.player[Projectile.owner].GetModPlayer<GunPlayer>().FarlanderSpeedBoost;
             float countRate = 1;
 
-            // Apply rate penalty if the player is moving the mouse around very quickly
             float mouseSpeed = Math.Abs(Main.lastMouseX - Main.mouseX);
             if (AICounter < maxChargeTime) countRate = MathHelper.Lerp(1f, 0.05f, Utils.Clamp(mouseSpeed, 0, 35) / 35f);
 
@@ -48,9 +47,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             if (Main.mouseLeft)
             {
-                // Initially, the projectile would sometimes die before the gun was fired, resetting the counter
-                // Thus, the gun would have a max inaccuracy shot even though it was fully charged
-                // This fixes the issue by giving a brief window to always allow the gun to fire before resetting the counter
                 DeathFlag = 1;
                 Projectile.timeLeft = 10;
             }

@@ -7,8 +7,7 @@ using Terraria.ModLoader;
 namespace OvermorrowMod.Content.Items.Archives.Armor
 {
     /// <summary>
-    /// Drives the Relic Mantle: on a critical hit it may spawn an orbiting energy (a <see cref="RelicBolt"/>),
-    /// each energy grants defense up to a cap, and double-tapping down launches every energy at the cursor.
+    /// Double-tapping down launches the oldest orbiting <see cref="RelicBolt"/> for damage equal to current defense.
     /// </summary>
     public class RelicArmorPlayer : ModPlayer
     {
@@ -38,8 +37,7 @@ namespace OvermorrowMod.Content.Items.Archives.Armor
             if (!relicArmorEquipped || !hit.Crit || Player.whoAmI != Main.myPlayer) return;
             if (Main.rand.NextFloat() >= StrikeChance) return;
 
-            Projectile.NewProjectile(Player.GetSource_Misc("RelicArmor"), Player.Center, Vector2.Zero,
-                ModContent.ProjectileType<RelicBolt>(), 0, 0f, Player.whoAmI);
+            Projectile.NewProjectile(Player.GetSource_Misc("RelicArmor"), Player.Center, Vector2.Zero, ModContent.ProjectileType<RelicBolt>(), 0, 0f, Player.whoAmI);
         }
 
         public override void PostUpdate()
@@ -51,7 +49,7 @@ namespace OvermorrowMod.Content.Items.Archives.Armor
             {
                 if (doubleTapWindow > 0)
                 {
-                    LaunchEnergies();
+                    LaunchOldestEnergy();
                     doubleTapWindow = 0;
                 }
                 else
@@ -63,12 +61,10 @@ namespace OvermorrowMod.Content.Items.Archives.Armor
             prevDown = down;
         }
 
-        private void LaunchEnergies()
+        private void LaunchOldestEnergy()
         {
             if (!relicArmorEquipped) return;
 
-            // Launch a single energy (the oldest) per double-tap. Its damage is the defense right now,
-            // before this energy is expended, so each successive shot deals a little less.
             RelicBolt next = null;
             Projectile nextProj = null;
             for (int i = 0; i < Main.maxProjectiles; i++)

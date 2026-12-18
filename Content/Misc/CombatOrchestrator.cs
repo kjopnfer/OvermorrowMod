@@ -212,7 +212,6 @@ namespace OvermorrowMod.Content.Misc
         {
             NPC.ShowNameOnHover = false;
 
-            // Cleanup phase
             if (isCleaningUp)
             {
                 cleanupTimer++;
@@ -229,7 +228,6 @@ namespace OvermorrowMod.Content.Misc
                 capturedAnchor = true;
             }
 
-            // Drops chest
             if (!isRevealed)
             {
                 NPC.position = anchorPosition;
@@ -478,7 +476,7 @@ namespace OvermorrowMod.Content.Misc
         private static readonly int MaxStallTicks = ModUtils.SecondsToTicks(60);
 
         /// <summary>
-        /// Counts the wave's living enemies. One that leaves the room or stays inside solid tiles is despawned, and the rest are despawned once the fight stalls, so the fight can always end.
+        /// Despawns enemies that leave the room or stay inside solid tiles, and the whole wave once the fight stalls.
         /// </summary>
         private void UpdateCombat(CombatDoor_TE left, CombatDoor_TE right)
         {
@@ -713,7 +711,6 @@ namespace OvermorrowMod.Content.Misc
             pendingSpawns.Clear();
         }
 
-        // Tiles above the floor that gravity-less enemies are lifted to when spawned.
         private const int FlyingSpawnHeightTiles = 6;
 
         private NPC SpawnEnemy(int npcType, int tileX, int floorRow, Player target)
@@ -833,7 +830,6 @@ namespace OvermorrowMod.Content.Misc
             LeftDoor?.MarkRewardPending();
             RightDoor?.BeginVanish();
 
-            // Reveal the chest and allow for gravity
             isRevealed = true;
             NPC.noGravity = false;
             NPC.noTileCollide = false;
@@ -879,7 +875,6 @@ namespace OvermorrowMod.Content.Misc
                 else if (frame > targetFrame) frame--;
             }
 
-            // Buildup wobble
             if (openingBuildupTimer > 0)
             {
                 int elapsed = OpeningBuildupDuration - openingBuildupTimer;
@@ -889,7 +884,7 @@ namespace OvermorrowMod.Content.Misc
                 NPC.rotation = (float)System.Math.Sin(elapsed * freq) * strength;
                 wobbleTimer = 0;
             }
-            else if (hasImpacted && !isOpen && frame == 0) // Idle wobble while closed
+            else if (hasImpacted && !isOpen && frame == 0)
             {
                 if (wobbleTimer == 0)
                 {

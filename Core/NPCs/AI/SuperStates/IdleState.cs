@@ -1,6 +1,5 @@
 using OvermorrowMod.Common;
 using System.Collections.Generic;
-using System.Linq;
 using Terraria;
 
 namespace OvermorrowMod.Core.NPCs
@@ -29,7 +28,7 @@ namespace OvermorrowMod.Core.NPCs
             {
                 currentSubstate = null;
                 OvermorrowNPC.IdleCounter--;
-                return; // Don't switch substates yet
+                return;
             }
 
             if (currentSubstate == null || currentSubstate.IsFinished)
@@ -39,8 +38,7 @@ namespace OvermorrowMod.Core.NPCs
                     currentSubstate.Exit();
                 }
 
-                // Pick a new idle substate
-                currentSubstate = PickSubstate(OvermorrowNPC);
+                currentSubstate = PickSubstate();
 
                 if (currentSubstate != null)
                 {
@@ -50,14 +48,6 @@ namespace OvermorrowMod.Core.NPCs
             }
 
             currentSubstate?.Update();
-        }
-
-        private BaseIdleState PickSubstate(OvermorrowNPC npc)
-        {
-            if (substates == null || substates.Count == 0)
-                return null;
-
-            return PickWeightedRandom(substates.Where(s => s.CanExecute()).ToList());
         }
     }
 }

@@ -71,15 +71,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private GhostHead Head => HeadWhoAmI >= 0 && Main.npc[HeadWhoAmI].active && Main.npc[HeadWhoAmI].ModNPC is GhostHead head ? head : null;
 
-        /// <summary>
-        /// The body's current facing direction.
-        /// </summary>
         public Vector2 Forward => forward;
 
-        /// <summary>
-        /// An extra crawling arm with its own socket, bone lengths, splay and cadence so it never
-        /// mirrors the main pair.
-        /// </summary>
         private class Limb
         {
             public float ForwardOffset;
@@ -162,7 +155,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             if (gaitInitialized)
                 DrawSegments(spriteBatch);
 
-            if (gaitInitialized && limbs != null)
+            if (gaitInitialized)
                 foreach (Limb limb in limbs)
                     DrawLimb(spriteBatch, limb);
 
@@ -238,9 +231,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
         }
         private static int TailFrame(int tailIndex) => tailIndex == TailSegments - 1 ? 0 : Math.Max(TailFrames - 1 - tailIndex, 1);
 
-        /// <summary>
-        /// Builds the extra arms
-        /// </summary>
         private void CreateLimbs()
         {
             Vector2 perp = Perp(forward);
@@ -285,10 +275,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
         }
 
-        /// <summary>
-        /// Begins a new pull for the active arm. A sharper turn leans the step more and makes it
-        /// shorter and quicker.
-        /// </summary>
         private void StartPull(Vector2 aim)
         {
             float fwdAngle = forward.ToRotation();
@@ -311,11 +297,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         {
             Vector2 aim = forward;
             if (toPlayer.Length() > StopTurnDistance)
-            {
-                Vector2 candidate = toPlayer.SafeNormalize(forward);
-                if (!float.IsNaN(candidate.X) && candidate != Vector2.Zero)
-                    aim = candidate;
-            }
+                aim = toPlayer.SafeNormalize(forward);
 
             pullProgress += 1f / pullDuration;
             if (pullProgress >= 1f)
@@ -326,7 +308,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
 
             float linear = MathHelper.Clamp(pullProgress, 0f, 1f);
-            ApplyPull(Smooth(linear));
+            ApplyPull(MathHelper.SmoothStep(0f, 1f, linear));
 
             float angleToAim = MathHelper.WrapAngle(aim.ToRotation() - forward.ToRotation());
             float turnFactor = MathHelper.Clamp(Math.Abs(angleToAim) / TurnRange, 0f, 1f);
@@ -339,9 +321,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
             UpdateSegments();
         }
 
-        /// <summary>
-        /// Chains the trailing tail like a worm
-        /// </summary>
         private void UpdateSegments()
         {
             Vector2 ahead = NPC.Center;
@@ -353,9 +332,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
         }
 
-        /// <summary>
-        /// Runs each extra arm's own reach/plant cycle
-        /// </summary>
         private void UpdateLimbs()
         {
             Vector2 perp = Perp(forward);
@@ -380,7 +356,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 }
                 else
                 {
-                    float t = Smooth(limb.Phase / 0.5f);
+                    float t = MathHelper.SmoothStep(0f, 1f, limb.Phase / 0.5f);
                     Vector2 target = socket + reachDir * limb.Reach;
                     limb.HandWorld = Vector2.Lerp(limb.PlantWorld, target, t);
                 }
@@ -400,7 +376,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         {
             int reaching = 1 - activeArm;
             Vector2 target = ArmTarget(reaching, Shoulder(reaching), Perp(forward), reachDir, turnFactor, turnSide);
-            handWorld[reaching] = Vector2.Lerp(plantWorld[reaching], target, Smooth(linear));
+            handWorld[reaching] = Vector2.Lerp(plantWorld[reaching], target, MathHelper.SmoothStep(0f, 1f, linear));
         }
 
         private Vector2 ArmTarget(int armIndex, Vector2 shoulder, Vector2 perp, Vector2 reachDir, float turnFactor, float turnSide)
@@ -470,10 +446,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private static Texture2D Sprite(string name) => ModContent.Request<Texture2D>(AssetDirectory.ArchiveNPCs + name).Value;
 
-        /// <summary>
-        /// Places a fixed-length upper arm and forearm so the hand reaches toward the target,
-        /// bending the elbow to a consistent side. Distance is clamped so the bones never stretch.
-        /// </summary>
         private static void SolveArm(Vector2 shoulder, Vector2 target, float side, float upper, float fore, out Vector2 elbow, out Vector2 hand)
         {
             Vector2 toTarget = target - shoulder;
@@ -524,7 +496,5 @@ namespace OvermorrowMod.Content.NPCs.Archives
         }
 
         private static float Frac(float value) => value - (float)Math.Floor(value);
-
-        private static float Smooth(float t) => t * t * (3f - 2f * t);
     }
 }

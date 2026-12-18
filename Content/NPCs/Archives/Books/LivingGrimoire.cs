@@ -79,7 +79,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public void RevealAndFly()
         {
-            AIStateMachine.ForceChangeState(AIStateType.Moving, this);
+            AIStateMachine.ForceChangeState(AIStateType.Moving);
         }
 
         public override List<BaseIdleState> InitializeIdleStates() => new List<BaseIdleState> {

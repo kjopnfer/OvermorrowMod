@@ -51,8 +51,6 @@ namespace OvermorrowMod.Core.Elements
         private readonly float[] exposure = new float[ElementPoints.Count];
         private readonly uint[] exposedUntil = new uint[ElementPoints.Count];
 
-        public IReadOnlyList<ElementMeter> Meters => meters;
-
         /// <summary>
         /// Expires after the next update.
         /// </summary>

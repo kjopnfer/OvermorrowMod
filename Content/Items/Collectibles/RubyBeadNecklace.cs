@@ -18,7 +18,7 @@ namespace OvermorrowMod.Content.Items.Collectibles
 
         protected override void OnApplied(Player player)
         {
-            player.GetModPlayer<CollectiblePlayer>().SetEffect(CollectibleEffect.RestAreaHeal, 10f);
+            player.GetModPlayer<CollectiblePlayer>().AddEffect(CollectibleEffect.RestAreaHeal, 10f);
         }
     }
 }

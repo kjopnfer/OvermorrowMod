@@ -22,8 +22,6 @@ namespace OvermorrowMod.Core.NPCs
         public Vector2? MiscTargetPosition = null;
 
         private float aggroTimer;
-        private float aggroCooldown;
-        private int missedAttacks;
 
         public NPCTargetingConfig Config { get; private set; }
 
@@ -33,10 +31,6 @@ namespace OvermorrowMod.Core.NPCs
             this.Config = config ?? new NPCTargetingConfig();
         }
 
-        /// <summary>
-        /// Manually set a target. Useful for effects that force target changes like Taunt.
-        /// </summary>
-        /// <param name="target"></param>
         public void SetTarget(Entity target, bool withIndicator = false)
         {
             if (target.active)
@@ -52,9 +46,6 @@ namespace OvermorrowMod.Core.NPCs
             }
         }
 
-        /// <summary>
-        /// Gets the effective aggro radius for a specific entity, accounting for player bonuses.
-        /// </summary>
         private AggroRadius GetEffectiveTargetRadius(Entity entity)
         {
             AggroRadius baseRadius = Config.AggroRadius?.Clone() ?? AggroRadius.Circle(160f);
@@ -62,8 +53,6 @@ namespace OvermorrowMod.Core.NPCs
             if (entity is Player player)
             {
                 int alertBonus = player.GetModPlayer<GlobalPlayer>().AlertBonus;
-
-                // AlertBonus reduces all radius values proportionally
                 float reductionFactor = Math.Max(0.1f, 1f - (alertBonus / baseRadius.GetMaxRadius()));
 
                 return new AggroRadius(
@@ -78,9 +67,6 @@ namespace OvermorrowMod.Core.NPCs
             return baseRadius;
         }
 
-        /// <summary>
-        /// Gets the effective alert radius for a specific entity, accounting for player bonuses.
-        /// </summary>
         private AggroRadius? GetEffectiveAlertRadius(Entity entity)
         {
             if (Config.AlertRadius == null)
@@ -91,8 +77,6 @@ namespace OvermorrowMod.Core.NPCs
             if (entity is Player player)
             {
                 int alertBonus = player.GetModPlayer<GlobalPlayer>().AlertBonus;
-
-                // AlertBonus increases alert radius
                 return new AggroRadius(
                     right: baseRadius.Right + alertBonus,
                     left: baseRadius.Left + alertBonus,
@@ -105,29 +89,20 @@ namespace OvermorrowMod.Core.NPCs
             return baseRadius;
         }
 
-        /// <summary>
-        /// Updated method to check if an entity is within the target radius using the AggroRadius system.
-        /// </summary>
         private bool IsEntityInAggroRange(Entity entity)
         {
             AggroRadius effectiveRadius = GetEffectiveTargetRadius(entity);
             return effectiveRadius.IsPointInRange(npc.Center, entity.Center, npc.direction);
         }
 
-        /// <summary>
-        /// Updated method to check if an entity is within the attack radius using the AggroRadius system.
-        /// </summary>
         private bool IsEntityInAttackRange(Entity entity)
         {
             if (Config.AttackRadius == null)
-                return true; // No attack range restriction
+                return true;
 
             return Config.AttackRadius.IsPointInRange(npc.Center, entity.Center, npc.direction);
         }
 
-        /// <summary>
-        /// Updated method to check if an entity is within the alert radius using the AggroRadius system.
-        /// </summary>
         private bool IsEntityInAlertRange(Entity entity)
         {
             AggroRadius? effectiveAlertRadius = GetEffectiveAlertRadius(entity);
@@ -141,7 +116,6 @@ namespace OvermorrowMod.Core.NPCs
         {
             if (!HasTarget() || aggroTimer <= 0)
             {
-                // If no aggro, check for alert range
                 if (Config.AlertRadius != null)
                 {
                     Entity alertTarget = GetAlertTarget();
@@ -153,8 +127,6 @@ namespace OvermorrowMod.Core.NPCs
                         if (inAlertRange && !inTargetRange)
                         {
                             bool alreadyExists = false;
-
-                            // Check all projectiles for an existing AlertIndicator owned by this NPC
                             for (int i = 0; i < Main.maxProjectiles; i++)
                             {
                                 Projectile proj = Main.projectile[i];
@@ -181,10 +153,6 @@ namespace OvermorrowMod.Core.NPCs
             }
         }
 
-        /// <summary>
-        /// Determines whether the NPC has an active Entity target
-        /// </summary>
-        /// <returns></returns>
         public bool HasTarget()
         {
             return Target != null && Target.active && (Target is not Player player || RunDeathPlayer.IsTargetable(player));
@@ -204,9 +172,6 @@ namespace OvermorrowMod.Core.NPCs
             }
         }
 
-        /// <summary>
-        /// Updated MaintainAggro method using the new radius system.
-        /// </summary>
         private void MaintainAggro()
         {
             if (!HasTarget())
@@ -217,8 +182,6 @@ namespace OvermorrowMod.Core.NPCs
 
             bool hasLineOfSight = HasLineOfSight(Target);
             bool inTargetRange = IsEntityInAttackRange(Target);
-
-            // Reset aggro timer if within effective range and has line of sight
             if (inTargetRange && hasLineOfSight)
             {
                 aggroTimer = Config.MaxAggroTime;
@@ -235,7 +198,6 @@ namespace OvermorrowMod.Core.NPCs
             }
             else
             {
-                aggroCooldown = Config.AggroCooldownTime;
                 Target = null;
             }
         }
@@ -250,19 +212,6 @@ namespace OvermorrowMod.Core.NPCs
             aggroTimer = Config.MaxAggroTime;
         }
 
-        public void OnMissedAttack()
-        {
-            missedAttacks++;
-            if (missedAttacks >= Config.MaxMissedAttacks)
-            {
-                aggroTimer = 0;
-                missedAttacks = 0;
-            }
-        }
-
-        /// <summary>
-        /// Replace the existing FindNearestTarget method with this updated version.
-        /// </summary>
         private Entity FindNearestTarget(Vector2 origin, bool ignoreLineOfSight = false)
         {
             Entity bestTarget = null;
@@ -280,7 +229,6 @@ namespace OvermorrowMod.Core.NPCs
 
                 if (entity is NPC possibleNPC && (possibleNPC == npc || !possibleNPC.friendly || possibleNPC.townNPC || possibleNPC.dontTakeDamage)) continue;
 
-                // Use the new radius-based range checking
                 if (!IsEntityInAggroRange(entity)) continue;
 
                 float distance = Vector2.Distance(origin, entity.Center);
@@ -324,9 +272,6 @@ namespace OvermorrowMod.Core.NPCs
             return bestTarget;
         }
 
-        /// <summary>
-        /// Updated GetAlertTarget method using the new radius system.
-        /// </summary>
         public Entity GetAlertTarget()
         {
             if (Config.AlertRadius == null)
@@ -342,8 +287,6 @@ namespace OvermorrowMod.Core.NPCs
 
                 bool inTargetRange = IsEntityInAggroRange(entity);
                 bool inAlertRange = IsEntityInAlertRange(entity);
-
-                // Must be in alert range but NOT in target range
                 if (inAlertRange && !inTargetRange)
                 {
                     if (!HasLineOfSight(entity) || !IsVisible(entity))
@@ -363,50 +306,19 @@ namespace OvermorrowMod.Core.NPCs
 
         private bool HasLineOfSight(Entity entity)
         {
-            // Implement logic to determine if the entity is visible (raycasting, tile checks, etc.)
-            bool canSee = Collision.CanHitLine(npc.Center, 1, 1, entity.Center, 1, 1);
-            return canSee;
+            return Collision.CanHitLine(npc.Center, 1, 1, entity.Center, 1, 1);
         }
 
         private bool IsVisible(Entity entity)
         {
-            // Implement visibility logic based on light, direction, etc.
             return true;
         }
 
-        /// <summary>
-        /// Checks whether there is a valid entity within alert range but outside aggro range.
-        /// </summary>
-        /// <returns>True if an alert target exists, false otherwise.</returns>
         public bool IsInAlertState()
         {
             return GetAlertTarget() != null;
         }
 
-        /// <summary>
-        /// Gets the distance buffer between alert range and aggro range for a specific entity.
-        /// Returns null if alert range is not defined.
-        /// </summary>
-        public float? GetAlertBuffer(Entity entity = null)
-        {
-            if (Config.AlertRadius == null)
-                return null;
-
-            if (entity != null)
-            {
-                AggroRadius? effectiveAlertRadius = GetEffectiveAlertRadius(entity);
-                AggroRadius effectiveTargetRadius = GetEffectiveTargetRadius(entity);
-
-                if (effectiveAlertRadius != null)
-                    return effectiveAlertRadius.GetMaxRadius() - effectiveTargetRadius.GetMaxRadius();
-            }
-
-            return Config.AlertRadius.GetMaxRadius() - Config.AggroRadius.GetMaxRadius();
-        }
-
-        /// <summary>
-        /// Add this method to render debug visualization in your NPC's PostDraw or in a GlobalNPC PostDraw.
-        /// </summary>
         public void DrawDebugVisualization(SpriteBatch spriteBatch)
         {
             if (Config.ShowDebugVisualization && AggroDebugDrawer.IsOnScreen(npc.Center))

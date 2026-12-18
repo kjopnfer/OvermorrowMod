@@ -97,7 +97,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
             {
                 var (factory, prototype) = rooms[r];
                 bool linked = false;
-                foreach (var pos in march.Candidates(grid, prototype, r, targets[r], prevAnchor, prevRoom, endDoorPos, r == rooms.Count - 1, blocked, edgeBorder, allowAnchor))
+                foreach (var pos in march.Candidates(grid, prototype, targets[r], prevAnchor, prevRoom, endDoorPos, r == rooms.Count - 1, blocked, edgeBorder, allowAnchor))
                 {
                     var room = Feature(factory);
                     grid.Place(room, pos.X, pos.Y, grid.NextGroupId());

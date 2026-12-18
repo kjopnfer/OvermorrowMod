@@ -45,7 +45,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             NPCTargetingConfig config = new NPCTargetingConfig()
             {
                 DisplayAggroIndicator = false,
-                AlertRange = null
+                AlertRadius = null
             };
 
             return config;

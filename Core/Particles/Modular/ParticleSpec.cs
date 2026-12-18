@@ -8,11 +8,6 @@ namespace OvermorrowMod.Core.Particles.Modular
     public enum ParticleOrientation { FaceVelocity, Fixed, Spin }
     public enum ParticleEasing { Linear, EaseIn, EaseOut, Sine }
 
-    /// <summary>
-    /// The data definition for an effect: every behavior is a knob here, not a subclass.
-    /// One spec is rolled into N particles by <see cref="ParticleEmitter"/> and advanced each
-    /// frame by <see cref="ParticleSimStep"/>. Authored in code as a literal or tuned in the editor.
-    /// </summary>
     public record class ParticleSpec
     {
         // Emission
@@ -53,8 +48,7 @@ namespace OvermorrowMod.Core.Particles.Modular
         public string Texture { get; set; } = "trace_04";
 
         /// <summary>
-        /// Optional pool of texture names. When it holds two or more, each particle randomly picks one;
-        /// otherwise <see cref="Texture"/> is used.
+        /// When non-empty, each particle picks one at random and <see cref="Texture"/> is ignored.
         /// </summary>
         public List<string> Textures { get; set; } = null;
         public bool Additive { get; set; } = true;

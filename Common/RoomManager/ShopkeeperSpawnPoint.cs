@@ -8,14 +8,12 @@ using Terraria.ModLoader.IO;
 namespace OvermorrowMod.Common.RoomManager
 {
     /// <summary>
-    /// Spawns a single persistent NPC (the shopkeeper) once a player comes near, then stays put.
-    /// Unlike <see cref="NPCSpawnPoint"/> it never despawns or respawns it.
+    /// Spawns its NPC once, the first time a player comes near. The NPC is never despawned or respawned.
     /// </summary>
     public class ShopkeeperSpawnPoint : ModTileEntity
     {
         public int NPCType { get; set; }
 
-        /// <summary>Horizontal facing for the spawned shopkeeper (-1 left, 1 right).</summary>
         public int Facing { get; set; } = 1;
 
         private bool spawned;

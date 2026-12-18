@@ -4,7 +4,6 @@ using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.NPCs;
 using System;
-using System.Diagnostics.Metrics;
 using System.Linq;
 using Terraria;
 using Terraria.Audio;
@@ -88,7 +87,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                               !enemy.friendly &&
                               Vector2.Distance(NPC.Center, enemy.Center) <= radius &&
                               enemy.whoAmI != NPC.whoAmI &&
-                              enemy.GetGlobalNPC<BarrierNPC>().CanGainBarrier) // Add this filter
+                              enemy.GetGlobalNPC<BarrierNPC>().CanGainBarrier)
                        .ToList();
 
                         foreach (NPC enemy in nearbyHostileEnemies)
@@ -109,10 +108,10 @@ namespace OvermorrowMod.Content.NPCs.Archives
                             Pitch = 0.85f,
                         }, NPC.Center);
 
-                        Vector2 directionToPlayer = (npc.TargetingModule.Target.Center - NPC.Center).SafeNormalize(Vector2.Zero); // Direction vector to the player
+                        Vector2 directionToPlayer = (npc.TargetingModule.Target.Center - NPC.Center).SafeNormalize(Vector2.Zero);
 
-                        float angleSpread = MathHelper.ToRadians(25); // Spread angle for randomness
-                        Vector2 projectileVelocity = directionToPlayer.RotatedByRandom(angleSpread) * 8; // Randomized rotation towards the player
+                        float angleSpread = MathHelper.ToRadians(25);
+                        Vector2 projectileVelocity = directionToPlayer.RotatedByRandom(angleSpread) * 8;
                         Vector2 spawnPosition = NPC.Center + new Vector2(32, 0).RotatedBy(directionToPlayer.ToRotation());
                         Projectile.NewProjectile(NPC.GetSource_FromAI(), spawnPosition, projectileVelocity, ModContent.ProjectileType<BlastRune>(), NPC.damage, 1f, Main.myPlayer, NPC.whoAmI);
                     }
@@ -129,8 +128,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
                             Pitch = -0.5f,
                         }, NPC.Center);
 
-                        float angle = MathHelper.ToRadians(75);
-                        Vector2 projectileVelocity = new Vector2(100 * NPC.direction, 0).RotatedByRandom(angle) * 50;
                         Projectile.NewProjectile(NPC.GetSource_FromAI(), npc.TargetingModule.Target.Center, Vector2.Zero, ModContent.ProjectileType<PlantAura>(), NPC.damage, 1f, Main.myPlayer);
                     }
                     break;

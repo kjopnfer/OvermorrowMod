@@ -27,7 +27,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private const float SwaySpeed = 0.025f;
         private const float WaveAmp = 16f;
         private const float WaveSpeed = 0.035f;
-        private const float Phase1 = 0f;
         private const float Phase2 = 2.2f;
         private const float EndPhase = 3.6f;
         private const float HandleLen = 90f;
@@ -111,9 +110,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 BuildNeck(anchor, parentForward, aim, perpAim);
         }
 
-        /// <summary>
-        /// Eases the head toward its peek position and turns it to face the player.
-        /// </summary>
         private void UpdatePeek(Vector2 anchor, Vector2 aim, Vector2 perpAim, Player player)
         {
             float lenT = 0.5f + 0.5f * (float)Math.Sin(time * ExtendSpeed);
@@ -132,26 +128,19 @@ namespace OvermorrowMod.Content.NPCs.Archives
             NPC.direction = NPC.spriteDirection = player.Center.X >= NPC.Center.X ? 1 : -1;
         }
 
-        /// <summary>
-        /// Wave strength fades as the neck extends, so it reads straighter when stretched out.
-        /// </summary>
         private float WaveScale()
         {
             float extend = MathHelper.Clamp((neckLength - MinNeckLength) / (MaxNeckLength - MinNeckLength), 0f, 1f);
             return MathHelper.Lerp(1f, 0.3f, extend);
         }
 
-        /// <summary>
-        /// Samples the neck into points along a cubic Bezier whose end tangents follow the body and head
-        /// facings, with a traveling wave offsetting the interior controls.
-        /// </summary>
         private void BuildNeck(Vector2 anchor, Vector2 parentForward, Vector2 aim, Vector2 perpAim)
         {
             Vector2 head = NPC.Center;
             Vector2 headForward = NPC.rotation.ToRotationVector2();
 
             float waveScale = WaveScale();
-            float w1 = WaveAmp * waveScale * (float)Math.Sin(time * WaveSpeed + Phase1);
+            float w1 = WaveAmp * waveScale * (float)Math.Sin(time * WaveSpeed);
             float w2 = WaveAmp * waveScale * (float)Math.Sin(time * WaveSpeed + Phase2);
 
             Vector2 p0 = anchor;

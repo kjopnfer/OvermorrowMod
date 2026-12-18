@@ -13,10 +13,6 @@ namespace OvermorrowMod.Core.Items.Collectibles
         private readonly Dictionary<CollectibleStat, float> totals = new();
         private readonly Dictionary<CollectibleEffect, float> effects = new();
 
-        /// <summary>
-        /// Number of collected sources that lowered a player stat. Read by effects
-        /// that reward taking on stat penalties, such as Rose.
-        /// </summary>
         public int DecreasingSourceCount;
 
         /// <summary>
@@ -45,7 +41,7 @@ namespace OvermorrowMod.Core.Items.Collectibles
 
         public float Get(CollectibleStat stat) => totals.TryGetValue(stat, out float value) ? value : 0f;
 
-        public void SetEffect(CollectibleEffect effect, float magnitude)
+        public void AddEffect(CollectibleEffect effect, float magnitude)
         {
             effects.TryGetValue(effect, out float current);
             effects[effect] = current + magnitude;
