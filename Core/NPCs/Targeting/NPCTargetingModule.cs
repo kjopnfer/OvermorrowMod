@@ -235,7 +235,6 @@ namespace OvermorrowMod.Core.NPCs
             }
             else
             {
-                Main.NewText("gave up!");
                 aggroCooldown = Config.AggroCooldownTime;
                 Target = null;
             }

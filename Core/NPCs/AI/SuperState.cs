@@ -80,10 +80,7 @@ namespace OvermorrowMod.Core.NPCs
         public void SetSubstate(State substate, OvermorrowNPC npc)
         {
             if (!ContainsSubstate(substate))
-            {
-                Main.NewText("substate not found, returning");
                 return;
-            }
 
             if (currentSubstate != substate)
             {
