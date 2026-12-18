@@ -1032,6 +1032,16 @@ Items: {
 		Tooltip: Flings balls of fire at your enemies
 	}
 
+	Fireball: {
+		DisplayName: Fireball
+		Tooltip:
+			'''
+			Conjures a growing fireball to deal explosive damage
+			The flames grow faster the more you move
+			'''
+		Flavor: Feed the flame and watch it rise.
+	}
+
 	RazorgleamStaff: {
 		DisplayName: Razorgleam Staff
 		Tooltip:
@@ -1634,6 +1644,9 @@ Projectiles: {
 	RazorgleamShuriken.DisplayName: Razorgleam Star
 	RazorgleamSaw.DisplayName: Razorgleam Saw
 	RazorgleamPiece.DisplayName: Razorgleam Piece
+	FireballHeld.DisplayName: Fireball
+	FireballShot.DisplayName: Fireball
+	FireballBlast.DisplayName: Fireball Blast
 	FlyingTableware.DisplayName: Flying Tableware
 }
 
