@@ -16,6 +16,7 @@ UI: {
 		Burn: ON FIRE!
 		Poison: POISONED!
 		Necrotic: WITHERED!
+		Shock: SHOCKED!
 		CursedInferno: CURSED INFERNO!
 	}
 
@@ -613,6 +614,11 @@ Keywords: {
 		Description: Necrotic affliction fills a large meter. Bursts for 10% of max life when full. Weaker on bosses
 	}
 
+	Shock: {
+		DisplayName: Shock
+		Description: Shock affliction fills a meter. When full, hits on the target arc lightning to it and up to 3 nearby enemies, at most every 0.6 seconds. The shock fades over 20 seconds and with each hit
+	}
+
 	Collectible: {
 		DisplayName: Collectible
 		Description: A consumable that grants an effect for the current run.
@@ -1039,6 +1045,7 @@ Items: {
 			'''
 		Flavor: Feed the flame and watch it rise.
 	}
+
 
 	RazorgleamStaff: {
 		DisplayName: Razorgleam Staff

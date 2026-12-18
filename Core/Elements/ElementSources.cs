@@ -129,6 +129,8 @@ namespace OvermorrowMod.Core.Elements
 
         public ElementHit[] Elements = [];
 
+        public bool ProcsShock = true;
+
         public override void OnSpawn(Projectile projectile, IEntitySource source)
         {
             Elements = source switch

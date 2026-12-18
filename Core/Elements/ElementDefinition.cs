@@ -20,6 +20,7 @@ namespace OvermorrowMod.Core.Elements
             [ElementType.Burn] = new BurnElement(),
             [ElementType.Poison] = new PoisonElement(),
             [ElementType.Necrotic] = new NecroticElement(),
+            [ElementType.Shock] = new ShockElement(),
         };
 
         public static ElementDefinition Of(ElementType type) => Definitions[type];
@@ -37,6 +38,8 @@ namespace OvermorrowMod.Core.Elements
         /// </summary>
         public virtual bool ClearsOnBurst => true;
 
+        public virtual bool RefillsWhileTriggered => true;
+
         /// <summary>
         /// Points shown as a full bar on a triggered meter.
         /// </summary>
@@ -48,6 +51,10 @@ namespace OvermorrowMod.Core.Elements
         public virtual void Update(NPC npc, ElementMeter meter) { }
 
         public virtual void Burst(NPC npc, ElementMeter meter) { }
+
+        public virtual void OnHitWhileTriggered(NPC npc, ElementMeter meter) { }
+
+        public virtual void DrawEffects(NPC npc, ElementMeter meter, ref Color drawColor) { }
 
         public static void Strike(NPC npc, int damage, ElementType type, bool dot = false, bool dramatic = false) => Strike(npc, (int)MathF.Round(damage * npc.GetGlobalNPC<ElementNPC>().DamageTakenMultiplier(type)), Of(type).Palette.DamageText, dot, dramatic);
 
