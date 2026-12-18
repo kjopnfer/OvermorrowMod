@@ -20,9 +20,6 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
 {
     public class HammerSwing : ModProjectile
     {
-        private const int BaseDamage = 12;
-        private const float DefenseShare = 0.5f;
-
         public override string Texture => AssetDirectory.ArchiveItems + "ArcanistsHammer";
         public override void SetDefaults()
         {
@@ -61,7 +58,6 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
             if (!player.active)
                 Projectile.Kill();
 
-            Projectile.damage = BaseDamage + (int)(player.statDefense * DefenseShare);
             Projectile.timeLeft = 5;
 
             const float fadeInTime = 30f;
@@ -195,8 +191,10 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
 
         public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
         {
+            float targetDefenseShare = 0.5f;
+
             modifiers.ArmorPenetration += target.defense;
-            modifiers.FlatBonusDamage += (int)(target.defense * DefenseShare);
+            modifiers.FlatBonusDamage += (int)(target.defense * targetDefenseShare);
         }
 
         public override void OnKill(int timeLeft)

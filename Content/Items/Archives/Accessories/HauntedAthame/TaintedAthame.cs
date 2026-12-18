@@ -40,7 +40,6 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
         public int SelfDamage;
         public override void AI()
         {
-            Projectile.damage = 50;
             Projectile.CritChance = 100;
 
             Player player = Main.player[Projectile.owner];

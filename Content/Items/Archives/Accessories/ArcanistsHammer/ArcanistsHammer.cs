@@ -70,8 +70,9 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
                     var instance = GetInstance<ArcanistsHammer>(player);
                     instance.HammerDelay = instance.Ticks(Cooldown);
 
+                    int swingDamage = 12 + (int)(player.statDefense * 0.5f);
                     var item = ItemLoader.GetItem(ModContent.ItemType<ArcanistsHammer>()).Item;
-                    Projectile.NewProjectile(player.GetSource_Accessory(item), player.Center, Vector2.Zero, ModContent.ProjectileType<HammerSwing>(), 50, 2f, player.whoAmI);
+                    Projectile.NewProjectile(player.GetSource_Accessory(item), player.Center, Vector2.Zero, ModContent.ProjectileType<HammerSwing>(), swingDamage, 2f, player.whoAmI);
                 }
             );
         }
