@@ -296,14 +296,15 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             int minSpineSpan = hub ? 0 : 5;
             const int MaxSpinePlanAttempts = 8;
             const int MaxBuildRetries = 5;
+            const int MaxBuildsForSpineRooms = 100;
             const double SpineElevationPenalty = 0.4;
 
             int bandLeft = gridCols / 2 - SwitchbackWidth / 2;
             int bandRight = bandLeft + SwitchbackWidth - 1;
             int stripsFrom = ForkHeadroom + EdgeBorder + (hub && doorAtEnd ? JunctionColumns : 0);
             int stripsTo = gridCols - 1 - EdgeBorder - ForkHeadroom - (hub && doorAtStart ? JunctionColumns : 0);
-            if (!_marchesDown) PlaceVoidStrips(grid, stripsFrom, stripsTo, rand);
-            else if (_content.MaxVoidStrips > 0) grid.AddVoidStrip((bandLeft + bandRight + 1 - _content.VoidStripWidth) / 2, _content.VoidStripWidth);
+            int stripCount = rand.Next(_content.MinVoidStrips, _content.MaxVoidStrips + 1);
+            if (_marchesDown && _content.MaxVoidStrips > 0) grid.AddVoidStrip((bandLeft + bandRight + 1 - _content.VoidStripWidth) / 2, _content.VoidStripWidth);
 
             var borderBlocked = BuildBorderBlockedSet(gridCols, gridRows);
             _search = new GridAStar(grid, borderBlocked, _content.RoomKit, _streakLimits, _minStreakLimits, _maxVerticalRun, _validateReachability, _stats);
@@ -318,13 +319,15 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             EdgeCost spineCostFn = null;
             double[,] noiseField = null;
             bool buildAccepted = false;
+            bool bestComplete = false;
 
-            // Highest-scoring spine snapshot, restored if no attempt is accepted.
+            // Best spine snapshot (every required room placed first, then highest score), restored if no attempt is accepted.
             int bestScore = int.MinValue;
             (GridRoom room, int subCol, int subRow, int groupId)[,] bestGridSnapshot = null;
             List<PathStep> bestSpineSteps = null;
             double[] bestElevation = null;
             List<Point> bestRequiredAnchors = null;
+            List<VoidStrip> bestStrips = null;
             int bestBaseRow = 0;
             Point bestStart = default, bestEndTarget = default;
             int bestStartRow = 0, bestEndRow = 0;
@@ -341,8 +344,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 return doorDeltas.All(d => (anchor.Y - baseRow) * d.Y <= 0 && (doorsBothSides || offset * d.X <= 0));
             }
 
-            for (int buildAttempt = 0; buildAttempt < MaxBuildRetries && !buildAccepted; buildAttempt++)
+            for (int buildAttempt = 0; !buildAccepted && (buildAttempt < MaxBuildRetries || !bestComplete); buildAttempt++)
             {
+                if (buildAttempt == MaxBuildsForSpineRooms)
+                    throw new InvalidOperationException($"OvermorrowDungeon: dungeon {_dungeonIndex} placed no spine with every required room ({string.Join(", ", _spineRequiredRooms.Select(factory => factory().GetType().Name))}) in {MaxBuildsForSpineRooms} builds.");
+
                 if (buildAttempt > 0)
                 {
                     grid.ClearAll();
@@ -472,7 +478,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
                     bool isFinalSpineAttempt = (spineAttempt == MaxSpinePlanAttempts - 1);
 
-                    var plan = SpinePlanner.TryPlanSpine(grid, _search, _marchesDown ? switchback : new CurveMarch(elevation), start, endTarget, startDoor, _spineRequiredRooms, spineCostFn, borderBlocked, EdgeBorder, SpawnAwayFromDoors, isFinalSpineAttempt ? MoveMask.None : _marchesDown ? MoveMask.Up : MoveMask.Left, isFinalSpineAttempt, rand, _diagnostics ? Log : null);
+                    Func<IReadOnlyList<GridRoom>, List<int>, List<int>> fitStrips = _marchesDown ? null : (rooms, targets) => PlaceVoidStrips(grid, stripsFrom, stripsTo, stripCount, rooms, targets, start.X + startDoor.CellWidth - 1, endTarget.X, rand);
+                    var plan = SpinePlanner.TryPlanSpine(grid, _search, _marchesDown ? switchback : new CurveMarch(elevation), start, endTarget, startDoor, _spineRequiredRooms, spineCostFn, borderBlocked, EdgeBorder, SpawnAwayFromDoors, isFinalSpineAttempt ? MoveMask.None : _marchesDown ? MoveMask.Up : MoveMask.Left, isFinalSpineAttempt, fitStrips, rand, _diagnostics ? Log : null);
                     _stats.SpineAttempts++;
 
                     spineSteps = plan.Steps;
@@ -526,7 +533,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     if (branchPlaced) _stats.SpineAttemptsWithBranch++;
 
                     int score = 10 * spineSpanRows + totalAnchors;
-                    score -= 10000 * missingRequiredCount;
+                    bool complete = missingRequiredCount == 0;
                     if (spineSpanRows < minSpineSpan) score -= 5000;
                     if (!spineHasOneCombat) score -= 8000;
                     if (!combatMandatory) score -= 9000;
@@ -534,9 +541,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
                     Log($"OvermorrowDungeon spine attempt build={buildAttempt} spine={spineAttempt}: span={spineSpanRows} required={requiredAnchors.Count}/{_spineRequiredRooms.Count} spineCombat={spineCombatCount} mandatory={combatMandatory} branch={branchPlaced} score={score}");
 
-                    if (score > bestScore)
+                    if (complete && !bestComplete || complete == bestComplete && score > bestScore)
                     {
                         bestScore = score;
+                        bestComplete = complete;
+                        bestStrips = new List<VoidStrip>(grid.VoidStrips);
                         bestGridSnapshot = grid.CaptureSlots();
                         bestSpineSteps = new List<PathStep>(spineSteps);
                         bestElevation = (double[])elevation?.Clone();
@@ -557,7 +566,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                             : (BranchPlacement?)null;
                     }
 
-                    if (spanOk && missingRequiredCount == 0 && spineHasOneCombat
+                    if (spanOk && complete && spineHasOneCombat
                         && combatMandatory && branchPlaced)
                     {
                         buildAccepted = true;
@@ -571,6 +580,9 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             if (bestGridSnapshot != null && !buildAccepted)
             {
                 grid.RestoreSlots(bestGridSnapshot);
+                grid.ClearVoidStrips();
+                foreach (var strip in bestStrips)
+                    grid.AddVoidStrip(strip.Col, strip.Width);
                 spineSteps = bestSpineSteps;
                 elevation = bestElevation;
                 requiredAnchors = bestRequiredAnchors;
@@ -1035,25 +1047,45 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         private const int MinStripGap = 3;
 
         /// <summary>
-        /// Reserves a rolled number of the content's void strips at random columns strictly between the spine endpoint columns.
+        /// Replaces the grid's void strips with <paramref name="count"/> of the content's strips at random columns strictly
+        /// between the spine endpoint columns, placed only where the spine's required rooms still fit around them
+        /// (<see cref="CurveMarch.FitTargets"/>).
         /// </summary>
-        private void PlaceVoidStrips(DungeonGrid grid, int startCol, int endCol, Random rand)
+        /// <returns>
+        /// The required rooms' fitted targets, or null if no placement of <paramref name="count"/> strips leaves them room.
+        /// </returns>
+        private List<int> PlaceVoidStrips(DungeonGrid grid, int startCol, int endCol, int count, IReadOnlyList<GridRoom> rooms, List<int> targets, int startRight, int endDoorCol, Random rand)
         {
-            if (_content.MaxVoidStrips == 0) return;
-            int count = rand.Next(_content.MinVoidStrips, _content.MaxVoidStrips + 1);
+            grid.ClearVoidStrips();
             int width = _content.VoidStripWidth;
             if (width < 2 || width % 2 != 0) throw new InvalidOperationException($"{_content.GetType().Name}.VoidStripWidth must be a positive multiple of 2, got {width}.");
 
-            var free = new List<int>();
-            for (int c = startCol + StripEndpointMargin; c + width - 1 <= endCol - StripEndpointMargin; c++)
-                free.Add(c);
+            int clearance = DungeonGrid.PlacedRoomVoidClearance;
+            var chosen = new List<int>();
+            List<int> Fit() => CurveMarch.FitTargets(rooms, targets, startRight, endDoorCol, (c, w) => chosen.Any(col => c - clearance < col + width && c + w + clearance > col));
 
-            for (int i = 0; i < count && free.Count > 0; i++)
+            List<int> Place(List<int> free)
             {
-                int col = free[rand.Next(free.Count)];
-                grid.AddVoidStrip(col, width);
-                free.RemoveAll(c => c > col - width - MinStripGap && c < col + width + MinStripGap);
+                if (chosen.Count == count) return Fit();
+                foreach (int col in free.OrderBy(_ => rand.Next()).ToList())
+                {
+                    chosen.Add(col);
+                    var fitted = Fit() == null ? null : Place(free.Where(c => c <= col - width - MinStripGap || c >= col + width + MinStripGap).ToList());
+                    if (fitted != null) return fitted;
+                    chosen.RemoveAt(chosen.Count - 1);
+                }
+                return null;
             }
+
+            var columns = new List<int>();
+            for (int c = startCol + StripEndpointMargin; c + width - 1 <= endCol - StripEndpointMargin; c++)
+                columns.Add(c);
+
+            var targetsWithStrips = Place(columns);
+            if (targetsWithStrips != null)
+                foreach (int col in chosen)
+                    grid.AddVoidStrip(col, width);
+            return targetsWithStrips;
         }
 
         /// <summary>Clamps a row inside the playable area, leaving room for 2-row stair footprints.</summary>
@@ -2462,7 +2494,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             grid.Place(door, doorPos.X, doorPos.Y, grid.NextGroupId());
             var rooms = new List<Func<GridRoom>>(_requiredRooms);
             ShuffleInPlace(rooms, rand);
-            var plan = SpinePlanner.TryPlanSpine(grid, _search, march, landing.Anchor, doorPos, landing.Cell, rooms.Take(ForkFeatureCount).ToList(), costFn, blocked, EdgeBorder, null, MoveMask.Up, true, rand, _diagnostics ? Log : null);
+            var plan = SpinePlanner.TryPlanSpine(grid, _search, march, landing.Anchor, doorPos, landing.Cell, rooms.Take(ForkFeatureCount).ToList(), costFn, blocked, EdgeBorder, null, MoveMask.Up, true, null, rand, _diagnostics ? Log : null);
             if (!plan.Success)
             {
                 grid.Clear(door, doorPos.X, doorPos.Y);

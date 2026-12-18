@@ -84,6 +84,37 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
         }
 
         /// <summary>
+        /// Columns for <paramref name="rooms"/> in march order, each as near its target as <see cref="Candidates"/> searches,
+        /// clear of <paramref name="nearVoid"/>, with leg columns between neighbors and before <paramref name="endCol"/>; or null
+        /// if there are none.
+        /// </summary>
+        public static List<int> FitTargets(IReadOnlyList<GridRoom> rooms, IReadOnlyList<int> targets, int startRight, int endCol, Func<int, int, bool> nearVoid)
+        {
+            var cols = new int[rooms.Count];
+            var failedFrom = Enumerable.Repeat(int.MaxValue, rooms.Count).ToArray();
+
+            bool Fit(int i, int prevRight)
+            {
+                if (i == rooms.Count) return true;
+                if (prevRight >= failedFrom[i]) return false;
+
+                int w = rooms[i].CellWidth;
+                for (int k = 0; k <= 2 * MaxColumnShift; k++)
+                {
+                    int col = targets[i] + (k % 2 == 0 ? k / 2 : -(k + 1) / 2);
+                    if (col - prevRight - 1 < MinLegColumns || endCol - (col + w) < MinLegColumns || nearVoid(col, w)) continue;
+                    cols[i] = col;
+                    if (Fit(i + 1, col + w - 1)) return true;
+                }
+
+                failedFrom[i] = prevRight;
+                return false;
+            }
+
+            return Fit(0, startRight) ? cols.ToList() : null;
+        }
+
+        /// <summary>
         /// Anchors near the target column and the elevation curve, between the previous room's right column and the end
         /// door, nearest first. A room never sits more rows from the previous room, or from the end door when it is the
         /// last room, than there are columns between them to climb in.

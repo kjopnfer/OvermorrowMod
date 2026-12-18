@@ -46,19 +46,30 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
         /// <param name="skipUnlinkable">
         /// Leave out a required room with no spot a leg reaches instead of failing.
         /// </param>
-        public static PlanResult TryPlanSpine(DungeonGrid grid, GridAStar search, SpineMarch march, Point startDoorPos, Point endDoorPos, GridRoom startDoorRoom, IReadOnlyList<Func<GridRoom>> requiredRoomFactories, EdgeCost costFn, HashSet<Point> blocked, int edgeBorder, Func<GridRoom, Point, bool> allowAnchor, MoveMask forbidden, bool skipUnlinkable, Random rand, Action<string> log)
+        /// <param name="fitTargets">
+        /// Optional: given the rooms in march order and their evenly spread targets, lays out whatever else shares the
+        /// march with them and returns the targets to search from, or null if that order can't be fitted.
+        /// </param>
+        public static PlanResult TryPlanSpine(DungeonGrid grid, GridAStar search, SpineMarch march, Point startDoorPos, Point endDoorPos, GridRoom startDoorRoom, IReadOnlyList<Func<GridRoom>> requiredRoomFactories, EdgeCost costFn, HashSet<Point> blocked, int edgeBorder, Func<GridRoom, Point, bool> allowAnchor, MoveMask forbidden, bool skipUnlinkable, Func<IReadOnlyList<GridRoom>, List<int>, List<int>> fitTargets, Random rand, Action<string> log)
         {
             var rooms = requiredRoomFactories.Select(factory => (Factory: factory, Prototype: Feature(factory))).ToList();
             for (int order = 0; order < OrderTries; order++)
             {
                 List<int> targets = null;
-                for (int i = 0; i < OrderShuffles; i++)
+                for (int i = 0; i < OrderShuffles && targets == null; i++)
                 {
                     Shuffle(rooms, rand);
                     WaypointBeforeArena(rooms);
-                    targets = Targets(rooms.Select(r => march.Extent(r.Prototype)).ToList(), march.Along(startDoorPos), march.Along(endDoorPos));
-                    LeadIntoArena(rooms, targets, march);
-                    if (Enumerable.Range(0, rooms.Count).All(r => march.TargetAllowed(grid, rooms[r].Prototype, targets[r], edgeBorder, allowAnchor))) break;
+                    var spread = Targets(rooms.Select(r => march.Extent(r.Prototype)).ToList(), march.Along(startDoorPos), march.Along(endDoorPos));
+                    LeadIntoArena(rooms, spread, march);
+                    bool allowed = Enumerable.Range(0, rooms.Count).All(r => march.TargetAllowed(grid, rooms[r].Prototype, spread[r], edgeBorder, allowAnchor));
+                    if (!allowed && i < OrderShuffles - 1) continue;
+                    targets = fitTargets == null ? spread : fitTargets(rooms.Select(r => r.Prototype).ToList(), spread);
+                }
+                if (targets == null)
+                {
+                    log?.Invoke("SpinePlanner: no order fits the march.");
+                    continue;
                 }
 
                 var result = TryMarch(grid, search, march, startDoorPos, endDoorPos, startDoorRoom, rooms, targets, costFn, blocked, edgeBorder, allowAnchor, forbidden, skipUnlinkable && order == OrderTries - 1, log);

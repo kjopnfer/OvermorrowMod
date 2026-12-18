@@ -149,6 +149,12 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 _voidColumns[c] = true;
         }
 
+        public void ClearVoidStrips()
+        {
+            _voidStrips.Clear();
+            Array.Clear(_voidColumns);
+        }
+
         public bool IsVoid(int col) => col >= 0 && col < Cols && _voidColumns[col];
 
         /// <summary>
