@@ -168,8 +168,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public static void SpawnEmber(Vector2 position, Vector2 velocity, int lifetime, Color color)
         {
-            float glowTextureRadius = 95f;
-
             Texture2D circle = Texture(AssetDirectory.Textures + "circle_05");
             var ember = new Circle(circle, lifetime, useSineFade: false)
             {
@@ -177,7 +175,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 doWaveMotion = false
             };
 
-            ParticleManager.CreateParticleDirect(ember, position, velocity, color, 0.9f, 1.2f / glowTextureRadius, 0f, useAdditiveBlending: true);
+            ParticleManager.CreateParticleDirect(ember, position, velocity, color, 0.9f, 1.2f / WhisperFlame.GlowTextureRadius, 0f, useAdditiveBlending: true);
         }
 
         public static void SparkPuff(Vector2 position, int count)

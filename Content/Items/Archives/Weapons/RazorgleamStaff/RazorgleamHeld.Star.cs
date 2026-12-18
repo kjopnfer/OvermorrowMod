@@ -75,10 +75,14 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             float hangDistance = 36f;
             float curlTicks = LockTick - ShardOutTicks;
 
+            float drift = Math.Min(timer, ShardOutTicks) - outTicks;
+            float hung = hangDistance + drift * 0.4f;
+
             Vector2 center = StarCenter;
             for (int i = 0; i < RazorgleamStar.Points; i++)
             {
                 float launch = shardLaunchAngles[i];
+                float drifted = launch + drift * 0.03f;
                 float distance;
                 float shardAngle;
 
@@ -89,17 +93,16 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 }
                 else if (timer <= ShardOutTicks)
                 {
-                    distance = hangDistance + (timer - outTicks) * 0.4f;
-                    shardAngle = launch + (timer - outTicks) * 0.03f;
+                    distance = hung;
+                    shardAngle = drifted;
                 }
                 else
                 {
                     float curl = Math.Min(1f, (timer - ShardOutTicks) / curlTicks);
                     float eased = curl * curl;
                     float slot = RazorgleamStar.PointAngle(starRotation, i);
-                    float hung = hangDistance + (ShardOutTicks - outTicks) * 0.4f;
 
-                    shardAngle = launch + 0.09f + MathHelper.WrapAngle(slot - launch) * eased + MathF.Sin(curl * MathHelper.Pi) * 0.7f;
+                    shardAngle = drifted + MathHelper.WrapAngle(slot - launch) * eased + MathF.Sin(curl * MathHelper.Pi) * 0.7f;
                     distance = MathHelper.Lerp(hung, starRadius * RazorgleamStar.PointCenterOffset, eased);
                 }
 
@@ -204,12 +207,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             spin = (0.06f + 0.5f * EasingUtils.EaseInOutCubic(SpinUp)) * (1f - spinDip);
             starRadius = 9f + 3f * SpinUp;
-
-            if (spinTicks != SawTick)
-                return;
-
-            SoundEngine.PlaySound(SoundID.Item4 with { Volume = 0.4f, Pitch = 0.5f }, StarCenter);
-            SawEffects();
         }
 
         private void StartHum()

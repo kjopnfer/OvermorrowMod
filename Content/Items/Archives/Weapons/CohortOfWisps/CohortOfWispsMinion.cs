@@ -24,6 +24,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private float Nearness => (Depth + 1f) / 2f;
 
+        private float DistanceFade => MathHelper.Lerp(0.4f, 1f, Nearness);
+
         private ref float RingAngle => ref Projectile.ai[1];
 
         private ref float TicksSinceWave => ref Projectile.localAI[1];
@@ -82,7 +84,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 if (TicksSinceWave < waveTicks) TicksSinceWave++;
                 else if (FindTarget(owner) != null) TicksSinceWave = 0;
             }
-            else TicksSinceWave = leader.localAI[1];
+            else TicksSinceWave = ((CohortOfWispsMinion)leader.ModProjectile).TicksSinceWave;
 
             if (TicksSinceWave != index * shotSpacing) return;
 
@@ -173,7 +175,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             float snapDistance = 1400f;
 
             if (leader == Projectile) RingAngle = (RingAngle + owner.direction * MathHelper.TwoPi / lapTicks) % MathHelper.TwoPi;
-            else RingAngle = leader.ai[1];
+            else RingAngle = ((CohortOfWispsMinion)leader.ModProjectile).RingAngle;
 
             float angle = RingAngle + MathHelper.TwoPi * index / count;
             float bob = MathF.Sin(MathHelper.TwoPi * (Main.GameUpdateCount % bobTicks) / bobTicks + index * 2f) * bobHeight;
@@ -189,7 +191,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Projectile.spriteDirection = -owner.direction;
         }
 
-        public override Color? GetAlpha(Color lightColor) => new Color(lightColor.ToVector3() * MathHelper.Lerp(0.4f, 1f, Nearness));
+        public override Color? GetAlpha(Color lightColor) => new Color(lightColor.ToVector3() * DistanceFade);
 
         public override void DrawBehind(int index, List<int> behindNPCsAndTiles, List<int> behindNPCs, List<int> behindProjectiles, List<int> overPlayers, List<int> overWiresUI)
         {
@@ -200,8 +202,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         public void DrawAdditive(SpriteBatch spriteBatch)
         {
             float flicker = 0.85f + 0.15f * MathF.Sin(Main.GlobalTimeWrappedHourly * 12f + Projectile.whoAmI);
-            float distanceFade = MathHelper.Lerp(0.4f, 1f, Nearness);
-            Flame.DrawGlow(spriteBatch, WickPosition, 0.16f * Projectile.scale, flicker * distanceFade);
+            Flame.DrawGlow(spriteBatch, WickPosition, 0.16f * Projectile.scale, flicker * DistanceFade);
         }
     }
 }

@@ -111,12 +111,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (sweep == null)
                 return;
 
-            float flameMotion = 1f;
-
             Effect effect = OvermorrowModFile.Instance.CandlestandFlame.Value;
             effect.Parameters["WorldViewProjection"].SetValue(Main.GameViewMatrix.TransformationMatrix * Matrix.CreateOrthographicOffCenter(0, Main.screenWidth, Main.screenHeight, 0, -1, 1));
             effect.Parameters["uTime"].SetValue(Main.GlobalTimeWrappedHourly);
-            effect.Parameters["uMotion"].SetValue(flameMotion);
 
             Main.spriteBatch.End();
 

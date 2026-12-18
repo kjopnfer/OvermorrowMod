@@ -4,6 +4,8 @@ using OvermorrowMod.Core.Interfaces;
 using System;
 using System.Collections.Generic;
 using Terraria;
+using Terraria.Audio;
+using Terraria.ID;
 
 namespace OvermorrowMod.Content.Items.Archives.Weapons
 {
@@ -44,6 +46,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             Vector2 center = StarCenter;
             flash = 0.6f;
+            SoundEngine.PlaySound(SoundID.Item4 with { Volume = 0.4f, Pitch = 0.5f }, center);
 
             RazorgleamStar.SpawnRing(center, starRadius + 18f, 18, RazorgleamStar.White);
             RazorgleamStar.SpawnGlint(center - Vector2.UnitY * starRadius, 8f, 18);

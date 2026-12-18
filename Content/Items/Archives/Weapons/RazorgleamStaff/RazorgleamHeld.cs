@@ -188,7 +188,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (timer < FormTicks)
                 return;
 
-            Begin(releasedDuringForm || !Holding ? State.Throw : State.Hold);
+            Begin(releasedDuringForm ? State.Throw : State.Hold);
         }
 
         private void UpdateHold()
@@ -209,6 +209,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             spinTicks++;
             SpinUpStar();
+            if (spinTicks == SawTick)
+                SawEffects();
 
             stirPhase += 0.12f + 0.3f * SpinUp;
             float stirRadius = 0.2f + 0.6f * SpinUp;
@@ -228,9 +230,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (timer <= 4)
                 angle = MathHelper.Lerp(stateStartAngle, aim + 16f, EasingUtils.EaseOutCubic(timer / 4f));
             else if (timer <= 8)
-                angle = aim + 16f - 26f * EasingUtils.EaseInQuad((timer - 4) / 4f);
+                angle = MathHelper.Lerp(aim + 16f, aim - 10f, EasingUtils.EaseInQuad((timer - 4) / 4f));
             else
-                angle = aim - 10f + 10f * EasingUtils.EaseInOutCubic((timer - 8) / 6f);
+                angle = MathHelper.Lerp(aim - 10f, aim, EasingUtils.EaseInOutCubic((timer - 8) / 6f));
 
             if (timer == ThrowReleaseTick)
                 ThrowShuriken();
@@ -249,7 +251,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             else if (timer <= 13)
                 angle = MathHelper.Lerp(windupAngle, aim - 14f, EasingUtils.EaseInQuad((timer - 9) / 4f));
             else
-                angle = aim - 14f + 14f * EasingUtils.EaseInOutCubic((timer - 13) / 9f);
+                angle = MathHelper.Lerp(aim - 14f, aim, EasingUtils.EaseInOutCubic((timer - 13) / 9f));
 
             if (timer == SlingReleaseTick)
                 LaunchSaw();

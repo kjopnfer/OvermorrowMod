@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Core.Interfaces;
 using System;
+using System.Linq;
 using Terraria;
 using Terraria.Audio;
 using Terraria.Graphics.CameraModifiers;
@@ -15,7 +16,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private static readonly Color CandleColor = new(150, 95, 240);
         private static readonly Color FlashColor = new(230, 210, 255);
 
-        private readonly float[] candleFlare = [1f, 1f, 1f];
+        private readonly float[] candleFlare = Enumerable.Repeat(1f, CandleTips.Length).ToArray();
         private readonly Vector2[] tipPositions = new Vector2[CandleTips.Length];
         private readonly Vector2[] tipVelocities = new Vector2[CandleTips.Length];
         private bool tipsTracked;

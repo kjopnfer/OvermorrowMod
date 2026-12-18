@@ -55,8 +55,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override bool PreDraw(ref Color lightColor)
         {
-            RazorgleamStar.AddTrail(Projectile, Radius * 1.8f, RazorgleamStar.Light with { A = 0 } * 0.25f);
-            RazorgleamStar.AddTipTrails(Projectile, Radius, 1.6f, RazorgleamStar.Light with { A = 0 } * 0.85f);
+            RazorgleamStar.AddFlightTrails(Projectile, Radius);
             RazorgleamStar.AddSpinningStar(Projectile.Center, Radius, Projectile.rotation, Spin, 0f);
             RazorgleamStar.Flush();
             return false;

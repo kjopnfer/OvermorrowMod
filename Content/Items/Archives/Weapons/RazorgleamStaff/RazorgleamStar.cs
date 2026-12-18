@@ -44,7 +44,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             for (int i = 0; i < Points; i++)
                 AddShard(center, radius, PointAngle(rotation, i), opacity);
 
-            AddGlowDisc(center, radius * 0.32f, White with { A = 0 } * opacity);
+            AddDisc(center, radius * 0.32f, White with { A = 0 } * opacity, Color.Transparent);
         }
 
         public static void AddSpinningStar(Vector2 center, float radius, float rotation, float spin, float saw)
@@ -58,7 +58,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (saw <= 0f)
                 return;
 
-            AddDisc(center, radius, Light with { A = 0 } * (0.07f * saw));
+            AddDisc(center, radius, Light with { A = 0 } * (0.07f * saw), Light with { A = 0 } * (0.07f * saw));
             AddDashedRing(center, radius + 0.6f, 1.4f, Light with { A = 0 } * (0.75f * saw), rotation);
             AddRing(center, radius * 0.7f, 0.6f, White with { A = 0 } * (0.35f * saw));
         }
@@ -86,25 +86,14 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             AddLine(right, inner, 0.6f, edge);
         }
 
-        public static void AddGlowDisc(Vector2 center, float radius, Color color)
+        public static void AddDisc(Vector2 center, float radius, Color color, Color rim)
         {
             int segments = 12;
             for (int i = 0; i < segments; i++)
             {
                 Vector2 from = center + (MathHelper.TwoPi * i / segments).ToRotationVector2() * radius;
                 Vector2 to = center + (MathHelper.TwoPi * (i + 1) / segments).ToRotationVector2() * radius;
-                AddTriangle(center, from, to, color, Color.Transparent, Color.Transparent);
-            }
-        }
-
-        public static void AddDisc(Vector2 center, float radius, Color color)
-        {
-            int segments = 12;
-            for (int i = 0; i < segments; i++)
-            {
-                Vector2 from = center + (MathHelper.TwoPi * i / segments).ToRotationVector2() * radius;
-                Vector2 to = center + (MathHelper.TwoPi * (i + 1) / segments).ToRotationVector2() * radius;
-                AddTriangle(center, from, to, color);
+                AddTriangle(center, from, to, color, rim, rim);
             }
         }
 
@@ -130,13 +119,19 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             AddTriangle(from - side, to + side, to - side, color);
         }
 
-        public static void AddTrail(Projectile projectile, float width, Color color)
+        public static void AddFlightTrails(Projectile projectile, float radius)
+        {
+            AddTrail(projectile, radius * 1.8f, Light with { A = 0 } * 0.25f);
+            AddTipTrails(projectile, radius, 1.6f, Light with { A = 0 } * 0.85f);
+        }
+
+        private static void AddTrail(Projectile projectile, float width, Color color)
         {
             Vector2[] points = [projectile.Center, .. projectile.oldPos.Where(position => position != Vector2.Zero).Select(position => position + projectile.Size / 2f)];
             AddRibbon(points, width, color);
         }
 
-        public static void AddTipTrails(Projectile projectile, float radius, float width, Color color)
+        private static void AddTipTrails(Projectile projectile, float radius, float width, Color color)
         {
             int substeps = 3;
             float tipDistance = TipDistance(radius);

@@ -34,7 +34,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             (0.08f, 0.9f, CoreColor)
         ];
 
-        private const float GlowTextureRadius = 95f;
+        public const float GlowTextureRadius = 95f;
         private const float RingTextureRadius = 150f;
 
         private ref float FlightTicks => ref Projectile.ai[0];

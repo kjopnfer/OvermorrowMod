@@ -201,7 +201,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                     }
 
                     pointTurns = target - AimAngle();
-                    keys = [new(0, from), new(PointAimTick, target, EasingUtils.EaseInOutCubic), new(PointFireTick, target), new(41, target + 10, EasingUtils.EaseOutCubic), new(52, target, EasingUtils.EaseOutCubic)];
+                    keys = PointKeys(from, target);
                     break;
 
                 case Step.Recover:
@@ -212,14 +212,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             angle = previousAngle = from;
         }
 
-        private void TrackAim()
-        {
-            float aim = AimAngle() + pointTurns;
-            keys[1] = keys[1] with { Angle = aim };
-            keys[2] = keys[2] with { Angle = aim };
-            keys[3] = keys[3] with { Angle = aim + 10 };
-            keys[4] = keys[4] with { Angle = aim };
-        }
+        private static Key[] PointKeys(float from, float target) => [new(0, from), new(PointAimTick, target, EasingUtils.EaseInOutCubic), new(PointFireTick, target), new(41, target + 10, EasingUtils.EaseOutCubic), new(52, target, EasingUtils.EaseOutCubic)];
+
+        private void TrackAim() => keys = PointKeys(keys[0].Angle, AimAngle() + pointTurns);
 
         private bool Sweeping => (step is Step.Swipe or Step.BackSwipe) && timer >= sweepStartTick;
 
@@ -243,7 +238,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             float spread = MathHelper.Clamp(Vector2.Distance(Owner.Center, cursor) * 0.2f, 32f, 110f);
 
             Vector2 tip = StaffPoint(CandleTips[candle], angle, direction);
-            Vector2 target = cursor + new Vector2((candle - 1) * spread, 0);
+            Vector2 target = cursor + new Vector2((candle - (CandleTips.Length - 1) / 2f) * spread, 0);
             int flightTicks = (int)MathHelper.Clamp(Vector2.Distance(tip, target) / 4.2f, 28, 60);
             Vector2 velocity = WhisperFlame.LobVelocity(tip, target, flightTicks);
 
