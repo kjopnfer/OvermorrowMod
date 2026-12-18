@@ -96,6 +96,7 @@ namespace OvermorrowMod.Content.Misc
 
         private static readonly RarityModifier RewardModifier = new(rare: 5);
         private static readonly RarityModifier EliteRewardModifier = new(epic: 10);
+        private static readonly RarityModifier BossRewardModifier = new(epic: 30, legendary: 15);
         private const int RewardOfferCount = 3;
         private bool eliteFought;
 
@@ -115,7 +116,11 @@ namespace OvermorrowMod.Content.Misc
             (ItemKind.Consumable, 10),
         };
 
-        private (ItemKind Kind, int Weight)[] Categories => eliteFought ? EliteRewardCategories : RewardCategories;
+        private bool BossReward => MinibossType > 0;
+
+        private (ItemKind Kind, int Weight)[] Categories => BossReward || eliteFought ? EliteRewardCategories : RewardCategories;
+
+        private RarityModifier GearModifier => BossReward ? BossRewardModifier : eliteFought ? EliteRewardModifier : RewardModifier;
 
         public override string Texture => AssetDirectory.Misc + "RewardChest";
 
@@ -322,12 +327,12 @@ namespace OvermorrowMod.Content.Misc
 
             var offers = new List<int>(RewardOfferCount);
             var used = exclude == null ? new HashSet<int>() : new HashSet<int>(exclude);
-            Rarity eliteFloor = eliteFought ? Rarity.Rare : Rarity.Common;
+            Rarity rewardFloor = BossReward || eliteFought ? Rarity.Rare : Rarity.Common;
 
             for (int slot = 0; slot < RewardOfferCount; slot++)
             {
                 Rarity floor = LootRoller.FloorAt(floors, slot);
-                if (floor < eliteFloor) floor = eliteFloor;
+                if (floor < rewardFloor) floor = rewardFloor;
                 int id = RollRewardSlot(gear, collectibles, used, floor);
                 if (id == 0) continue;
                 offers.Add(id);
@@ -361,9 +366,9 @@ namespace OvermorrowMod.Content.Misc
         private int RollCategory(ItemKind kind, LootPool gear, LootPool collectibles, HashSet<int> used, Rarity minRarity)
         {
             if (kind == ItemKind.Consumable)
-                return LootRoller.RollOne(collectibles, ItemKind.Consumable, default, Main.LocalPlayer, used, minRarity);
+                return LootRoller.RollOne(collectibles, ItemKind.Consumable, BossReward ? BossRewardModifier : default, Main.LocalPlayer, used, minRarity);
 
-            return LootRoller.RollOne(gear, kind, eliteFought ? EliteRewardModifier : RewardModifier, Main.LocalPlayer, used, minRarity);
+            return LootRoller.RollOne(gear, kind, GearModifier, Main.LocalPlayer, used, minRarity);
         }
 
         private static int RollFood(LootPool collectibles, HashSet<int> used, Rarity minRarity)
