@@ -62,8 +62,8 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
             if (player.whoAmI != Main.myPlayer) return;
 
             if (cooldown > 0) cooldown--;
-            WatchMagazine(player);
-            if (charged && cooldown == 0 && player.velocity.Y == 0f && player.grappling[0] == -1) Sweep(player);
+            if (MagazineEmptied(player) && cooldown == 0) charged = true;
+            if (charged && player.velocity.Y == 0f && player.grappling[0] == -1) Sweep(player);
         }
 
         public void AddMana(int amount)
@@ -77,7 +77,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
             charged = true;
         }
 
-        private void WatchMagazine(Player player)
+        private bool MagazineEmptied(Player player)
         {
             HeldGun gun = null;
             foreach (Projectile projectile in Main.ActiveProjectiles)
@@ -86,10 +86,11 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
             }
 
             bool empty = gun != null && gun.ShotsFired >= gun.MaxShots;
-            if (empty && !gunWasEmpty && gun.Projectile.whoAmI == watchedGun && cooldown == 0) charged = true;
+            bool emptied = empty && !gunWasEmpty && gun.Projectile.whoAmI == watchedGun;
 
             watchedGun = gun?.Projectile.whoAmI ?? -1;
             gunWasEmpty = empty;
+            return emptied;
         }
 
         private void Sweep(Player player)

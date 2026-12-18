@@ -16,17 +16,9 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
     public class ZauberwerkMop : ModProjectile
     {
         public const float Speed = 8f;
+        private const int PuddleWidth = (int)Speed;
 
-        private const int SweepTicks = 75;
         private const int WaterTicks = 150;
-        private const int FadeTicks = 10;
-        private const float Gravity = 0.4f;
-        private const float MaxFallSpeed = 10f;
-        private const float WaterOpacity = 0.5f;
-        private const int WaterBubbleChance = 4;
-        private const int HitCooldown = 30;
-        private const int BubbleHeight = 8;
-        private const float BubbleRiseSpeed = 1.5f;
 
         private static readonly Color GlowBottom = new(130, 220, 255);
         private static readonly Color GlowTop = new(60, 110, 255);
@@ -42,7 +34,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
 
         private bool Sweeping => Projectile.timeLeft > WaterTicks;
 
-        private float MopOpacity => Math.Clamp((Projectile.timeLeft - WaterTicks) / (float)FadeTicks, 0f, 1f);
+        private float MopOpacity => Math.Clamp((Projectile.timeLeft - WaterTicks) / 10f, 0f, 1f);
 
         public override void SetDefaults()
         {
@@ -52,8 +44,10 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
             Projectile.DamageType = DamageClass.Magic;
             Projectile.penetrate = -1;
             Projectile.usesLocalNPCImmunity = true;
-            Projectile.localNPCHitCooldown = HitCooldown;
-            Projectile.timeLeft = SweepTicks + WaterTicks;
+            int sweepTicks = 75;
+
+            Projectile.localNPCHitCooldown = 30;
+            Projectile.timeLeft = sweepTicks + WaterTicks;
         }
 
         public override void OnSpawn(IEntitySource source)
@@ -69,12 +63,12 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
             if (!Sweeping)
             {
                 Projectile.velocity = Vector2.Zero;
-                if (puddles.Count > 0 && Main.rand.NextBool(WaterBubbleChance)) SpawnBubble(Main.rand.Next(puddles).Position - new Vector2(Speed / 2f, 0f), (int)Speed);
+                if (puddles.Count > 0 && Main.rand.NextBool(4)) SpawnBubble(Main.rand.Next(puddles).Position - new Vector2(PuddleWidth / 2f, 0f), PuddleWidth);
                 return;
             }
 
             if (Projectile.velocity.Y == 0f) puddles.Add(new Puddle(Projectile.Bottom, Age));
-            Projectile.velocity.Y = Math.Min(Projectile.velocity.Y + Gravity, MaxFallSpeed);
+            Projectile.velocity.Y = Math.Min(Projectile.velocity.Y + 0.4f, 10f);
             Collision.StepUp(ref Projectile.position, ref Projectile.velocity, Projectile.width, Projectile.height, ref stepSpeed, ref Projectile.gfxOffY);
 
             if (Main.rand.NextBool()) SpawnBubble(Projectile.BottomLeft, Projectile.width);
@@ -82,7 +76,9 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
 
         private static void SpawnBubble(Vector2 bottomLeft, int width)
         {
-            Dust bubble = Dust.NewDustDirect(bottomLeft - new Vector2(0f, BubbleHeight), width, BubbleHeight, DustID.BubbleBurst_Blue, 0f, -BubbleRiseSpeed);
+            int height = 8;
+
+            Dust bubble = Dust.NewDustDirect(bottomLeft - new Vector2(0f, height), width, height, DustID.BubbleBurst_Blue, 0f, -1.5f);
             bubble.noGravity = true;
         }
 
@@ -98,8 +94,10 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
 
         public override bool PreDraw(ref Color lightColor)
         {
+            float waterOpacity = 0.5f;
+
             foreach (Puddle puddle in puddles)
-                FloorEmergence.DrawGlowBand(Main.spriteBatch, puddle.Position - Main.screenPosition, (int)Speed, WaterOpacity * (1f - (Age - puddle.Born) / (float)WaterTicks), GlowBottom, GlowTop);
+                FloorEmergence.DrawGlowBand(Main.spriteBatch, puddle.Position - Main.screenPosition, PuddleWidth, waterOpacity * (1f - (Age - puddle.Born) / (float)WaterTicks), GlowBottom, GlowTop);
 
             Texture2D texture = TextureAssets.Projectile[Type].Value;
             SpriteEffects effects = Projectile.velocity.X > 0f ? SpriteEffects.FlipHorizontally : SpriteEffects.None;

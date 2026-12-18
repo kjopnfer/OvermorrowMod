@@ -18,11 +18,6 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
         private const int JabTicks = 4;
         private const int TicksPerFrame = 10;
         private const int FadeTicks = 20;
-        private const float RestDistance = 14f;
-        private const float WindupDistance = 36f;
-        private const float Sink = 4f;
-        private const int InjectDustCount = 12;
-        private const int JabDustCount = 6;
 
         private static readonly Vector2 NeedleTip = new(15f, 4f);
 
@@ -58,35 +53,40 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
             }
 
             Projectile.localAI[0]++;
+            float sink = 4f;
+
             Vector2 direction = Projectile.ai[1].ToRotationVector2();
             float reach = Math.Min(Host.width / 2f / Math.Abs(direction.X), Host.height / 2f / Math.Abs(direction.Y));
-            Projectile.Center = Host.Center + direction * (reach - Sink + Withdrawal());
+            Projectile.Center = Host.Center + direction * (reach - sink + Withdrawal());
             Projectile.rotation = Projectile.ai[1] - MathHelper.PiOver2;
 
             if (Age == JabbedTick) Jab();
             if (Age != DrainedTick) return;
 
             Host.GetGlobalNPC<ElementNPC>().AddPoints(Host, ElementType.Poison, Points, Projectile.owner);
-            for (int i = 0; i < InjectDustCount; i++)
+            for (int i = 0; i < 12; i++)
                 Dust.NewDust(Host.position, Host.width, Host.height, DustID.Poisoned);
         }
 
         private float Withdrawal()
         {
+            float restDistance = 14f;
+            float windupDistance = 36f;
+
             if (Age < WindupTicks)
             {
                 float windup = Age / (float)WindupTicks;
-                return MathHelper.Lerp(RestDistance, WindupDistance, 1f - (1f - windup) * (1f - windup));
+                return MathHelper.Lerp(restDistance, windupDistance, 1f - (1f - windup) * (1f - windup));
             }
 
             float jab = Math.Min((Age - WindupTicks) / (float)JabTicks, 1f);
-            return MathHelper.Lerp(WindupDistance, 0f, jab * jab);
+            return MathHelper.Lerp(windupDistance, 0f, jab * jab);
         }
 
         private void Jab()
         {
             SoundEngine.PlaySound(SoundID.Item17 with { Pitch = 0.4f }, Projectile.Center);
-            for (int i = 0; i < JabDustCount; i++)
+            for (int i = 0; i < 6; i++)
             {
                 Dust dust = Dust.NewDustPerfect(Projectile.Center, DustID.Poisoned, Main.rand.NextVector2Circular(2f, 2f));
                 dust.noGravity = true;

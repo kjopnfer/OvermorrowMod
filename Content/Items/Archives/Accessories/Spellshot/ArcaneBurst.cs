@@ -100,7 +100,6 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
             float lightFade = MathHelper.Clamp(1f - Timer / DetonationTime, 0f, 1f);
             Lighting.AddLight(Projectile.Center, EdgePink.ToVector3() * 1.2f * lightFade);
 
-            // Sparks arrive once the opening flash is nearly spent.
             if (Timer == SparkDelay) SpawnBurstParticles();
 
             Timer++;
@@ -148,7 +147,6 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
             Vector2 drawPos = Projectile.Center - Main.screenPosition;
             float spin = Timer * 0.1f;
 
-            // Opening flash, front-loaded so it pops before the sparks arrive.
             float flashT = MathHelper.Clamp(Timer / (float)FlashDuration, 0f, 1f);
             if (flashT < 1f)
             {
