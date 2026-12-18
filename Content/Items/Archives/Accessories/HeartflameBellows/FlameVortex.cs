@@ -33,8 +33,6 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
 
         public float DamageTakenBonus;
         public float CoreDamage;
-        public float EdgeDamageShare;
-        public int TickInterval;
 
         public override string Texture => AssetDirectory.Textures + "Vortex2";
 
@@ -69,7 +67,8 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
             if (Main.rand.NextBool()) SpawnEmber();
             if (Projectile.owner != Main.myPlayer) return;
 
-            bool damageTick = (int)Age % TickInterval == 0;
+            int tickInterval = 30;
+            bool damageTick = (int)Age % tickInterval == 0;
             foreach (NPC npc in Main.ActiveNPCs)
             {
                 if (npc.friendly || npc.dontTakeDamage || NPCID.Sets.CountsAsCritter[npc.type] || npc.Distance(Projectile.Center) > Radius) continue;
@@ -85,7 +84,8 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
         private void Burn(NPC npc)
         {
             float closeness = 1f - npc.Distance(Projectile.Center) / Radius;
-            float damage = CoreDamage * MathHelper.Lerp(EdgeDamageShare, 1f, closeness);
+            float edgeDamageShare = 0.25f;
+            float damage = CoreDamage * MathHelper.Lerp(edgeDamageShare, 1f, closeness);
             ElementDefinition.Strike(npc, (int)MathF.Round(damage), ElementType.Burn, dot: true);
         }
 

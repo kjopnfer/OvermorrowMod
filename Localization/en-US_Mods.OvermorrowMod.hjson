@@ -433,16 +433,14 @@ TooltipEntities: {
 		DisplayName: Flame Vortex
 
 		Description: {
-			Line0: • Pulls nearby enemies inward
-			Line1: • Deals {Keyword:Burn} damage every {TickInterval}, from {EdgeDamageShare} at the edge up to full damage at the core
-			Line2: • Enemies inside take {BurnDamageTaken} more {Keyword:Burn} damage
-			Line3: • Only one can exist at a time. Creating one inflicts <Debuff:Flame Vortex Cooldown> for {Cooldown}
+			Line0: • Pulls nearby enemies inward, causing them to take {BurnDamageTaken} more {Keyword:Burn} damage
+			Line1: • Only one Flame Vortex can exist at a time
 		}
 	}
 
 	ZauberwerkMop: {
 		DisplayName: Zauberwerk Mop
-		Description.Line0: • Turns around when it hits a wall
+		Description.Line0: • Sweeps across the ground, dealing damage to all enemies in its path
 	}
 
 	CandleBurst: {
@@ -725,7 +723,7 @@ Items: {
 		DisplayName: Zauberwerk Sweeper
 		Tooltip:
 			'''
-			Emptying a magazine or spending {ManaToCharge} mana summons a <Projectile:Zauberwerk Mop> that sweeps across the ground
+			Emptying a magazine or spending {ManaToCharge} mana summons a <Projectile:Zauberwerk Mop>
 			{Cooldown} cooldown
 			'''
 	}
