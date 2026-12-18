@@ -72,7 +72,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
                 float headRadius = (2f + 2f * feeder.Mass) * sink * heat;
                 if (headRadius > 0.5f)
-                    FireballFlame.DrawBall(ballCenter + feeder.Position, headRadius, headRadius * 2f, Owner.direction, feeder.Velocity * 0.3f, feeder.Seed, intangible ? 1f : 0f);
+                    FireballFlame.DrawBall(ballCenter + feeder.Position, headRadius, headRadius * 2f, Owner.direction, -feeder.Velocity * 0.3f, feeder.Seed, intangible ? 1f : 0f);
             }
         }
 
@@ -82,32 +82,16 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             DrawFeeders();
 
             if (hasBall)
-                FireballFlame.DrawBall(ballCenter, ballRadius, ballRadius * 2.2f + 3f, Owner.direction, FireballFlame.TailOnTop, ballSeed, intangible ? 1f : 0f, Full ? 1f : 0f);
+                FireballFlame.DrawBall(ballCenter, ballRadius, ballRadius * 2.2f + 3f, Owner.direction, -Vector2.UnitY * 0.25f, ballSeed, intangible ? 1f : 0f, Full ? 1f : 0f);
 
             FireballFlame.EndFlames(spriteBatch);
 
             if (flare >= 0.05f && LidOpenness >= 0.4f)
-                DrawChimneyFlame(spriteBatch);
-        }
-
-        private void DrawChimneyFlame(SpriteBatch spriteBatch)
-        {
-            int segments = 6;
-
-            Vector2 tip = SpritePoint(Mouth - Vector2.UnitX) + new Vector2(0, Owner.gfxOffY);
-            Vector2 lean = new Vector2(-mouthVelocity.X * 0.25f, -1f - mouthVelocity.Y * 0.25f).SafeNormalize(-Vector2.UnitY);
-            float size = flare * (0.9f + 0.1f * MathF.Sin(Main.GameUpdateCount * 0.3f));
-            float length = (5f + Math.Min(10f, mouthVelocity.Length() * 0.7f)) * size;
-
-            WhisperFlame.DrawSoftCircle(spriteBatch, tip, 10f * size + 2f, FireballFlame.Red * 0.35f);
-
-            for (int i = 0; i < segments; i++)
             {
-                float along = i / (float)(segments - 1);
-                WhisperFlame.DrawSoftCircle(spriteBatch, tip + lean * length * along, 2.6f * size * (1f - along * 0.8f), FireballFlame.Orange * 0.85f);
+                Vector2 tip = SpritePoint(Mouth - Vector2.UnitX) + new Vector2(0, Owner.gfxOffY);
+                float size = flare * (0.9f + 0.1f * MathF.Sin(Main.GameUpdateCount * 0.3f));
+                WhisperFlame.DrawCandleFlame(spriteBatch, tip, mouthVelocity, size, FireballFlame.Red, FireballFlame.Orange, FireballFlame.WhiteHot);
             }
-
-            WhisperFlame.DrawSoftCircle(spriteBatch, tip + lean * length * 0.2f, 1.3f * size, FireballFlame.WhiteHot);
         }
     }
 }

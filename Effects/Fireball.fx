@@ -7,7 +7,7 @@ float uSpin;
 float uGhost;
 float uFull;
 float uCool;
-float2 uVelocity;
+float2 uLean;
 
 float uLength;
 float uHeatScale;
@@ -76,9 +76,9 @@ float4 BallPass(VertexData input) : COLOR0
     float core = tex2D(CoreTexture, Rotate(q / 1.4, -uSpin * t * 3.4) * 0.5 + 0.5).r;
 
     float2 outward = q / max(d, 0.001);
-    float speed = length(uVelocity);
-    float back = speed > 0.001 ? max(0, dot(outward, -uVelocity / speed)) : 0;
-    float edge = 0.95 + (body - 0.5) * 0.45 + back * back * min(speed, 1.6) * (0.6 + flowIn);
+    float lean = length(uLean);
+    float facing = lean > 0.001 ? max(0, dot(outward, uLean / lean)) : 0;
+    float edge = 0.95 + (body - 0.5) * 0.45 + facing * facing * min(lean, 1.6) * (0.6 + flowIn);
     float mask = 1 - smoothstep(edge * 0.45, edge, d);
 
     float heat = mask * (0.25 + flowIn * 0.7 + body * 0.3) + arms * 0.6 * (1 - smoothstep(0.5, 1.5, d)) + core * 0.8;

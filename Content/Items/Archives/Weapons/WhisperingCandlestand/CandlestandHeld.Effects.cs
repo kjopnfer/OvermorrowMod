@@ -129,25 +129,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private void DrawCandleFlame(SpriteBatch spriteBatch, int candle, Vector2 offset)
         {
-            int segments = 6;
-
-            Vector2 tip = tipPositions[candle] + offset;
-            Vector2 motion = tipVelocities[candle];
-            Vector2 lean = new Vector2(-motion.X * 0.25f, -1f - motion.Y * 0.25f).SafeNormalize(-Vector2.UnitY);
-
             float flicker = 0.9f + 0.1f * MathF.Sin(Main.GameUpdateCount * 0.3f + candle * 2f);
             float size = candleFlare[candle] * (1f + 0.6f * charge) * flicker;
-            float length = (5f + Math.Min(10f, motion.Length() * 0.7f)) * size;
-
-            WhisperFlame.DrawSoftCircle(spriteBatch, tip, 10f * size + 2f, WhisperFlame.GlowColor * 0.35f);
-
-            for (int i = 0; i < segments; i++)
-            {
-                float along = i / (float)(segments - 1);
-                WhisperFlame.DrawSoftCircle(spriteBatch, tip + lean * length * along, 2.6f * size * (1f - along * 0.8f), CandleColor * 0.85f);
-            }
-
-            WhisperFlame.DrawSoftCircle(spriteBatch, tip + lean * length * 0.2f, 1.3f * size, WhisperFlame.CoreColor);
+            WhisperFlame.DrawCandleFlame(spriteBatch, tipPositions[candle] + offset, tipVelocities[candle], size, WhisperFlame.GlowColor, CandleColor, WhisperFlame.CoreColor);
         }
     }
 }

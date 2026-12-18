@@ -326,7 +326,10 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                     feeder.Fade--;
                 }
                 else
+                {
                     Steer(feeder);
+                    HandOver(feeder);
+                }
 
                 FireballFlame.PushTrail(feeder.Trail, feeder.Position, 10);
             }
@@ -337,7 +340,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private void Steer(Feeder feeder)
         {
             float swingOutEnd = 0.32f;
-            float handOverStart = 0.55f;
 
             feeder.Age++;
             float progress = Math.Min(1f, feeder.Age / (float)feeder.Life);
@@ -350,8 +352,13 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Vector2 next = angle.ToRotationVector2() * radius;
             feeder.Velocity = next - feeder.Position;
             feeder.Position = next;
+        }
 
-            float given = feeder.Mass * Utils.GetLerpValue(handOverStart, 1f, progress, clamped: true);
+        private void HandOver(Feeder feeder)
+        {
+            float handOverStart = 0.55f;
+
+            float given = feeder.Mass * Utils.GetLerpValue(handOverStart, 1f, feeder.Age / (float)feeder.Life, clamped: true);
             if (!PayMana(given - feeder.Given))
             {
                 feeder.Dead = true;
@@ -369,7 +376,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (Projectile.owner != Main.myPlayer || fireballs <= 0f)
                 return true;
 
-            Owner.manaRegenDelay = (int)Owner.maxRegenDelay;
             manaOwed += fireballs * manaPerFireball * Owner.manaCost;
             while (manaOwed >= 1f)
             {

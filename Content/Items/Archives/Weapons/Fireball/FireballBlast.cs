@@ -75,7 +75,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         public static void Spawn(IEntitySource source, Vector2 center, float charge, float ballRadius, int weaponDamage, float knockback, int owner)
         {
             float fullness = charge / FireballFlame.MaxCharge;
-            int damage = Math.Max(1, (int)(weaponDamage * (0.125f + 8.375f * fullness * fullness)));
+            int damage = Math.Max(1, (int)(weaponDamage * MathHelper.Lerp(0.125f, 8.5f, fullness * fullness)));
             Projectile.NewProjectile(source, center, Vector2.Zero, ModContent.ProjectileType<FireballBlast>(), damage, knockback, owner, charge, ballRadius);
         }
 
@@ -105,20 +105,16 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 UpdateBlob(blob);
 
             foreach (Smoke cloud in smoke)
-            {
-                cloud.Age++;
-                cloud.Position += cloud.Velocity;
-                cloud.Velocity.Y -= 0.006f;
-                cloud.Velocity *= 0.97f;
-                cloud.Rotation += cloud.Spin;
-            }
+                UpdateSmoke(cloud);
 
+            puffs.RemoveAll(puff => puff.Age >= puff.Life);
+            blobs.RemoveAll(blob => blob.Age >= blob.Life);
             smoke.RemoveAll(cloud => cloud.Age >= cloud.Life);
 
             if (age < life)
                 Lighting.AddLight(Projectile.Center, FireballFlame.Orange.ToVector3() * 1.1f * (1f - age / (float)life));
 
-            if (age >= life && smoke.Count == 0 && blobs.TrueForAll(blob => blob.Age >= blob.Life))
+            if (age >= life && puffs.Count == 0 && blobs.Count == 0 && smoke.Count == 0)
                 Projectile.Kill();
         }
 
@@ -207,8 +203,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             for (int i = 0; i < 4 + Charge; i++)
             {
                 Vector2 direction = Main.rand.NextVector2Unit();
-                Vector2 velocity = direction * Main.rand.NextFloat(0.3f, 1.5f) - Vector2.UnitY * 0.8f;
-                FireballFlame.SpawnEmber(Projectile.Center + direction * radius * 0.4f, velocity * 0.5f, Main.rand.Next(30, 60), FireballFlame.Orange);
+                Vector2 velocity = direction * Main.rand.NextFloat(0.15f, 0.75f) - Vector2.UnitY * 0.4f;
+                FireballFlame.SpawnEmber(Projectile.Center + direction * radius * 0.4f, velocity, Main.rand.Next(30, 60), FireballFlame.Orange);
             }
         }
 
@@ -249,9 +245,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private static void UpdateBlob(Blob blob)
         {
-            if (blob.Age >= blob.Life)
-                return;
-
             blob.Age++;
             blob.Velocity.X *= 0.95f;
             blob.Velocity.Y = blob.Velocity.Y * 0.95f + 0.14f;
@@ -282,6 +275,15 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 FireballFlame.SpawnEmber(blob.Position, new Vector2(Main.rand.NextFloat(-0.15f, 0.15f), -Main.rand.NextFloat(0.2f, 0.5f)), Main.rand.Next(16, 32), FireballFlame.Orange);
         }
 
+        private static void UpdateSmoke(Smoke cloud)
+        {
+            cloud.Age++;
+            cloud.Position += cloud.Velocity;
+            cloud.Velocity.Y -= 0.006f;
+            cloud.Velocity *= 0.97f;
+            cloud.Rotation += cloud.Spin;
+        }
+
         public override bool? CanDamage() => age <= 1 ? null : false;
 
         public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
@@ -308,23 +310,20 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             foreach (Puff puff in puffs)
             {
-                float progress = puff.Age / (float)puff.Life;
-                if (puff.Age <= 0 || progress >= 1f)
+                if (puff.Age == 0)
                     continue;
 
+                float progress = puff.Age / (float)puff.Life;
                 float size = MathHelper.Lerp(puff.StartSize, puff.EndSize, 1f - (1f - progress) * (1f - progress));
                 FireballFlame.DrawPuff(ModContent.Request<Texture2D>(AssetDirectory.Textures + puff.Texture).Value, puff.Position, size, progress, puff.Rotation, puff.Seed);
             }
 
             foreach (Blob blob in blobs)
             {
-                if (blob.Age >= blob.Life)
-                    continue;
-
                 float heat = MathF.Pow(1f - blob.Age / (float)blob.Life, 0.6f);
                 float size = blob.Size * (0.45f + 0.55f * heat);
                 FireballFlame.DrawStrip(blob.Trail, size * 0.8f, 1.4f * heat, blob.Seed);
-                FireballFlame.DrawBall(blob.Position, size, size * 2f, 1f, blob.Velocity * 0.3f + new Vector2(0f, 0.5f), blob.Seed, cool: 0.3f + 0.9f * heat);
+                FireballFlame.DrawBall(blob.Position, size, size * 2f, 1f, -blob.Velocity * 0.3f - Vector2.UnitY * 0.5f, blob.Seed, cool: 0.3f + 0.9f * heat);
             }
 
             FireballFlame.EndFlames(spriteBatch);

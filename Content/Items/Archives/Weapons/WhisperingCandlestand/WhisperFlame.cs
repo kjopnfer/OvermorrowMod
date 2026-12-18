@@ -90,6 +90,24 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             spriteBatch.Draw(circle, worldPosition - Main.screenPosition, null, color, 0f, circle.Size() / 2f, radius / GlowTextureRadius, SpriteEffects.None, 0f);
         }
 
+        public static void DrawCandleFlame(SpriteBatch spriteBatch, Vector2 tip, Vector2 motion, float size, Color glow, Color body, Color core)
+        {
+            int segments = 6;
+
+            Vector2 lean = new Vector2(-motion.X * 0.25f, -1f - motion.Y * 0.25f).SafeNormalize(-Vector2.UnitY);
+            float length = (5f + Math.Min(10f, motion.Length() * 0.7f)) * size;
+
+            DrawSoftCircle(spriteBatch, tip, 10f * size + 2f, glow * 0.35f);
+
+            for (int i = 0; i < segments; i++)
+            {
+                float along = i / (float)(segments - 1);
+                DrawSoftCircle(spriteBatch, tip + lean * length * along, 2.6f * size * (1f - along * 0.8f), body * 0.85f);
+            }
+
+            DrawSoftCircle(spriteBatch, tip + lean * length * 0.2f, 1.3f * size, core);
+        }
+
         public static void DrawRing(SpriteBatch spriteBatch, Vector2 worldPosition, float radius, float opacity)
         {
             Texture2D ring = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_02").Value;

@@ -31,8 +31,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private static Effect Shader => OvermorrowModFile.Instance.FireballShader.Value;
 
-        public static readonly Vector2 TailOnTop = new(0f, 0.25f);
-
         public static float RadiusFor(float charge) => 3.2f + 20.4f * MathF.Sqrt(Math.Min(charge, MaxCharge) / MaxCharge);
 
         public static bool TouchesEnemy(Vector2 center, float radius)
@@ -71,11 +69,11 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public static void EndFlames(SpriteBatch spriteBatch) => AdditiveDrawing.BeginBatch(spriteBatch);
 
-        public static void DrawBall(Vector2 center, float radius, float half, float spin, Vector2 velocity, float seed, float ghost = 0f, float full = 0f, float cool = 1f)
+        public static void DrawBall(Vector2 center, float radius, float half, float spin, Vector2 lean, float seed, float ghost = 0f, float full = 0f, float cool = 1f)
         {
             Shader.Parameters["uQuad"].SetValue(half / radius);
             Shader.Parameters["uSpin"].SetValue(spin);
-            Shader.Parameters["uVelocity"].SetValue(velocity);
+            Shader.Parameters["uLean"].SetValue(lean);
             Shader.Parameters["uSeed"].SetValue(seed);
             Shader.Parameters["uGhost"].SetValue(ghost);
             Shader.Parameters["uFull"].SetValue(full);

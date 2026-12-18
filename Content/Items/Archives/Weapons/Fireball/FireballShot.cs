@@ -43,8 +43,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (!Main.dedServ && Main.rand.NextBool())
             {
                 Vector2 spot = Projectile.Center + Main.rand.NextVector2Square(-0.5f, 0.5f) * Radius;
-                Vector2 drift = -Projectile.velocity * 0.2f + new Vector2(Main.rand.NextFloat(-0.5f, 0.5f), -0.4f);
-                FireballFlame.SpawnEmber(spot, drift * 0.5f, Main.rand.Next(14, 24), FireballFlame.Gold);
+                Vector2 drift = -Projectile.velocity * 0.1f + new Vector2(Main.rand.NextFloat(-0.25f, 0.25f), -0.2f);
+                FireballFlame.SpawnEmber(spot, drift, Main.rand.Next(14, 24), FireballFlame.Gold);
             }
 
             if (Projectile.owner == Main.myPlayer && FireballFlame.TouchesEnemy(Projectile.Center, Radius * 0.8f))
@@ -63,7 +63,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             FireballFlame.BeginFlames(spriteBatch);
             FireballFlame.DrawStrip([Projectile.Center, .. trail], Radius * 0.9f, 1.1f, seed);
-            FireballFlame.DrawBall(Projectile.Center, Radius, Radius * 2.4f, Spin, FireballFlame.TailOnTop, seed);
+            FireballFlame.DrawBall(Projectile.Center, Radius, Radius * 2.4f, Spin, -Vector2.UnitY * 0.25f, seed);
             FireballFlame.EndFlames(spriteBatch);
         }
     }
