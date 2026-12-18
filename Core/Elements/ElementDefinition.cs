@@ -28,6 +28,8 @@ namespace OvermorrowMod.Core.Elements
 
         public abstract ElementPalette Palette { get; }
 
+        public virtual string Icon => null;
+
         public abstract float BaseThreshold { get; }
 
         /// <summary>
@@ -82,6 +84,8 @@ namespace OvermorrowMod.Core.Elements
 
         public override Color KeywordColor => new(255, 140, 40);
 
+        public override string Icon => "FireBadge";
+
         public override ElementPalette Palette => new(new Color(232, 72, 28), new Color(255, 177, 59), new Color(58, 16, 4), new Color(255, 222, 90));
 
         public override float BaseThreshold => 100f;
@@ -103,6 +107,8 @@ namespace OvermorrowMod.Core.Elements
         private const float TickShare = 0.1f;
 
         public override Color KeywordColor => new(120, 220, 60);
+
+        public override string Icon => "NatureBadge";
 
         public override ElementPalette Palette => new(new Color(52, 135, 40), new Color(140, 200, 55), new Color(12, 34, 10), new Color(115, 210, 50));
 

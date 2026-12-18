@@ -1,3 +1,5 @@
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using System;
 using System.Collections.Generic;
@@ -44,6 +46,23 @@ namespace OvermorrowMod.Core.Elements
 
             tooltips.RemoveAll(line => line.Mod == "Terraria" && line.Name.StartsWith("Tooltip") && line != first);
             first.Text = Language.GetTextValue(LocalizationPath.Items + "MagmaStone.Tooltip").Replace("{BurnPoints}", MagmaStoneBurnPoints.ToString());
+        }
+
+        public override void PostDrawTooltipLine(Item item, DrawableTooltipLine line)
+        {
+            if (line.Mod != "Terraria" || line.Name != "ItemName") return;
+
+            float scale = 0.5f;
+            int drawn = 0;
+            foreach (ElementType type in Enum.GetValues<ElementType>())
+            {
+                string icon = ElementDefinition.Of(type).Icon;
+                if (Points[type] <= 0f || icon == null) continue;
+
+                Texture2D texture = ModContent.Request<Texture2D>(AssetDirectory.UI + "Elements/" + icon).Value;
+                Main.spriteBatch.Draw(texture, new Vector2(line.X - 12, line.Y + 10 + 22 * drawn), null, Color.White, 0f, texture.Size() / 2f, scale, SpriteEffects.None, 0f);
+                drawn++;
+            }
         }
 
         public override GlobalItem Clone(Item from, Item to)
