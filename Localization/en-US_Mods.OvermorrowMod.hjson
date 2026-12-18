@@ -1046,6 +1046,10 @@ Items: {
 		Flavor: Feed the flame and watch it rise.
 	}
 
+	WandOfWelding: {
+		DisplayName: Wand of Welding
+		Tooltip: Fires rapid arcs of electricity at nearby enemies
+	}
 
 	RazorgleamStaff: {
 		DisplayName: Razorgleam Staff
@@ -1653,6 +1657,7 @@ Projectiles: {
 	FireballShot.DisplayName: Fireball
 	FireballBlast.DisplayName: Fireball Blast
 	FlyingTableware.DisplayName: Flying Tableware
+	WandOfWeldingHeld.DisplayName: Wand of Welding
 }
 
 CollectibleBonus: {
