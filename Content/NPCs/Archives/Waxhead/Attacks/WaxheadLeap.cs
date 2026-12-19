@@ -43,6 +43,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Waxhead.LastAttack = this;
             source = DodgeThreats.NewSource();
 
+            if (Waxhead.TargetDistance <= 200)
+                Waxhead.Frustration++;
+
             float distance = MathHelper.Clamp((Rig.ClampToArena(Waxhead.TargetCenter.X, 80) - Rig.Hip.X) * Rig.Facing, 0, LeapRange);
             landX = Rig.Hip.X + Rig.Facing * distance;
             jump = new WaxheadJump(Rig);
