@@ -202,31 +202,44 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private static Rectangle KneeBox(WaxheadRig.Foot foot) => Utils.CenteredRectangle(foot.Knee, new Vector2(36));
 
-        private void StrikeKnee(Rectangle hitbox, int damage)
+        private WaxheadRig.Foot KneeStruckBy(Rectangle hitbox)
         {
-            if (brokenKnee != null) return;
-
             foreach (WaxheadRig.Foot foot in Rig.Feet)
             {
-                if (!foot.Near || !hitbox.Intersects(KneeBox(foot))) continue;
-
-                kneeDamage[foot] = kneeDamage.GetValueOrDefault(foot) + damage;
-                if (kneeDamage[foot] >= KneeHealth)
-                    brokenKnee = foot;
+                if (foot.Near && hitbox.Intersects(KneeBox(foot)))
+                    return foot;
             }
+
+            return null;
         }
 
-        private void ModifyHit(bool fromBehind, ref NPC.HitModifiers modifiers)
+        private void StrikeKnee(Rectangle hitbox, int damage)
+        {
+            if (brokenKnee != null || KneeStruckBy(hitbox) is not WaxheadRig.Foot knee) return;
+
+            kneeDamage[knee] = kneeDamage.GetValueOrDefault(knee) + damage;
+            if (kneeDamage[knee] >= KneeHealth)
+                brokenKnee = knee;
+        }
+
+        private void ModifyHit(bool fromBehind, Rectangle hitbox, ref NPC.HitModifiers modifiers)
         {
             if (fromBehind)
                 modifiers.FinalDamage *= 1.25f;
             if (stagger != null)
                 modifiers.FinalDamage *= 1.5f;
+
+            if (!Main.expertMode) return;
+
+            if (stagger != null)
+                modifiers.Defense *= 0.25f;
+            else if (!fromBehind && KneeStruckBy(hitbox) == null)
+                modifiers.Defense.Base += 20;
         }
 
-        public override void ModifyHitByProjectile(Projectile projectile, ref NPC.HitModifiers modifiers) => ModifyHit(projectile.velocity.X * Rig.Facing > 0, ref modifiers);
+        public override void ModifyHitByProjectile(Projectile projectile, ref NPC.HitModifiers modifiers) => ModifyHit(projectile.velocity.X * Rig.Facing > 0, projectile.Hitbox, ref modifiers);
 
-        public override void ModifyHitByItem(Player player, Item item, ref NPC.HitModifiers modifiers) => ModifyHit((player.Center.X - Rig.Hip.X) * Rig.Facing < 0, ref modifiers);
+        public override void ModifyHitByItem(Player player, Item item, ref NPC.HitModifiers modifiers) => ModifyHit((player.Center.X - Rig.Hip.X) * Rig.Facing < 0, MeleeHitbox.Of(player), ref modifiers);
 
         public override bool? CanBeHitByProjectile(Projectile projectile)
         {
