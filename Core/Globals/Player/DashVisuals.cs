@@ -4,6 +4,7 @@ using OvermorrowMod.Core.Particles.Modular;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.DataStructures;
+using Terraria.GameContent;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Core.Globals
@@ -13,122 +14,75 @@ namespace OvermorrowMod.Core.Globals
         private const int FlashTicks = 10;
         private const int AfterimageTicks = 10;
 
-        private static readonly Color GhostTint = new(159, 216, 255);
-
-        private static readonly ParticleSpec SpeedLine = new()
+        private static readonly ParticleSpec StartRing = new()
         {
             Count = 1,
-            DirectionMode = EmitDirection.FixedAngle,
-            SpreadDeg = 0f,
-            SpeedMin = 9f,
-            SpeedMax = 15f,
-            LifetimeMin = 10,
-            LifetimeMax = 10,
-            StartScaleMin = 0.05f,
-            StartScaleMax = 0.1f,
-            EndScale = 0.05f,
-            AlphaFadeInFrac = 0f,
-            AlphaFadeOutFrac = 1f,
-            StartColor = new Color(235, 245, 255) * 0.55f,
-            EndColor = new Color(235, 245, 255) * 0.55f,
-            RotationOffsetDeg = 90f,
-            Texture = "trace_04",
-        };
-
-        private static readonly ParticleSpec FaintSpeedLine = SpeedLine with
-        {
-            StartColor = SpeedLine.StartColor * 0.5f,
-            EndColor = SpeedLine.EndColor * 0.5f,
-        };
-
-        private static readonly ParticleSpec Wisp = new()
-        {
-            Count = 8,
-            Shape = EmitShape.Circle,
-            ShapeRadius = 10f,
-            DirectionMode = EmitDirection.FixedAngle,
-            SpreadDeg = 40f,
-            SpeedMin = 1.5f,
-            SpeedMax = 3.5f,
-            Drag = 0.06f,
-            Gravity = new Vector2(0f, -0.03f),
-            Orientation = ParticleOrientation.Spin,
-            LifetimeMin = 24,
-            LifetimeMax = 36,
-            StartScaleMin = 0.025f,
-            StartScaleMax = 0.045f,
-            EndScale = 0.05f,
-            AlphaFadeInFrac = 0f,
-            AlphaFadeOutFrac = 1f,
-            StartColor = new Color(232, 244, 255) * 0.7f,
-            EndColor = new Color(232, 244, 255) * 0.7f,
-            Texture = "twirl_02",
-        };
-
-        private static readonly ParticleSpec GroundPuff = new()
-        {
-            Count = 6,
-            DirectionMode = EmitDirection.FixedAngle,
-            SpreadDeg = 30f,
-            SpeedMin = 0.5f,
-            SpeedMax = 2.5f,
-            Drag = 0.08f,
+            SpeedMin = 0f,
+            SpeedMax = 0f,
             Orientation = ParticleOrientation.Fixed,
-            StartRotationMax = 360f,
-            LifetimeMin = 24,
-            LifetimeMax = 24,
-            StartScaleMin = 0.03f,
-            StartScaleMax = 0.07f,
-            EndScale = 0.1f,
+            LifetimeMin = 14,
+            LifetimeMax = 14,
+            StartScaleMin = 0.05f,
+            StartScaleMax = 0.05f,
+            EndScale = 0.3f,
             AlphaFadeInFrac = 0f,
             AlphaFadeOutFrac = 1f,
-            StartColor = new Color(207, 198, 216) * 0.55f,
-            EndColor = new Color(207, 198, 216) * 0.55f,
-            Additive = false,
-            Texture = "smoke_01",
+            StartColor = Color.White * 0.6f,
+            EndColor = Color.White * 0.6f,
+            Texture = "circle_03",
         };
 
-        private static Color? ghostColor;
+        private sealed class Streak
+        {
+            public Vector2 Position;
+            public Vector2 Velocity;
+            public float Length;
+            public float Opacity;
+            public float Drag;
+            public int Age;
+            public int Life;
+        }
+
+        private static float? ghostOpacity;
 
         private readonly List<(Vector2 Position, uint Tick)> afterimages = [];
+        private readonly List<Streak> streaks = [];
         private int flashTicksLeft;
 
         public void Flash() => flashTicksLeft = FlashTicks;
 
         public void DashStarted(int direction)
         {
+            ParticleEmitter.EmitWorld(StartRing, Player.Center);
+
+            for (int i = 0; i < 10; i++)
+            {
+                Vector2 outward = Main.rand.NextVector2Unit();
+                streaks.Add(new Streak { Position = Player.Center + outward * 8f, Velocity = outward * Main.rand.NextFloat(4f, 7f), Length = Main.rand.NextFloat(10f, 22f), Opacity = 0.8f, Drag = 0.85f, Life = 12 });
+            }
+
             for (int i = 0; i < 6; i++)
-                EmitSpeedLine(SpeedLine, direction);
-
-            ParticleEmitter.EmitWorld(WispsFor(direction), Player.Center - Vector2.UnitX * direction * 7f);
-
-            if (Player.velocity.Y == 0f)
-                ParticleEmitter.EmitWorld(GroundPuff with { Angle = Backward(direction) + direction * 20f }, Player.Bottom - Vector2.UnitX * direction * 6f);
+                AddSpeedLine(direction, 0.6f);
         }
 
         public void Trail(int direction, bool burst)
         {
             afterimages.Add((Player.position, Main.GameUpdateCount));
 
-            if (!burst)
+            if (burst)
             {
-                EmitSpeedLine(FaintSpeedLine, direction);
-                return;
+                AddSpeedLine(direction, 0.6f);
+                AddSpeedLine(direction, 0.6f);
             }
-
-            EmitSpeedLine(SpeedLine, direction);
-            EmitSpeedLine(SpeedLine, direction);
-            ParticleEmitter.EmitWorldOne(WispsFor(direction), Player.Center - Vector2.UnitX * direction * 10f);
+            else
+                AddSpeedLine(direction, 0.3f);
         }
 
-        private static float Backward(int direction) => direction > 0 ? 180f : 0f;
-
-        private static ParticleSpec WispsFor(int direction) => Wisp with { Angle = Backward(direction) + direction * 15f, AngularVelMin = -direction * 0.08f, AngularVelMax = -direction * 0.2f };
-
-        private void EmitSpeedLine(ParticleSpec spec, int direction)
+        private void AddSpeedLine(int direction, float opacity)
         {
-            Vector2 offset = new(direction * Main.rand.NextFloat(-10f, 46f), Main.rand.NextFloat(-Player.height / 2f - 6f, Player.height / 2f + 6f));
-            ParticleEmitter.EmitWorldOne(spec with { Angle = Backward(direction) }, Player.Center + offset);
+            float halfHeight = Player.height / 2f + 12f;
+            Vector2 offset = new(direction * Main.rand.NextFloat(-20f, 40f), Main.rand.NextFloat(-halfHeight, halfHeight));
+            streaks.Add(new Streak { Position = Player.Center + offset, Velocity = new Vector2(-direction * Main.rand.NextFloat(9f, 15f), 0f), Length = Main.rand.NextFloat(12f, 36f), Opacity = opacity, Drag = 1f, Life = 10 });
         }
 
         public override void PostUpdate()
@@ -137,17 +91,26 @@ namespace OvermorrowMod.Core.Globals
 
             afterimages.RemoveAll(afterimage => Main.GameUpdateCount - afterimage.Tick >= AfterimageTicks);
 
+            foreach (Streak streak in streaks)
+            {
+                streak.Position += streak.Velocity;
+                streak.Velocity *= streak.Drag;
+                streak.Age++;
+            }
+
+            streaks.RemoveAll(streak => streak.Age >= streak.Life);
+
             if (Player.GetModPlayer<DashPlayer>().Dashing) Player.armorEffectDrawShadow = false;
         }
 
         public override void TransformDrawData(ref PlayerDrawSet drawInfo)
         {
-            if (ghostColor is Color tint)
+            if (ghostOpacity is float opacity)
             {
                 for (int i = 0; i < drawInfo.DrawDataCache.Count; i++)
                 {
                     DrawData data = drawInfo.DrawDataCache[i];
-                    data.color = tint;
+                    data.color *= opacity;
                     drawInfo.DrawDataCache[i] = data;
                 }
 
@@ -170,7 +133,13 @@ namespace OvermorrowMod.Core.Globals
         /// <summary>
         /// Expects the sprite batch to be ended.
         /// </summary>
-        public void DrawGhosts()
+        public void DrawBehind()
+        {
+            DrawGhosts();
+            DrawStreaks();
+        }
+
+        private void DrawGhosts()
         {
             bool dashing = Player.GetModPlayer<DashPlayer>().Dashing;
             if (afterimages.Count == 0 && !dashing) return;
@@ -182,33 +151,51 @@ namespace OvermorrowMod.Core.Globals
             foreach ((Vector2 position, uint tick) in afterimages)
             {
                 float fade = 1f - (Main.GameUpdateCount - tick) / (float)AfterimageTicks;
-                DrawGhost(position, GhostTint * (0.38f * fade));
+                DrawGhost(position, 0.3f * fade);
             }
 
             if (dashing)
             {
                 for (int i = 1; i <= 3; i++)
-                    DrawGhost(Player.position - Player.velocity * 0.35f * i, GhostTint * (0.16f / i));
+                    DrawGhost(Player.position - Player.velocity * 0.35f * i, 0.16f / i);
             }
 
             Main.spriteBatch.End();
             Player.heldProj = heldProjectile;
         }
 
-        private void DrawGhost(Vector2 position, Color color)
+        private void DrawGhost(Vector2 position, float opacity)
         {
-            ghostColor = color;
+            ghostOpacity = opacity;
             Main.PlayerRenderer.DrawPlayer(Main.Camera, Player, position, Player.fullRotation, Player.fullRotationOrigin);
-            ghostColor = null;
+            ghostOpacity = null;
+        }
+
+        private void DrawStreaks()
+        {
+            if (streaks.Count == 0) return;
+
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+            Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.Camera.Sampler, DepthStencilState.None, Main.Camera.Rasterizer, null, Main.Camera.GameViewMatrix.TransformationMatrix);
+
+            foreach (Streak streak in streaks)
+            {
+                Vector2 center = streak.Position - Main.screenPosition;
+                Rectangle line = new((int)center.X, (int)center.Y, (int)streak.Length, 2);
+                float fade = 1f - streak.Age / (float)streak.Life;
+                Main.spriteBatch.Draw(pixel, line, new Rectangle(0, 0, 1, 1), Color.White * (streak.Opacity * fade), streak.Velocity.ToRotation(), new Vector2(0.5f), SpriteEffects.None, 0f);
+            }
+
+            Main.spriteBatch.End();
         }
     }
 
-    public class DashGhostDrawer : ModSystem
+    public class DashVisualsDrawer : ModSystem
     {
         public override void PostDrawTiles()
         {
             foreach (Player player in Main.ActivePlayers)
-                player.GetModPlayer<DashVisuals>().DrawGhosts();
+                player.GetModPlayer<DashVisuals>().DrawBehind();
         }
     }
 }
