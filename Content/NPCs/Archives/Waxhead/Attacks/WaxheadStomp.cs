@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Core.Dodging;
 using OvermorrowMod.Core.NPCs;
 using System;
 using Terraria;
@@ -24,6 +25,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private Phase phase;
         private WaxheadRig.Foot foot;
+        private int source;
 
         private Vector2 liftFrom;
         private Vector2 raisedTo;
@@ -43,6 +45,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Waxhead.AttackCooldown = 100;
             Waxhead.Stomps++;
             Waxhead.LastAttack = this;
+            source = DodgeThreats.NewSource();
 
             phase = Phase.Approach;
             Prepare();
@@ -52,6 +55,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         {
             Rig.PoseLeanDegrees = 0;
             Rig.PoseRise = 0;
+            Waxhead.StompMark = 0;
         }
 
         public override void Update()
@@ -70,6 +74,15 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
 
             int tick = (int)++OvermorrowNPC.AICounter;
+            if (tick <= 44)
+            {
+                DodgeThreats.Warn(source, StompArea(landAt), 45 - tick);
+                Waxhead.StompMarkAt = new Vector2(landAt.X, Rig.GroundAt(landAt.X));
+                Waxhead.StompMark = Math.Min(1f, tick / 34f);
+            }
+            else
+                Waxhead.StompMark = 0;
+
             if (tick <= 34)
             {
                 float shift = MathHelper.SmoothStep(0, 1, Math.Min(1f, tick / 14f));
@@ -124,12 +137,10 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
 
             if (tick >= 45 && tick <= 52)
-            {
-                float ground = Rig.GroundAt(foot.Position.X);
-                Rectangle stompArea = new((int)foot.Position.X - 36, (int)foot.Position.Y - 24, 72, (int)(ground - foot.Position.Y) + 24);
-                Waxhead.HitPlayers(stompArea, NPC.damage);
-            }
+                Waxhead.HitPlayers(source, StompArea(foot.Position), NPC.damage);
         }
+
+        private Rectangle StompArea(Vector2 footAt) => new((int)footAt.X - 36, (int)footAt.Y - 24, 72, (int)(Rig.GroundAt(footAt.X) - footAt.Y) + 24);
 
         private void Prepare()
         {

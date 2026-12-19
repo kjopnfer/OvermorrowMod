@@ -5,6 +5,7 @@ using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Biomes;
 using OvermorrowMod.Content.Items.Archives;
 using OvermorrowMod.Content.Particles;
+using OvermorrowMod.Core.Dodging;
 using OvermorrowMod.Core.NPCs;
 using OvermorrowMod.Core.Particles;
 using ReLogic.Content;
@@ -35,7 +36,10 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public int FlameMeter;
         public bool FlameReady => FlameMeter >= FlameMeterTicks;
         private float wickHeat;
-        private readonly List<FirePuff> fireHitboxes = [];
+        private readonly List<(FirePuff Puff, int Source)> fireHitboxes = [];
+
+        public Vector2 StompMarkAt;
+        public float StompMark;
 
         public int AttackCooldown;
         public BaseAttackState LastAttack;
@@ -162,8 +166,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Rig.Gait = TargetDistance > ChargeDistance ? WaxheadGait.Charging : WaxheadGait.Stalking;
         }
 
-        public void HitPlayers(Rectangle area, int damage, Action<Player> onHit = null)
+        public void HitPlayers(int source, Rectangle area, int damage, Action<Player> onHit = null)
         {
+            DodgeThreats.Land(source, area);
             foreach (Player player in Main.ActivePlayers)
             {
                 int cooldownSlot = -1;
@@ -175,15 +180,15 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
         }
 
-        public void TrackFire(FirePuff puff) => fireHitboxes.Add(puff);
+        public void TrackFire(FirePuff puff, int source) => fireHitboxes.Add((puff, source));
 
         private void BurnPlayers()
         {
             for (int i = fireHitboxes.Count - 1; i >= 0; i--)
             {
-                FirePuff puff = fireHitboxes[i];
+                (FirePuff puff, int source) = fireHitboxes[i];
                 if (puff.Update() && puff.Burning)
-                    HitPlayers(Utils.CenteredRectangle(puff.Position, new Vector2(puff.Radius * 2)), NPC.damage, player => player.AddBuff(BuffID.OnFire, 180));
+                    HitPlayers(source, Utils.CenteredRectangle(puff.Position, new Vector2(puff.Radius * 2)), NPC.damage, player => player.AddBuff(BuffID.OnFire, 180));
                 else
                     fireHitboxes.RemoveAt(i);
             }
@@ -226,9 +231,19 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override bool DrawOvermorrowNPC(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
+            DrawStompMark(spriteBatch);
             Rig.Draw(spriteBatch);
             DrawHalo(spriteBatch);
             return false;
+        }
+
+        private void DrawStompMark(SpriteBatch spriteBatch)
+        {
+            if (StompMark <= 0) return;
+
+            Texture2D glow = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05").Value;
+            Vector2 size = new(110, 18);
+            spriteBatch.Draw(glow, StompMarkAt - Main.screenPosition, null, new Color(255, 190, 120, 0) * (0.4f * StompMark), 0, glow.Size() / 2, size / glow.Size(), SpriteEffects.None, 0);
         }
 
         private void DrawHalo(SpriteBatch spriteBatch)

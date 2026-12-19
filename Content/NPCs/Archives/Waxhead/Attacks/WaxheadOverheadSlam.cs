@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
+using OvermorrowMod.Core.Dodging;
 using OvermorrowMod.Core.NPCs;
 using System;
 using Terraria;
@@ -24,6 +25,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         }
 
         private Phase phase;
+        private int source;
 
         private float armAngle;
         private float armFrom;
@@ -48,6 +50,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             OvermorrowNPC.AICounter = 0;
             Waxhead.AttackCooldown = 160 + Main.rand.Next(40, 121);
             Waxhead.LastAttack = this;
+            source = DodgeThreats.NewSource();
 
             (WaxheadRig.Foot back, WaxheadRig.Foot front) = Rig.BackAndFront();
             float stepTo = back.Position.X - Rig.Facing * 28;
@@ -115,6 +118,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                         armAngle = Math.Min(FollowThroughAngle, armAngle + MathHelper.ToRadians(3));
 
                     released = thrown >= 0.15f;
+                    DodgeThreats.Warn(source, ImpactArea(PredictedImpactX()), Math.Max(0, 24 - tick));
                     Rig.PoseLeanDegrees = MathHelper.Lerp(-6, 18, MathHelper.SmoothStep(0, 1, thrown));
                     Rig.PoseCrouch = 0.35f * MathHelper.SmoothStep(0, 1, thrown);
 
@@ -125,10 +129,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                         Rig.AdvanceSwing();
 
                     if (tick <= 4)
-                    {
-                        int ballBottom = (int)(Flail.Position.Y + FlailBall.Radius);
-                        Waxhead.HitPlayers(new Rectangle((int)Flail.Position.X - 50, ballBottom - 64, 100, 64), NPC.damage);
-                    }
+                        Waxhead.HitPlayers(source, ImpactArea(Flail.Position.X), NPC.damage);
 
                     if (tick >= 20 && !Rig.Stepping)
                     {
@@ -157,7 +158,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
                     Rectangle reach = Flail.Hitbox;
                     reach.Inflate(14, 14);
-                    Waxhead.HitPlayers(reach, NPC.damage);
+                    Waxhead.HitPlayers(source, reach, NPC.damage);
                     break;
                 case Phase.Rise:
                     float rise = MathHelper.SmoothStep(0, 1, Math.Min(1f, tick / 34f));
@@ -168,6 +169,15 @@ namespace OvermorrowMod.Content.NPCs.Archives
                         IsFinished = true;
                     break;
             }
+        }
+
+        private Rectangle ImpactArea(float x) => new((int)x - 50, (int)Rig.GroundAt(x) - 64, 100, 64);
+
+        private float PredictedImpactX()
+        {
+            Vector2 hand = Rig.FlailArm.Hand;
+            float drop = Rig.GroundAt(hand.X) - FlailBall.Radius - hand.Y;
+            return hand.X + Rig.Facing * MathF.Sqrt(Math.Max(0, chainOut * chainOut - drop * drop));
         }
 
         private float FacingRelative(float angle) => MathF.Atan2(MathF.Sin(angle), Rig.Facing * MathF.Cos(angle));

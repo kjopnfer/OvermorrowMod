@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Core.Dodging;
 using OvermorrowMod.Core.NPCs;
 using System;
 using Terraria;
@@ -26,6 +27,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private Phase phase;
         private WaxheadJump jump;
         private float landX;
+        private int source;
 
         public WaxheadLeap(OvermorrowNPC npc) : base(npc) { }
 
@@ -39,6 +41,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             OvermorrowNPC.AICounter = 0;
             Waxhead.AttackCooldown = 140 + Main.rand.Next(40, 121);
             Waxhead.LastAttack = this;
+            source = DodgeThreats.NewSource();
 
             float distance = MathHelper.Clamp((Rig.ClampToArena(Waxhead.TargetCenter.X, 80) - Rig.Hip.X) * Rig.Facing, 0, LeapRange);
             landX = Rig.Hip.X + Rig.Facing * distance;
@@ -72,6 +75,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     }
                     break;
                 case Phase.Air:
+                    DodgeThreats.Warn(source, LandingArea(), 42 - tick);
                     float flight = Math.Min(1f, tick / 42f);
                     Rig.PoseLeanDegrees = MathHelper.Lerp(10, -6, flight);
                     if (jump.Fly(flight))
@@ -79,7 +83,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     break;
                 case Phase.Land:
                     if (tick <= 4)
-                        Waxhead.HitPlayers(new Rectangle((int)landX - 88, (int)Rig.GroundAt(landX) - 160, 176, 160), NPC.damage);
+                        Waxhead.HitPlayers(source, LandingArea(), NPC.damage);
 
                     if (tick <= 10) break;
 
@@ -92,6 +96,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     break;
             }
         }
+
+        private Rectangle LandingArea() => new((int)landX - 88, (int)Rig.GroundAt(landX) - 160, 176, 160);
 
         private void NextPhase(Phase next)
         {

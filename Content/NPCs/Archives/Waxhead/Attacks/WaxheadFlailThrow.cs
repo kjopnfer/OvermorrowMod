@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Content.Particles;
+using OvermorrowMod.Core.Dodging;
 using OvermorrowMod.Core.NPCs;
 using OvermorrowMod.Core.Particles;
 using ReLogic.Content;
@@ -33,6 +34,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private Phase phase;
         private Vector2 retractFrom;
         private int jetTicksLeft;
+        private int source;
 
         public WaxheadFlailThrow(OvermorrowNPC npc) : base(npc) { }
 
@@ -46,6 +48,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             jetTicksLeft = 0;
             Waxhead.AttackCooldown = 150 + Main.rand.Next(40, 121);
             Waxhead.LastAttack = this;
+            source = DodgeThreats.NewSource();
         }
 
         public override void Exit()
@@ -121,7 +124,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     Vector2 moved = Collision.TileCollision(Flail.Position - size / 2, Flail.Velocity, (int)size.X, (int)size.Y, true, true);
                     Flail.Position += moved;
                     Flail.Spin += 0.35f * spinDirection;
-                    Waxhead.HitPlayers(Flail.Hitbox, NPC.damage);
+                    Waxhead.HitPlayers(source, Flail.Hitbox, NPC.damage);
 
                     if (moved != Flail.Velocity)
                     {
@@ -149,7 +152,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     float progress = Math.Min(1f, OvermorrowNPC.AICounter / 30f);
                     Flail.Position = Vector2.Lerp(retractFrom, hand, progress * progress);
                     Flail.Spin -= 0.3f * spinDirection;
-                    Waxhead.HitPlayers(Flail.Hitbox, NPC.damage);
+                    Waxhead.HitPlayers(source, Flail.Hitbox, NPC.damage);
 
                     if (progress >= 1)
                     {
