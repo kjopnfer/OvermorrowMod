@@ -12,6 +12,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
 {
     public class WaxheadKick : BaseAttackState
     {
+        public const int Reach = 150;
+
         public override int Weight => Waxhead.Weigh(this, backward ? 100 : 50);
 
         private Waxhead Waxhead => (Waxhead)OvermorrowNPC;
@@ -33,13 +35,14 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public WaxheadKick(OvermorrowNPC npc, bool backward) : base(npc) => this.backward = backward;
 
-        public override bool CanExecute() => (backward ? Waxhead.ReadyToAttack && Waxhead.TargetBehind : Waxhead.CanAttack) && Waxhead.TargetDistance <= 150;
+        public override bool CanExecute() => backward ? Waxhead.ReadyToAttack && Waxhead.TargetBehind && Waxhead.TargetDistance <= Reach : Waxhead.PunishingGreed || (Waxhead.CanAttack && Waxhead.TargetDistance <= Reach);
 
         public override void Enter()
         {
             IsFinished = false;
             Waxhead.AttackCooldown = 90;
             Waxhead.LastAttack = this;
+            Waxhead.ResetStomps();
             source = DodgeThreats.NewSource();
             foot = null;
         }
