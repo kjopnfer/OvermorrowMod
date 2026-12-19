@@ -7,6 +7,7 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
 
 namespace OvermorrowMod.Content.NPCs.Archives.Shop
 {
@@ -30,6 +31,8 @@ namespace OvermorrowMod.Content.NPCs.Archives.Shop
         /// Fixed horizontal facing set at spawn from the room's open side (-1 left, 1 right).
         /// </summary>
         public int Facing = 1;
+
+        public Point16 Stall;
 
         public override void SetStaticDefaults()
         {
@@ -58,7 +61,6 @@ namespace OvermorrowMod.Content.NPCs.Archives.Shop
         public override void OnSpawn(IEntitySource source)
         {
             NPC.GivenName = "Cart";
-            ShopRun.GetStock(Main.LocalPlayer);
         }
 
         public override void AI()
@@ -86,13 +88,13 @@ namespace OvermorrowMod.Content.NPCs.Archives.Shop
         /// </summary>
         public void FillShop(Item[] items)
         {
-            var stock = ShopRun.GetStock(Main.LocalPlayer);
+            var stock = ShopRun.GetStock(Stall, Main.LocalPlayer);
             int discount = Main.LocalPlayer.GetModPlayer<MetaUpgradePlayer>().Value(MetaUpgrade.Haggler);
 
             int slot = 0;
             foreach (var (type, price) in stock)
             {
-                if (ShopRun.Purchased.Contains(type)) continue;
+                if (WasPurchased(type)) continue;
                 if (slot >= items.Length) break;
                 items[slot] = new Item(type) { shopCustomPrice = (int)Math.Round(price * (100 - discount) / 100.0) };
                 slot++;
@@ -102,8 +104,16 @@ namespace OvermorrowMod.Content.NPCs.Archives.Shop
                 items[slot] = new Item();
         }
 
-        public bool WasPurchased(int type) => ShopRun.Purchased.Contains(type);
+        public bool WasPurchased(int type) => ShopRun.WasPurchased(Stall, type);
 
-        public void MarkPurchased(int type) => ShopRun.Purchased.Add(type);
+        public void MarkPurchased(int type) => ShopRun.MarkPurchased(Stall, type, Main.LocalPlayer);
+
+        public override void SaveData(TagCompound tag)
+        {
+            tag["StallX"] = Stall.X;
+            tag["StallY"] = Stall.Y;
+        }
+
+        public override void LoadData(TagCompound tag) => Stall = new Point16(tag.GetShort("StallX"), tag.GetShort("StallY"));
     }
 }
