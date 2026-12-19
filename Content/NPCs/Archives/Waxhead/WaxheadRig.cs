@@ -92,6 +92,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private const int KneelSlumpDegrees = 14;
 
         private static readonly Vector2[] BodyOutline = [new(0, 78), new(20, 44), new(30, 30), new(33, 28), new(65, 64), new(65, 73), new(51, 151), new(45, 181), new(41, 187), new(37, 189), new(22, 189), new(16, 185), new(14, 181), new(8, 165), new(0, 81)];
+        private const int BodyHurtboxSize = 16;
+        private static readonly Vector2[] BodyHurtboxCenters = FillOutline(BodyOutline, BodyHurtboxSize - 2);
 
         private static readonly float KneelHeight = KneeRadius + MathF.Sqrt(ThighLength * ThighLength - KneeBehindHip * KneeBehindHip);
         private static readonly float KneelFootBehind = KneeBehindHip + MathF.Sqrt(ShinLength * ShinLength - (AnkleHeight - KneeRadius) * (AnkleHeight - KneeRadius));
@@ -125,12 +127,14 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public Arm FlailArm => Arms[0];
         public IReadOnlyList<Foot> Feet => feet;
         public bool Stepping => swing != null;
+        public IReadOnlyList<Rectangle> Hurtboxes => hurtboxes;
         public float KneelingFootX => Hip.X - Facing * KneelFootBehind;
 
         private readonly Waxhead waxhead;
         private readonly Foot[] feet;
 
         private FootSwing swing;
+        private readonly List<Rectangle> hurtboxes = [];
         private readonly List<(float X, int Age)> shockwaves = [];
 
         private float hipVelocity;
@@ -454,6 +458,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
 
             UpdateArms();
+            UpdateHurtboxes();
             SpreadShockwaves();
 
             if (Flail.Held)
@@ -468,6 +473,63 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             stepRise = 0;
             TurnCrouch = 0;
+        }
+
+        private void UpdateHurtboxes()
+        {
+            hurtboxes.Clear();
+            foreach (Vector2 center in BodyHurtboxCenters)
+                hurtboxes.Add(Utils.CenteredRectangle(BodyPoint(center, false), new Vector2(BodyHurtboxSize)));
+
+            foreach (Foot foot in feet.Where(foot => foot.Near))
+            {
+                AddLimbHurtboxes(foot.Hip, foot.Knee, 10);
+                AddLimbHurtboxes(foot.Knee, foot.SolvedAnkle, 9);
+            }
+
+            foreach (Arm arm in Arms.Where(arm => arm.Near))
+            {
+                AddLimbHurtboxes(arm.Shoulder, arm.Elbow, 8);
+                AddLimbHurtboxes(arm.Elbow, arm.Hand, 8);
+            }
+        }
+
+        private void AddLimbHurtboxes(Vector2 from, Vector2 to, float radius)
+        {
+            int steps = (int)MathF.Ceiling(Vector2.Distance(from, to) / radius);
+            for (int i = 0; i <= steps; i++)
+                hurtboxes.Add(Utils.CenteredRectangle(Vector2.Lerp(from, to, i / (float)steps), new Vector2(radius * 2)));
+        }
+
+        private static Vector2[] FillOutline(Vector2[] outline, float spacing)
+        {
+            float left = outline.Min(point => point.X), right = outline.Max(point => point.X);
+            float top = outline.Min(point => point.Y), bottom = outline.Max(point => point.Y);
+
+            List<Vector2> inside = [];
+            for (float y = top + spacing / 2; y < bottom; y += spacing)
+            {
+                for (float x = left + spacing / 2; x < right; x += spacing)
+                {
+                    if (InsideOutline(outline, new Vector2(x, y)))
+                        inside.Add(new Vector2(x, y));
+                }
+            }
+
+            return [.. inside];
+        }
+
+        private static bool InsideOutline(Vector2[] outline, Vector2 point)
+        {
+            bool inside = false;
+            for (int i = 0, j = outline.Length - 1; i < outline.Length; j = i++)
+            {
+                Vector2 a = outline[i], b = outline[j];
+                if ((a.Y > point.Y) != (b.Y > point.Y) && point.X < a.X + (point.Y - a.Y) / (b.Y - a.Y) * (b.X - a.X))
+                    inside = !inside;
+            }
+
+            return inside;
         }
 
         private void UpdateArms()

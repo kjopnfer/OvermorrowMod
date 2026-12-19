@@ -218,6 +218,31 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override void ModifyHitByItem(Player player, Item item, ref NPC.HitModifiers modifiers) => ModifyHit((player.Center.X - Rig.Hip.X) * Rig.Facing < 0, ref modifiers);
 
+        public override bool? CanBeHitByProjectile(Projectile projectile)
+        {
+            if (!projectile.Colliding(projectile.Hitbox, NPC.Hitbox)) return null;
+
+            foreach (Rectangle hurtbox in Rig.Hurtboxes)
+            {
+                if (projectile.Colliding(projectile.Hitbox, hurtbox))
+                    return null;
+            }
+
+            return false;
+        }
+
+        public override bool? CanBeHitByItem(Player player, Item item)
+        {
+            Rectangle swing = MeleeHitbox.Of(player);
+            foreach (Rectangle hurtbox in Rig.Hurtboxes)
+            {
+                if (swing.Intersects(hurtbox))
+                    return null;
+            }
+
+            return false;
+        }
+
         public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
         {
             StrikeKnee(projectile.Hitbox, damageDone);
