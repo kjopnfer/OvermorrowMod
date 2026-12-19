@@ -26,6 +26,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private Phase phase;
         private WaxheadJump jump;
         private float landX;
+        private float hopHeight;
         private int stepsTaken;
         private int source;
 
@@ -37,13 +38,15 @@ namespace OvermorrowMod.Content.NPCs.Archives
         {
             const int MaxMoves = 2;
             const float BackpedalChance = 0.7f;
+            const float MinHopDistance = 160;
 
             IsFinished = false;
             OvermorrowNPC.AICounter = 0;
             Waxhead.PickGait();
 
             landX = Rig.ClampToArena(Waxhead.TargetCenter.X - Rig.Facing * Waxhead.BackOffDistance, 80);
-            if (Waxhead.BackOffMoves >= MaxMoves || (landX - Rig.Hip.X) * Rig.Facing > -48)
+            float retreat = (Rig.Hip.X - landX) * Rig.Facing;
+            if (Waxhead.BackOffMoves >= MaxMoves || retreat < 48)
             {
                 Waxhead.StopBackingOff();
                 IsFinished = true;
@@ -51,7 +54,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
 
             Waxhead.BackOffMoves++;
-            if (Main.rand.NextFloat() < BackpedalChance)
+            if (retreat < MinHopDistance || Main.rand.NextFloat() < BackpedalChance)
             {
                 stepsTaken = 0;
                 phase = Phase.Backpedal;
@@ -59,6 +62,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             else
             {
                 jump = new WaxheadJump(Rig);
+                hopHeight = Math.Min(36, retreat * 0.15f);
                 source = DodgeThreats.NewSource();
                 phase = Phase.Crouch;
             }
@@ -110,7 +114,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
                     if (crouch >= 1)
                     {
-                        jump.TakeOff(landX, 36, 0.6f);
+                        jump.TakeOff(landX, hopHeight, 0.6f);
                         NextPhase(Phase.Air);
                     }
                     break;
