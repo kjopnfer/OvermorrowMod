@@ -109,10 +109,10 @@ namespace OvermorrowMod.Content.NPCs.Archives
                         arm.Length -= 12;
                 }
             }
-            else if (tick <= 79)
+            else if (tick <= 67)
             {
                 int sinceSlam = tick - 49;
-                Rig.PoseLeanDegrees = MathHelper.Lerp(10, 0, MathHelper.SmoothStep(0, 1, sinceSlam / 30f));
+                Rig.PoseLeanDegrees = MathHelper.Lerp(10, 0, MathHelper.SmoothStep(0, 1, sinceSlam / 18f));
             }
             else
             {

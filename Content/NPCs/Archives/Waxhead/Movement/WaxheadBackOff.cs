@@ -90,7 +90,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 case Phase.Land:
                     if (tick <= 4) break;
 
-                    float recovered = MathHelper.SmoothStep(0, 1, Math.Min(1f, (tick - 4) / 20f));
+                    float recovered = MathHelper.SmoothStep(0, 1, Math.Min(1f, (tick - 4) / 14f));
                     Rig.PoseCrouch = 0.7f * (1 - recovered);
                     Rig.PoseLeanDegrees = 6 * (1 - recovered);
 

@@ -153,7 +153,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 Stomps = 0;
             }
 
-            if (TargetDistance <= CloseDistance && (closeTicks > 240 || Stomps >= 3))
+            if (TargetDistance <= CloseDistance && (closeTicks > 150 || Stomps >= 2))
                 BackingOff = true;
         }
 
