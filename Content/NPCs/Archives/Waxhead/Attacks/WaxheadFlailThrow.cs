@@ -46,7 +46,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             OvermorrowNPC.AICounter = 0;
             phase = Phase.Aim;
             jetTicksLeft = 0;
-            Waxhead.AttackCooldown = 150 + Main.rand.Next(40, 121);
+            Waxhead.AttackCooldown = 75 + Main.rand.Next(20, 61);
             Waxhead.LastAttack = this;
             source = DodgeThreats.NewSource();
         }

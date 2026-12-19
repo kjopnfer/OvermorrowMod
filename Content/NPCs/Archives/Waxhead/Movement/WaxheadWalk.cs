@@ -32,7 +32,11 @@ namespace OvermorrowMod.Content.NPCs.Archives
             float stopX = Rig.ClampToArena(Waxhead.TargetCenter.X - direction * HoldDistance, 80);
 
             if (distance > CloseInBeyond && Rig.StepToward(stopX)) return;
-            if (distance < BackAwayInside && Rig.StepBack(stopX)) return;
+            if (distance < BackAwayInside && Rig.StepBack(stopX))
+            {
+                Waxhead.Retreated();
+                return;
+            }
 
             Rig.Settle();
         }

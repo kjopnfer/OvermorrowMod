@@ -45,6 +45,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public bool BackingOff;
         public int BackOffMoves;
         private int closeTicks;
+        private int punishChaseTicks;
 
         private WaxheadDeath death;
 
@@ -53,6 +54,10 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public bool TargetBehind => (TargetCenter.X - Rig.Hip.X) * Rig.Facing < -24;
         public bool CanAttack => Awake && AttackCooldown <= 0 && !BackingOff && !TargetBehind && !FlameReady;
         public int BackOffDistance => FlameReady ? 450 : 380;
+
+        public bool TargetChasing => TargetingModule.Target is Entity target && target.velocity.X * Math.Sign(Rig.Hip.X - target.Center.X) > 1;
+
+        public void Retreated() => punishChaseTicks = 60;
 
         public bool Cornered
         {
@@ -140,6 +145,13 @@ namespace OvermorrowMod.Content.NPCs.Archives
             float enraged = Main.expertMode ? Utils.GetLerpValue(0.5f, 0.1f, NPC.life / (float)NPC.lifeMax, clamped: true) : 0;
             if (AttackCooldown > 0)
                 AttackCooldown -= 1 + 0.4f * enraged;
+
+            if (punishChaseTicks > 0)
+            {
+                punishChaseTicks--;
+                if (TargetChasing && TargetDistance <= 380)
+                    AttackCooldown = 0;
+            }
 
             NPC.dontTakeDamage = !Awake;
             NPC.ShowNameOnHover = Awake;

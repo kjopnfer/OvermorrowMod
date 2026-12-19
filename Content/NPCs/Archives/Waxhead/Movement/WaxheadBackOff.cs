@@ -26,7 +26,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private Phase phase;
         private WaxheadJump jump;
         private float landX;
-        private int stepsLeft;
+        private int stepsTaken;
         private int source;
 
         public WaxheadBackOff(OvermorrowNPC npc) : base(npc) { }
@@ -53,7 +53,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Waxhead.BackOffMoves++;
             if (Main.rand.NextFloat() < BackpedalChance)
             {
-                stepsLeft = 4;
+                stepsTaken = 0;
                 phase = Phase.Backpedal;
             }
             else
@@ -87,8 +87,21 @@ namespace OvermorrowMod.Content.NPCs.Archives
                         break;
                     }
 
-                    if (stepsLeft-- == 0 || !Rig.StepBack(landX))
+                    if (stepsTaken > 0 && Waxhead.TargetChasing)
+                    {
+                        Waxhead.StopBackingOff();
                         IsFinished = true;
+                        break;
+                    }
+
+                    if (stepsTaken == 4 || !Rig.StepBack(landX))
+                    {
+                        IsFinished = true;
+                        break;
+                    }
+
+                    stepsTaken++;
+                    Waxhead.Retreated();
                     break;
                 case Phase.Crouch:
                     float crouch = Math.Min(1f, tick / 20f);
@@ -128,6 +141,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private void Land()
         {
+            Waxhead.Retreated();
             Rig.Impact(landX, 64, 6);
             Rig.Jolt(-4, 0);
 
