@@ -1,10 +1,8 @@
-using Microsoft.Xna.Framework;
 using OvermorrowMod.Content.Buffs;
 using OvermorrowMod.Content.NPCs.Archives;
 using OvermorrowMod.Core.WorldGeneration;
 using System;
 using Terraria;
-using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Core.Globals
@@ -108,7 +106,7 @@ namespace OvermorrowMod.Core.Globals
             dodgeTicksLeft = DodgeTicks;
             sliding = false;
             Player.timeSinceLastDashStarted = 0;
-            SpawnStartDust();
+            Player.GetModPlayer<DashVisuals>().DashStarted(dashDirection);
             Player.GetModPlayer<DodgePlayer>().DashStarted();
         }
 
@@ -125,7 +123,7 @@ namespace OvermorrowMod.Core.Globals
         {
             Player.velocity.X = DashSpeed * dashDirection;
             Player.dashDelay = -1;
-            SpawnTrailDust();
+            Player.GetModPlayer<DashVisuals>().Trail(dashDirection, true);
 
             if (--dashTicksLeft == 0) sliding = true;
         }
@@ -141,7 +139,7 @@ namespace OvermorrowMod.Core.Globals
 
             Player.velocity.X *= SlideDecay;
             Player.dashDelay = -1;
-            SpawnTrailDust();
+            Player.GetModPlayer<DashVisuals>().Trail(dashDirection, false);
         }
 
         private void EndDash()
@@ -159,34 +157,6 @@ namespace OvermorrowMod.Core.Globals
             rechargeTicksLeft = 0;
             tapDirection = 0;
             dodgeTicksLeft = 0;
-        }
-
-        private void SpawnStartDust()
-        {
-            for (int i = 0; i < 20; i++)
-            {
-                Dust dust = Dust.NewDustDirect(Player.position, Player.width, Player.height, DustID.Smoke, 0f, 0f, 100, default, 2f);
-                dust.position += new Vector2(Main.rand.Next(-5, 6), Main.rand.Next(-5, 6));
-                dust.velocity *= 0.2f;
-                dust.scale *= 1f + Main.rand.Next(20) * 0.01f;
-            }
-
-            for (int i = 0; i < 2; i++)
-            {
-                Vector2 position = new Vector2(Player.Center.X - 24f, Player.Center.Y - 34f + i * 20f);
-                Gore gore = Gore.NewGoreDirect(Player.GetSource_FromThis(), position, default, Main.rand.Next(GoreID.Smoke1, GoreID.Smoke3 + 1));
-                gore.velocity = new Vector2(Main.rand.Next(-50, 51), Main.rand.Next(-50, 51)) * 0.01f * 0.4f;
-            }
-        }
-
-        private void SpawnTrailDust()
-        {
-            for (int i = 0; i < 2; i++)
-            {
-                Dust dust = Player.velocity.Y != 0f ? Dust.NewDustDirect(new Vector2(Player.position.X, Player.Center.Y - 8f), Player.width, 16, DustID.Smoke, 0f, 0f, 100, default, 1.4f) : Dust.NewDustDirect(new Vector2(Player.position.X, Player.position.Y + Player.height - 4f), Player.width, 8, DustID.Smoke, 0f, 0f, 100, default, 1.4f);
-                dust.velocity *= 0.1f;
-                dust.scale *= 1f + Main.rand.Next(20) * 0.01f;
-            }
         }
     }
 }
