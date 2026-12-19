@@ -3,6 +3,7 @@ using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.NPCs;
 using System;
+using Terraria;
 
 namespace OvermorrowMod.Content.NPCs.Archives
 {
@@ -15,6 +16,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private enum Phase
         {
+            Backpedal,
             Crouch,
             Air,
             Land
@@ -23,6 +25,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private Phase phase;
         private WaxheadJump jump;
         private float landX;
+        private int stepsLeft;
 
         public WaxheadBackOff(OvermorrowNPC npc) : base(npc) { }
 
@@ -30,22 +33,32 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override void Enter()
         {
-            const int MaxJumps = 2;
+            const int MaxMoves = 2;
+            const float BackpedalChance = 0.7f;
 
             IsFinished = false;
             OvermorrowNPC.AICounter = 0;
+            Waxhead.PickGait();
 
             landX = Rig.ClampToArena(Waxhead.TargetCenter.X - Rig.Facing * Waxhead.BackOffDistance, 80);
-            if (Waxhead.BackOffJumps >= MaxJumps || (landX - Rig.Hip.X) * Rig.Facing > -48)
+            if (Waxhead.BackOffMoves >= MaxMoves || (landX - Rig.Hip.X) * Rig.Facing > -48)
             {
                 Waxhead.StopBackingOff();
                 IsFinished = true;
                 return;
             }
 
-            Waxhead.BackOffJumps++;
-            jump = new WaxheadJump(Rig);
-            phase = Phase.Crouch;
+            Waxhead.BackOffMoves++;
+            if (Main.rand.NextFloat() < BackpedalChance)
+            {
+                stepsLeft = 4;
+                phase = Phase.Backpedal;
+            }
+            else
+            {
+                jump = new WaxheadJump(Rig);
+                phase = Phase.Crouch;
+            }
         }
 
         public override void Exit()
@@ -64,40 +77,57 @@ namespace OvermorrowMod.Content.NPCs.Archives
             int tick = (int)++OvermorrowNPC.AICounter;
             switch (phase)
             {
+                case Phase.Backpedal:
+                    if (Rig.Stepping)
+                    {
+                        Rig.AdvanceSwing();
+                        break;
+                    }
+
+                    if (stepsLeft-- == 0 || !Rig.StepBack(landX))
+                        IsFinished = true;
+                    break;
                 case Phase.Crouch:
-                    float crouch = Math.Min(1f, tick / 16f);
-                    Rig.PoseCrouch = 0.6f * EasingUtils.EaseOutCubic(crouch);
-                    Rig.PoseLeanDegrees = -4 * crouch;
+                    float crouch = Math.Min(1f, tick / 20f);
+                    Rig.PoseCrouch = 0.8f * EasingUtils.EaseOutCubic(crouch);
+                    Rig.PoseLeanDegrees = 5 * crouch;
 
                     if (crouch >= 1)
                     {
-                        jump.TakeOff(landX, 60, 0.5f);
+                        jump.TakeOff(landX, 36, 0.6f);
                         NextPhase(Phase.Air);
                     }
                     break;
                 case Phase.Air:
-                    float flight = Math.Min(1f, tick / 28f);
-                    Rig.PoseLeanDegrees = MathHelper.Lerp(-8, 6, flight);
+                    float flight = Math.Min(1f, tick / 26f);
+                    Rig.PoseLeanDegrees = MathHelper.Lerp(-6, 8, flight);
                     if (jump.Fly(flight))
-                    {
-                        (WaxheadRig.Foot back, WaxheadRig.Foot front) = Rig.BackAndFront();
-                        Rig.Plant(back, false);
-                        Rig.Plant(front, false);
-                        Rig.PoseCrouch = 0.7f;
-                        NextPhase(Phase.Land);
-                    }
+                        Land();
                     break;
                 case Phase.Land:
-                    if (tick <= 4) break;
+                    if (tick <= 6) break;
 
-                    float recovered = MathHelper.SmoothStep(0, 1, Math.Min(1f, (tick - 4) / 14f));
-                    Rig.PoseCrouch = 0.7f * (1 - recovered);
-                    Rig.PoseLeanDegrees = 6 * (1 - recovered);
+                    float recovered = MathHelper.SmoothStep(0, 1, Math.Min(1f, (tick - 6) / 18f));
+                    Rig.PoseCrouch = 0.9f * (1 - recovered);
+                    Rig.PoseLeanDegrees = 8 * (1 - recovered);
 
                     if (recovered >= 1)
                         IsFinished = true;
                     break;
             }
+        }
+
+        private void Land()
+        {
+            Rig.Impact(landX, 64, 6);
+            Rig.Jolt(-4, 0);
+
+            foreach (WaxheadRig.Arm arm in Rig.Arms)
+                arm.Length -= 12;
+
+            Rig.PoseCrouch = 0.9f;
+            Rig.PoseLeanDegrees = 8;
+            NextPhase(Phase.Land);
         }
 
         private void NextPhase(Phase next)

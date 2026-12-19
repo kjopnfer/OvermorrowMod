@@ -10,7 +10,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 {
     public class WaxheadLeap : BaseAttackState
     {
-        public override int Weight => Waxhead.Weigh(this, Waxhead.TargetDistance > 450 ? 100 : 30);
+        public override int Weight => Waxhead.Weigh(this, Waxhead.TargetDistance > 400 ? 100 : 30);
 
         private Waxhead Waxhead => (Waxhead)OvermorrowNPC;
         private WaxheadRig Rig => Waxhead.Rig;
@@ -31,11 +31,11 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public WaxheadLeap(OvermorrowNPC npc) : base(npc) { }
 
-        public override bool CanExecute() => Waxhead.CanAttack && Waxhead.TargetDistance >= 240 && Waxhead.TargetDistance <= 650;
+        public override bool CanExecute() => Waxhead.CanAttack && Waxhead.TargetDistance >= 240 && Waxhead.TargetDistance <= 500;
 
         public override void Enter()
         {
-            const int LeapRange = 650;
+            const int LeapRange = 500;
 
             IsFinished = false;
             OvermorrowNPC.AICounter = 0;

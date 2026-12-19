@@ -17,7 +17,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override void Enter()
         {
-            const int KeepDistance = 150;
+            const int BackAwayInside = 220;
+            const int CloseInBeyond = 340;
+            const int HoldDistance = 280;
 
             IsFinished = false;
             OvermorrowNPC.AICounter = 0;
@@ -27,10 +29,10 @@ namespace OvermorrowMod.Content.NPCs.Archives
             float distance = Math.Abs(offset);
             int direction = offset == 0 ? Rig.Facing : Math.Sign(offset);
 
-            float stopX = Rig.ClampToArena(Waxhead.TargetCenter.X - direction * KeepDistance, 80);
+            float stopX = Rig.ClampToArena(Waxhead.TargetCenter.X - direction * HoldDistance, 80);
 
-            if (distance > KeepDistance + 12 && Rig.StepToward(stopX)) return;
-            if (distance < KeepDistance - 40 && Rig.StepBack(stopX)) return;
+            if (distance > CloseInBeyond && Rig.StepToward(stopX)) return;
+            if (distance < BackAwayInside && Rig.StepBack(stopX)) return;
 
             Rig.Settle();
         }

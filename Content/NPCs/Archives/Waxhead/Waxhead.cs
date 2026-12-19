@@ -43,7 +43,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public BaseAttackState LastAttack;
         public int Stomps;
         public bool BackingOff;
-        public int BackOffJumps;
+        public int BackOffMoves;
         private int closeTicks;
 
         private WaxheadDeath death;
@@ -162,7 +162,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public void StopBackingOff()
         {
             BackingOff = false;
-            BackOffJumps = 0;
+            BackOffMoves = 0;
             closeTicks = 0;
             Stomps = 0;
         }
