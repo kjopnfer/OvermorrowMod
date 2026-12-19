@@ -38,9 +38,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private float wickHeat;
         private readonly List<(FirePuff Puff, int Source)> fireHitboxes = [];
 
-        public Vector2 StompMarkAt;
-        public float StompMark;
-
         public int AttackCooldown;
         public BaseAttackState LastAttack;
         public int Stomps;
@@ -231,19 +228,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override bool DrawOvermorrowNPC(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
-            DrawStompMark(spriteBatch);
             Rig.Draw(spriteBatch);
             DrawHalo(spriteBatch);
             return false;
-        }
-
-        private void DrawStompMark(SpriteBatch spriteBatch)
-        {
-            if (StompMark <= 0) return;
-
-            Texture2D glow = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05").Value;
-            Vector2 size = new(110, 18);
-            spriteBatch.Draw(glow, StompMarkAt - Main.screenPosition, null, new Color(255, 190, 120, 0) * (0.4f * StompMark), 0, glow.Size() / 2, size / glow.Size(), SpriteEffects.None, 0);
         }
 
         private void DrawHalo(SpriteBatch spriteBatch)

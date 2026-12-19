@@ -55,7 +55,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
         {
             Rig.PoseLeanDegrees = 0;
             Rig.PoseRise = 0;
-            Waxhead.StompMark = 0;
         }
 
         public override void Update()
@@ -75,13 +74,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             int tick = (int)++OvermorrowNPC.AICounter;
             if (tick <= 44)
-            {
                 DodgeThreats.Warn(source, StompArea(landAt), 45 - tick);
-                Waxhead.StompMarkAt = new Vector2(landAt.X, Rig.GroundAt(landAt.X));
-                Waxhead.StompMark = Math.Min(1f, tick / 34f);
-            }
-            else
-                Waxhead.StompMark = 0;
 
             if (tick <= 34)
             {
