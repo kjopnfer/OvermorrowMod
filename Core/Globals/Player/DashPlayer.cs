@@ -11,7 +11,7 @@ namespace OvermorrowMod.Core.Globals
     public class DashPlayer : ModPlayer
     {
         private const int DashTicks = 8;
-        private const float DashSpeed = 14f;
+        public const float DashSpeed = 14f;
         private const float SlideDecay = 0.75f;
         public const int MaxCharges = 2;
         private const int RechargeTicks = 70;

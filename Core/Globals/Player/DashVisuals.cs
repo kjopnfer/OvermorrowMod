@@ -20,7 +20,15 @@ namespace OvermorrowMod.Core.Globals
         private const float StripScrollPerTick = 0.14f;
         private const float StreakChance = 0.35f;
 
+        private const float LaneThickness = 3f;
+        private const float LaneStart = 10f;
+        private const float TraceBarWidth = 0.09f;
+        private const float TraceBarLength = 0.62f;
+
         private static readonly Color Tint = new(191, 233, 255);
+        private static readonly Color LaneColor = new(210, 236, 255);
+
+        private static readonly (float Offset, float[] DashesAndGaps)[] Lanes = [(-15f, [12f, 5f, 20f, 5f, 8f]), (1f, [26f, 6f, 12f, 6f, 6f]), (17f, [9f, 5f, 18f, 5f, 10f])];
 
         private static readonly ParticleSpec StartGlow = new()
         {
@@ -186,7 +194,13 @@ namespace OvermorrowMod.Core.Globals
         /// <summary>
         /// Expects the sprite batch to be ended.
         /// </summary>
-        public void DrawStrip()
+        public void DrawTrail()
+        {
+            DrawStrip();
+            DrawLanes();
+        }
+
+        private void DrawStrip()
         {
             if (stripPoints.Count == 0 || stripStrength <= 0f) return;
 
@@ -223,6 +237,42 @@ namespace OvermorrowMod.Core.Globals
             PrimitiveRenderer.Draw(Main.spriteBatch, vertices, ModContent.Request<Texture2D>(AssetDirectory.Trails + "Energy").Value, BlendState.Additive);
             Main.spriteBatch.End();
         }
+
+        private void DrawLanes()
+        {
+            float speed = Player.velocity.Length();
+            float strength = stripStrength * Math.Min(1f, speed / DashPlayer.DashSpeed + 0.25f);
+            if (strength <= 0f) return;
+
+            Vector2 forward = speed > 1f ? Player.velocity / speed : Vector2.UnitX * Player.direction;
+            Vector2 side = forward.RotatedBy(MathHelper.PiOver2);
+            float rotation = forward.ToRotation() + MathHelper.PiOver2;
+            float lengthScale = MathHelper.Lerp(0.5f, 1.4f, strength);
+            float shimmer = Main.GameUpdateCount % 2 * 3f;
+            Texture2D texture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "trace_07").Value;
+
+            Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Additive, Main.Camera.Sampler, DepthStencilState.None, Main.Camera.Rasterizer, null, Main.Camera.GameViewMatrix.TransformationMatrix);
+
+            foreach ((float offset, float[] dashesAndGaps) in Lanes)
+            {
+                float behind = LaneStart + shimmer;
+                for (int i = 0; i < dashesAndGaps.Length; i++)
+                {
+                    float length = dashesAndGaps[i] * lengthScale;
+                    if (i % 2 == 0)
+                    {
+                        Vector2 position = Player.Center - forward * (behind + length / 2f) + side * offset;
+                        float opacity = 0.9f * strength * (1f - i / (dashesAndGaps.Length + 1f));
+                        Vector2 scale = new(LaneThickness / (TraceBarWidth * texture.Width), length / (TraceBarLength * texture.Height));
+                        Main.spriteBatch.Draw(texture, position - Main.screenPosition, null, LaneColor * opacity, rotation, texture.Size() / 2f, scale, SpriteEffects.None, 0f);
+                    }
+
+                    behind += length;
+                }
+            }
+
+            Main.spriteBatch.End();
+        }
     }
 
     public class DashVisualsDrawer : ModSystem
@@ -230,7 +280,7 @@ namespace OvermorrowMod.Core.Globals
         public override void PostDrawTiles()
         {
             foreach (Player player in Main.ActivePlayers)
-                player.GetModPlayer<DashVisuals>().DrawStrip();
+                player.GetModPlayer<DashVisuals>().DrawTrail();
         }
     }
 }
