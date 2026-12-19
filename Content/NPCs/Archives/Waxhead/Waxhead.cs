@@ -198,7 +198,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private int KneeHealth => NPC.lifeMax / 12;
 
-        private static Rectangle KneeBox(WaxheadRig.Foot foot) => Utils.CenteredRectangle(foot.Knee, new Vector2(36));
+        private static Rectangle KneeBox(WaxheadRig.Foot foot) => Utils.CenteredRectangle(foot.Knee, new Vector2(44));
 
         private WaxheadRig.Foot KneeStruckBy(Rectangle hitbox)
         {
@@ -222,8 +222,11 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private void ModifyHit(bool fromBehind, Rectangle hitbox, ref NPC.HitModifiers modifiers)
         {
+            bool keyHit = hitbox.Intersects(Rig.KeyHurtbox);
             if (fromBehind)
                 modifiers.FinalDamage *= 1.25f;
+            if (keyHit)
+                modifiers.FinalDamage *= 1.5f;
             if (stagger != null)
                 modifiers.FinalDamage *= 1.5f;
 
@@ -231,7 +234,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             if (stagger != null)
                 modifiers.Defense *= 0.25f;
-            else if (!fromBehind && KneeStruckBy(hitbox) == null)
+            else if (!fromBehind && !keyHit && KneeStruckBy(hitbox) == null)
                 modifiers.Defense.Base += 20;
         }
 

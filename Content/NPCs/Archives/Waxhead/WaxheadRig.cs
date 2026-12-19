@@ -64,6 +64,11 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public static readonly Vector2 WickTip = new(31, 30);
         private static readonly Vector2 FarLimbOffset = new(5, -3);
 
+        private static readonly Vector2 KeySocket = new(53, 110);
+        private static readonly Vector2 KeyBow = new(67, 110);
+        private static readonly Vector2 KeyStemTip = new(0, 15);
+        private const int KeyFrames = 8;
+
         private static readonly Vector2 ThighTop = new(19, 12);
         private static readonly Vector2 ThighSocket = new(21, 80);
         private static readonly Vector2 ShinTop = new(23, 11);
@@ -129,6 +134,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public IReadOnlyList<Foot> Feet => feet;
         public bool Stepping => swing != null;
         public IReadOnlyList<Rectangle> Hurtboxes => hurtboxes;
+        public Rectangle KeyHurtbox => Utils.CenteredRectangle(BodyPoint(KeyBow, false), new Vector2(36, 44));
         public float KneelingFootX => Hip.X - Facing * KneelFootBehind;
 
         private readonly Waxhead waxhead;
@@ -143,6 +149,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private float previousHipX;
         private float speed;
         private float stepRise;
+        private float keyTurn;
 
         public WaxheadRig(Waxhead waxhead, Vector2 floor, int facing)
         {
@@ -461,6 +468,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             UpdateArms();
             UpdateHurtboxes();
+            if (!Collapsed)
+                keyTurn += (1 - Kneel) * 0.15f;
+
             SpreadShockwaves();
 
             if (Flail.Held)
@@ -480,6 +490,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private void UpdateHurtboxes()
         {
             hurtboxes.Clear();
+            hurtboxes.Add(KeyHurtbox);
             foreach (Vector2 center in BodyHurtboxCenters)
                 hurtboxes.Add(Utils.CenteredRectangle(BodyPoint(center, false), new Vector2(BodyHurtboxSize)));
 
@@ -623,7 +634,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Foot nearFoot = feet.First(foot => foot.Near);
             Arm nearArm = Arms.First(arm => arm.Near);
 
-            return [.. ArmParts(Arms.First(arm => arm != nearArm)), .. LegParts(feet.First(foot => foot != nearFoot)), Body(), .. LegParts(nearFoot), .. ArmParts(nearArm)];
+            return [.. ArmParts(Arms.First(arm => arm != nearArm)), .. LegParts(feet.First(foot => foot != nearFoot)), Key(), Body(), .. LegParts(nearFoot), .. ArmParts(nearArm)];
         }
 
         private static Color LightAt(Vector2 position, bool far)
@@ -641,6 +652,18 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Vector2 origin = new(mirrored ? body.Width - HipSocket.X : HipSocket.X, HipSocket.Y);
             Vector2 scale = new(Math.Max(0.6f, Math.Abs(TurnScale)), 1);
             return new Part(body, body.Bounds, Hip, Rotation, origin, scale, mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None, false);
+        }
+
+        private Part Key()
+        {
+            Texture2D key = Sprite("BrassKey");
+            int frameHeight = key.Height / KeyFrames;
+            Rectangle frame = new(0, frameHeight * ((int)keyTurn % KeyFrames), key.Width, frameHeight);
+
+            bool mirrored = TurnScale > 0;
+            Vector2 origin = new(mirrored ? key.Width - KeyStemTip.X : KeyStemTip.X, KeyStemTip.Y);
+            Vector2 scale = new(Math.Max(0.6f, Math.Abs(TurnScale)), 1);
+            return new Part(key, frame, BodyPoint(KeySocket, false), Rotation, origin, scale, mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None, false);
         }
 
         private IEnumerable<Part> LegParts(Foot foot)
