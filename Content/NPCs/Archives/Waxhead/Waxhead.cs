@@ -43,8 +43,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public float AttackCooldown;
         public BaseAttackState LastAttack;
-        public int Stomps;
-        private int stompsBeforeKick = 2;
+        public int Frustration;
+        private int frustrationBeforeKick = 2;
         public bool BackingOff;
         public int BackOffMoves;
         private int closeTicks;
@@ -58,9 +58,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public Vector2 TargetCenter { get; private set; }
         public float TargetDistance => Math.Abs(TargetCenter.X - Rig.Hip.X);
         public bool TargetBehind => (TargetCenter.X - Rig.Hip.X) * Rig.Facing < -24;
-        public bool ReadyToAttack => Awake && AttackCooldown <= 0 && !BackingOff && !FlameReady;
-        public bool CanAttack => ReadyToAttack && !TargetBehind && !PunishingGreed;
-        public bool PunishingGreed => Awake && !BackingOff && !TargetBehind && Stomps >= stompsBeforeKick && TargetDistance <= WaxheadKick.Reach;
+        public bool CanAttack => Awake && AttackCooldown <= 0 && !BackingOff && !TargetBehind && !FlameReady && !CanKick(behind: false);
         public int LightDamage => (int)(NPC.damage * 0.4f);
         public int BackOffDistance => FlameReady ? 450 : 380;
 
@@ -287,18 +285,20 @@ namespace OvermorrowMod.Content.NPCs.Archives
             else if (TargetDistance > 260)
             {
                 closeTicks = 0;
-                ResetStomps();
+                ResetFrustration();
             }
 
             if (TargetDistance <= CloseDistance && closeTicks > 480)
                 BackingOff = true;
         }
 
-        public void ResetStomps()
+        public void ResetFrustration()
         {
-            Stomps = 0;
-            stompsBeforeKick = Main.rand.Next(2, 4);
+            Frustration = 0;
+            frustrationBeforeKick = Main.rand.Next(2, 4);
         }
+
+        public bool CanKick(bool behind) => Awake && !BackingOff && Frustration >= frustrationBeforeKick && TargetBehind == behind && TargetDistance <= WaxheadKick.Reach;
 
         public int Weigh(BaseAttackState attack, int weight) => attack == LastAttack ? weight / 3 : weight;
 
@@ -307,7 +307,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             BackingOff = false;
             BackOffMoves = 0;
             closeTicks = 0;
-            ResetStomps();
+            ResetFrustration();
         }
 
         public void PickGait()

@@ -43,7 +43,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         {
             IsFinished = false;
             Waxhead.AttackCooldown = 100;
-            Waxhead.Stomps++;
+            Waxhead.Frustration++;
             Waxhead.LastAttack = this;
             source = DodgeThreats.NewSource();
 
