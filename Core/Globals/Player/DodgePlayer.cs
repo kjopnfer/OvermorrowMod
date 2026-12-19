@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
 using OvermorrowMod.Core.Dodging;
+using System;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.ModLoader;
@@ -19,6 +20,9 @@ namespace OvermorrowMod.Core.Globals
         private readonly HashSet<int> settledNPCs = [];
 
         private int hurtImmuneTicks;
+
+        private int manaBurstTicks;
+        private float manaBurst;
 
         public string Result { get; private set; }
         public uint ResultTick { get; private set; }
@@ -101,6 +105,8 @@ namespace OvermorrowMod.Core.Globals
             if (hurtImmuneTicks > 0) hurtImmuneTicks--;
             if (!IsLocal || Player.dead) return;
 
+            RefillMana();
+
             foreach (Projectile projectile in Main.ActiveProjectiles)
             {
                 if (!IsThreat(projectile, out DodgeProjectile dodge)) continue;
@@ -156,7 +162,24 @@ namespace OvermorrowMod.Core.Globals
 
         private bool Targets(NPC npc) => npc.ModNPC is OvermorrowNPC overmorrow ? overmorrow.TargetingModule.Target == Player : npc.target == Player.whoAmI;
 
-        private void Credit(string reason) => ShowResult("Credit: " + reason);
+        private void Credit(string reason)
+        {
+            manaBurstTicks = 180;
+            ShowResult("Credit: " + reason);
+        }
+
+        private void RefillMana()
+        {
+            if (manaBurstTicks == 0) return;
+
+            manaBurstTicks--;
+            Player.manaRegenDelay = 0;
+            manaBurst += 1.4f;
+
+            int whole = (int)manaBurst;
+            manaBurst -= whole;
+            Player.statMana = Math.Min(Player.statMana + whole, Player.statManaMax2);
+        }
 
         private void ShowResult(string result)
         {
