@@ -107,7 +107,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private void Land()
         {
-            Rig.Impact(landX, 112, 16);
+            Rig.Impact(landX, 112, 16, WaxheadJump.LandSound);
             Rig.Jolt(-8, Rig.Facing * MathHelper.ToRadians(BuckleDegrees) * 0.3f);
 
             foreach (WaxheadRig.Arm arm in Rig.Arms)

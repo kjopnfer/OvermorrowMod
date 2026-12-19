@@ -148,7 +148,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private void Land()
         {
             Waxhead.Retreated();
-            Rig.Impact(landX, 96, 12);
+            Rig.Impact(landX, 96, 12, WaxheadJump.LandSound);
             Rig.Jolt(-6, 0);
 
             foreach (WaxheadRig.Arm arm in Rig.Arms)

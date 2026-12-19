@@ -9,7 +9,6 @@ using System.Linq;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
-using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.NPCs.Archives
@@ -100,6 +99,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public const int StanceWidth = 56;
         public const int BallHoldOffset = 8;
         public const int CrouchDepth = 52;
+
+        private static readonly SoundStyle FootstepSound = new($"{nameof(OvermorrowMod)}/Sounds/WaxheadFootstep") { MaxInstances = 4, PitchVariance = 0.1f };
+        private static readonly SoundStyle StompSound = new($"{nameof(OvermorrowMod)}/Sounds/WaxheadStomp") { PitchVariance = 0.1f };
 
         public Vector2 Hip;
         public float Rotation;
@@ -355,23 +357,28 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Collision.HitTiles(new Vector2(foot.Position.X - 12, foot.Ground - 4), Vector2.UnitY * 4, 24, 8);
 
             if (heavy)
-                Impact(foot.Position.X, 64, 8);
+            {
+                Impact(foot.Position.X, 64, 8, StompSound);
+            }
             else
+            {
                 waxhead.ShakeScreen(foot.Position, Gait.PlantDip * 0.75f);
 
-            float distance = Vector2.Distance(foot.Position, Main.LocalPlayer.Center);
-            float nearness = MathHelper.Clamp(1f - (distance - ModUtils.TilesToPixels(60)) / ModUtils.TilesToPixels(50), 0f, 1f);
-            SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/MetalSlam") { MaxInstances = 4, PitchVariance = 0.1f, Volume = MathHelper.Lerp(0.1f, 1f, EasingUtils.EaseInOutCirc(nearness)), Pitch = -0.85f }, foot.Position);
+                float distance = Vector2.Distance(foot.Position, Main.LocalPlayer.Center);
+                float nearness = MathHelper.Clamp(1f - (distance - ModUtils.TilesToPixels(60)) / ModUtils.TilesToPixels(50), 0f, 1f);
+                SoundEngine.PlaySound(FootstepSound with { Volume = MathHelper.Lerp(0.1f, 1f, EasingUtils.EaseInOutCirc(nearness)) }, foot.Position);
+            }
+
             hipVelocity += Gait.PlantDip * (heavy ? 0.9f : 0.45f);
         }
 
-        public void Impact(float x, int width, float roll)
+        public void Impact(float x, int width, float roll, SoundStyle sound)
         {
             Vector2 ground = new(x, GroundAt(x));
             Collision.HitTiles(new Vector2(x - width / 2f, ground.Y - 4), Vector2.UnitY * 8, width, 8);
             waxhead.RollScreen(ground, roll);
             shockwaves.Add((x, 0));
-            SoundEngine.PlaySound(SoundID.DD2_OgreGroundPound, ground);
+            SoundEngine.PlaySound(sound, ground);
         }
 
         private void SpreadShockwaves()

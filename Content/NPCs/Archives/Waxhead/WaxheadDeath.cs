@@ -193,7 +193,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 Rig.SetOnGround(foot);
             }
 
-            Rig.Impact(kneeX, 48, 12);
+            Rig.Impact(kneeX, 48, 12, SoundID.DD2_OgreGroundPound);
             waxhead.ShakeScreen(Rig.Hip, 6);
             foreach (WaxheadRig.Arm arm in Rig.Arms)
                 arm.Swing -= Rig.Facing * 0.05f;
@@ -271,7 +271,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private void Crash(Vector2 wick)
         {
-            Rig.Impact(wick.X, 96, 24);
+            Rig.Impact(wick.X, 96, 24, SoundID.DD2_OgreGroundPound);
             waxhead.ShakeScreen(wick, 12);
 
             for (int i = 0; i <= 6; i++)

@@ -4,6 +4,7 @@ using OvermorrowMod.Core.Dodging;
 using OvermorrowMod.Core.NPCs;
 using System;
 using Terraria;
+using Terraria.ID;
 
 namespace OvermorrowMod.Content.NPCs.Archives
 {
@@ -220,7 +221,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Flail.Position.Y = Math.Min(Flail.Position.Y, ground.Y - FlailBall.Radius);
             chainOut = chainReach;
 
-            Rig.Impact(ground.X, 80, 14);
+            Rig.Impact(ground.X, 80, 14, SoundID.DD2_OgreGroundPound);
             foreach (WaxheadRig.Arm arm in Rig.Arms)
                 arm.Length -= 20;
 
