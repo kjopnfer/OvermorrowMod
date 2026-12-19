@@ -92,6 +92,12 @@ namespace OvermorrowMod.Content.NPCs.Archives
             SpawnModBiomes = [ModContent.GetInstance<GrandArchives>().Type];
         }
 
+        public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
+        {
+            float expertHealthCut = 0.8f;
+            NPC.lifeMax = (int)(NPC.lifeMax * expertHealthCut);
+        }
+
         public override NPCTargetingConfig TargetingConfig() => new NPCTargetingConfig(maxAggroTime: ModUtils.SecondsToTicks(60f), aggroLossRate: 1f, aggroCooldownTime: 0f, aggroRadius: AggroRadius.Circle(ModUtils.TilesToPixels(120)), attackRadius: AggroRadius.Circle(ModUtils.TilesToPixels(120)), alertRadius: null, prioritizeAggro: false);
 
         public override List<BaseIdleState> InitializeIdleStates() => [new WaxheadWake(this)];
