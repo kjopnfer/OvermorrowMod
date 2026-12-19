@@ -30,8 +30,8 @@ namespace OvermorrowMod.Core.Globals
             EndScale = 0.36f,
             AlphaFadeInFrac = 0f,
             AlphaFadeOutFrac = 1f,
-            StartColor = new Color(191, 233, 255),
-            EndColor = new Color(191, 233, 255),
+            StartColor = Color.White,
+            EndColor = Color.White,
             Texture = "circle_03",
         };
 
@@ -42,8 +42,6 @@ namespace OvermorrowMod.Core.Globals
             StartScaleMin = 0.022f,
             StartScaleMax = 0.022f,
             EndScale = 0.25f,
-            StartColor = Color.White,
-            EndColor = Color.White,
         };
 
         private static readonly ParticleSpec Sparks = new()
@@ -59,7 +57,7 @@ namespace OvermorrowMod.Core.Globals
             EndScale = 0.02f,
             AlphaFadeInFrac = 0f,
             AlphaFadeOutFrac = 1f,
-            StartColor = new Color(191, 233, 255),
+            StartColor = Color.White,
             EndColor = Color.White,
             RotationOffsetDeg = 90f,
             Texture = "trace_04",
