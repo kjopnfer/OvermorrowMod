@@ -145,7 +145,7 @@ namespace OvermorrowMod.Core.Globals
         {
             Player.velocity.X = DashSpeed * dashDirection;
             Player.dashDelay = -1;
-            Player.GetModPlayer<DashVisuals>().Trail(dashDirection, true);
+            Player.GetModPlayer<DashVisuals>().Trail();
 
             if (--dashTicksLeft == 0) sliding = true;
         }
@@ -161,7 +161,7 @@ namespace OvermorrowMod.Core.Globals
 
             Player.velocity.X *= SlideDecay;
             Player.dashDelay = -1;
-            Player.GetModPlayer<DashVisuals>().Trail(dashDirection, false);
+            Player.GetModPlayer<DashVisuals>().Trail();
         }
 
         public void ShortenRecharge(int ticks)
