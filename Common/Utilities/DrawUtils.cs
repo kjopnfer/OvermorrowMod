@@ -135,5 +135,15 @@ namespace OvermorrowMod.Common.Utilities
             Matrix matrix = (Matrix)spriteBatch.GetField("transformMatrix");
             spriteBatch.Begin(sortMode, blendState, state, state2, state3, effect, matrix);
         }
+
+        public readonly record struct SpriteBatchState(SpriteSortMode SortMode, BlendState Blend, SamplerState Sampler, DepthStencilState DepthStencil, RasterizerState Rasterizer, Effect Effect, Matrix Matrix);
+
+        public static SpriteBatchState CaptureState(this SpriteBatch spriteBatch) => new((SpriteSortMode)spriteBatch.GetField("sortMode"), (BlendState)spriteBatch.GetField("blendState"), (SamplerState)spriteBatch.GetField("samplerState"), (DepthStencilState)spriteBatch.GetField("depthStencilState"), (RasterizerState)spriteBatch.GetField("rasterizerState"), (Effect)spriteBatch.GetField("customEffect"), (Matrix)spriteBatch.GetField("transformMatrix"));
+
+        public static void Restore(this SpriteBatch spriteBatch, SpriteBatchState state)
+        {
+            if (spriteBatch.HasBegun()) spriteBatch.End();
+            spriteBatch.Begin(state.SortMode, state.Blend, state.Sampler, state.DepthStencil, state.Rasterizer, state.Effect, state.Matrix);
+        }
     }
 }

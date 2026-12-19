@@ -671,7 +671,7 @@ Keywords: {
 
 	Focus: {
 		DisplayName: Focus
-		Description: Triggers when firing a shot while the weapon is fully charged and flashing white
+		Description: Triggers when attacking while the weapon is fully charged and flashing white
 	}
 
 	MindDown: {
@@ -1055,6 +1055,11 @@ Items: {
 	WhisperingCandlestand: {
 		DisplayName: Whispering Candlestand
 		Tooltip: Flings balls of fire at your enemies
+	}
+
+	HerosBlade: {
+		DisplayName: Hero's Blade
+		Tooltip: ""
 	}
 
 	Fireball: {
@@ -1669,6 +1674,7 @@ Projectiles: {
 	WhisperFlame.DisplayName: Whisper Flame
 	WhisperBraidFlame.DisplayName: Whisper Flame
 	CandlestandHeld.DisplayName: Whispering Candlestand
+	HerosBladeHeld.DisplayName: Hero's Blade
 	RazorgleamHeld.DisplayName: Razorgleam Staff
 	RazorgleamShard.DisplayName: Razorgleam Shard
 	RazorgleamShuriken.DisplayName: Razorgleam Star

@@ -57,7 +57,9 @@ namespace OvermorrowMod.Core.Globals
 
         public override void UpdateDead() => ResetDash();
 
-        public override bool CanBeHitByNPC(NPC npc, ref int cooldownSlot) => npc.type == ModContent.NPCType<GhostCrawler>() || npc.type == ModContent.NPCType<GhostHead>() || !Dodged();
+        public static bool IgnoresDodges(NPC npc) => npc.type == ModContent.NPCType<GhostCrawler>() || npc.type == ModContent.NPCType<GhostHead>();
+
+        public override bool CanBeHitByNPC(NPC npc, ref int cooldownSlot) => IgnoresDodges(npc) || !Dodged();
 
         public override bool CanBeHitByProjectile(Projectile proj) => !Dodged();
 
