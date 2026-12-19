@@ -3,6 +3,7 @@ Keybinds: {
 	ParticleDebugSpawn.DisplayName: Particle Debug Spawn
 	ParticleEditorToggle.DisplayName: Particle Editor Toggle
 	PlaceTrap.DisplayName: Place Bear Trap
+	Dash.DisplayName: Dash
 }
 
 UI: {
@@ -354,11 +355,9 @@ Buffs: {
 
 	DashBuff: {
 		DisplayName: Dash
-		Description:
-			'''
-			Double-tap left or right to dash
-			{0} of {1} charges ready
-			'''
+		Description: "{0} of {1} charges ready"
+		DoubleTapHint: Double-tap left or right to dash
+		KeyHint: Press {0} to dash
 	}
 
 	CohortOfWispsBuff: {

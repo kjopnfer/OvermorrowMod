@@ -1,3 +1,4 @@
+using OvermorrowMod.Common.Input;
 using OvermorrowMod.Content.Buffs;
 using OvermorrowMod.Content.NPCs.Archives;
 using OvermorrowMod.Core.WorldGeneration;
@@ -37,6 +38,8 @@ namespace OvermorrowMod.Core.Globals
 
         public bool DodgeImmune => dodgeTicksLeft > 0;
 
+        public static bool DashKeyBound => OvermorrowKeybinds.DashKey.GetAssignedKeys().Count > 0;
+
         /// <summary>
         /// 1 while charges are spent and the recharge hasn't started, falling to 0 as the charges refill.
         /// </summary>
@@ -67,6 +70,12 @@ namespace OvermorrowMod.Core.Globals
         public override void SetControls()
         {
             if (!RunState.InRun) return;
+
+            if (DashKeyBound)
+            {
+                if (OvermorrowKeybinds.DashKey.JustPressed) tapDirection = Player.controlLeft != Player.controlRight ? (Player.controlLeft ? -1 : 1) : Player.direction;
+                return;
+            }
 
             if (ConsumeDoubleTap(Player.controlRight && Player.releaseRight, Cardinal.Right)) tapDirection = 1;
             else if (ConsumeDoubleTap(Player.controlLeft && Player.releaseLeft, Cardinal.Left)) tapDirection = -1;

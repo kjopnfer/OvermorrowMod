@@ -1,10 +1,12 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using OvermorrowMod.Common.Input;
 using OvermorrowMod.Core.Globals;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.UI.Chat;
 
@@ -17,8 +19,13 @@ namespace OvermorrowMod.Content.Buffs
     {
         public override string Texture => "Terraria/Images/Buff_" + BuffID.Swiftness;
 
+        private static LocalizedText doubleTapHint;
+        private static LocalizedText keyHint;
+
         public override void SetStaticDefaults()
         {
+            doubleTapHint = this.GetLocalization("DoubleTapHint");
+            keyHint = this.GetLocalization("KeyHint");
             Main.debuff[Type] = true;
             Main.buffNoSave[Type] = true;
             Main.buffNoTimeDisplay[Type] = true;
@@ -26,7 +33,8 @@ namespace OvermorrowMod.Content.Buffs
 
         public override void ModifyBuffText(ref string buffName, ref string tip, ref int rare)
         {
-            tip = Description.Format(Main.LocalPlayer.GetModPlayer<DashPlayer>().Charges, DashPlayer.MaxCharges);
+            string hint = DashPlayer.DashKeyBound ? keyHint.Format(OvermorrowKeybinds.DashKey.GetAssignedKeys()[0]) : doubleTapHint.Value;
+            tip = hint + "\n" + Description.Format(Main.LocalPlayer.GetModPlayer<DashPlayer>().Charges, DashPlayer.MaxCharges);
         }
 
         public override void PostDraw(SpriteBatch spriteBatch, int buffIndex, BuffDrawParams drawParams)
