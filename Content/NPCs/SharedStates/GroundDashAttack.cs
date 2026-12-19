@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Core.Dodging;
 using OvermorrowMod.Core.NPCs;
 using System;
 using Terraria;
@@ -30,6 +31,8 @@ namespace OvermorrowMod.Content.NPCs
         private bool flying;
         private bool stopped;
         private int recoveryTicks;
+        private int source;
+        private Rectangle path;
 
         public Vector2 Aim { get; private set; }
         public bool Telegraphing => OvermorrowNPC.AICounter < TelegraphTicks;
@@ -49,8 +52,11 @@ namespace OvermorrowMod.Content.NPCs
         public override void Enter()
         {
             Vector2 targetCenter = OvermorrowNPC.TargetingModule.Target.Center;
+            float travel = Vector2.Distance(NPC.Center, targetCenter) + Overshoot;
             Aim = NPC.Center.DirectionTo(targetCenter);
-            dashSpeed = SpeedToTravel(Vector2.Distance(NPC.Center, targetCenter) + Overshoot);
+            dashSpeed = SpeedToTravel(travel);
+            source = DodgeThreats.NewSource();
+            path = DodgeThreats.SweptArea(NPC.Hitbox, Aim * travel);
             if (Aim.X != 0) NPC.direction = Math.Sign(Aim.X);
 
             OvermorrowNPC.AICounter = 0;
@@ -77,6 +83,7 @@ namespace OvermorrowMod.Content.NPCs
             if (Telegraphing)
             {
                 NPC.velocity.X = 0;
+                DodgeThreats.Warn(source, path, TelegraphTicks - (int)OvermorrowNPC.AICounter);
                 return;
             }
 
@@ -121,6 +128,7 @@ namespace OvermorrowMod.Content.NPCs
             NPC.velocity = Aim * dashSpeed;
             NPC.noGravity = true;
             flying = true;
+            DodgeThreats.Land(source, path);
         }
 
         private static float SpeedToTravel(float distance)

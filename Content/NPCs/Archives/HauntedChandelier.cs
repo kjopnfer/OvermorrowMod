@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Content.Particles;
+using OvermorrowMod.Core.Dodging;
 using OvermorrowMod.Core.NPCs;
 using OvermorrowMod.Core.Particles;
 using ReLogic.Content;
@@ -72,6 +73,10 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private float gravity = 0.8f;
 
         private float currentFallSpeed = 0f;
+
+        private const int WiggleTicks = 15;
+        private int fallSource;
+        private Rectangle fallArea;
         private float maxTiltAngle = MathHelper.ToRadians(10f);
         private float tiltDirection = 1f;
 
@@ -202,6 +207,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
                         NPC.rotation = 0f;
                         AIState = 1;
                         AICounter = 0;
+                        fallSource = DodgeThreats.NewSource();
+                        fallArea = DodgeThreats.SweptArea(NPC.Hitbox, new Vector2(0, FloorBelow() - NPC.Bottom.Y));
                     }
                 }
             }
@@ -212,7 +219,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 NPC.velocity = Vector2.Zero;
                 NPC.Center = originalPosition + new Vector2(wiggleX, 0);
 
-                if (AICounter >= 15)
+                DodgeThreats.Warn(fallSource, fallArea, TicksUntilImpact());
+                if (AICounter >= WiggleTicks)
                 {
                     tiltDirection = Main.rand.NextBool() ? 1f : -1f;
                     AIState = 2;
@@ -221,6 +229,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
             else if (AIState == 2)
             {
+                DodgeThreats.Warn(fallSource, fallArea, TicksUntilImpact());
                 currentFallSpeed += gravity;
                 if (currentFallSpeed > maxFallSpeed)
                     currentFallSpeed = maxFallSpeed;
@@ -251,8 +260,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
                 NPC.velocity.Y = currentFallSpeed;
                 Point bottomCenter = new Point((int)(NPC.Center.X / 16), (int)((NPC.Bottom.Y + currentFallSpeed) / 16));
-                Tile tile = Framing.GetTileSafely(bottomCenter.X, bottomCenter.Y);
-                if (tile.HasTile && Main.tileSolid[tile.TileType])
+                if (IsFloor(bottomCenter.X, bottomCenter.Y))
                 {
                     SoundEngine.PlaySound(SoundID.NPCDeath55 with
                     {
@@ -262,6 +270,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     }, NPC.Center);
 
                     SpawnImpactParticles();
+                    DodgeThreats.Land(fallSource, fallArea);
                     NPC.Bottom = new Vector2(NPC.Center.X, bottomCenter.Y * 16);
                     liftDepth = NPC.Center.Y - originalPosition.Y;
                     tilt = NPC.rotation;
@@ -303,6 +312,37 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
                 HangFromChain();
             }
+        }
+
+        private static bool IsFloor(int x, int y)
+        {
+            Tile tile = Framing.GetTileSafely(x, y);
+            return tile.HasTile && Main.tileSolid[tile.TileType];
+        }
+
+        private float FloorBelow()
+        {
+            int x = (int)(NPC.Center.X / 16);
+            int y = (int)(NPC.Bottom.Y / 16);
+            while (y < Main.maxTilesY - 1 && !IsFloor(x, y))
+                y++;
+
+            return y * 16;
+        }
+
+        private int TicksUntilImpact()
+        {
+            float distance = fallArea.Bottom - NPC.Bottom.Y;
+            float speed = currentFallSpeed;
+            int ticks = AIState == 1 ? WiggleTicks - (int)AICounter : 0;
+            while (distance > 0)
+            {
+                speed = Math.Min(speed + gravity, maxFallSpeed);
+                distance -= speed;
+                ticks++;
+            }
+
+            return ticks;
         }
 
         private void UpdateTilt(float damping)

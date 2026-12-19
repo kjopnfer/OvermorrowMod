@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Core.Dodging;
 using OvermorrowMod.Core.NPCs;
 using System;
 using System.Linq;
@@ -23,6 +24,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private int recoveryTicks;
         private bool savedNoGravity;
+        private int source;
 
         public Vector2 Aim { get; private set; }
         public bool Striking { get; private set; }
@@ -49,6 +51,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             recoveryTicks = 0;
             savedNoGravity = NPC.noGravity;
             NPC.noGravity = true;
+            source = DodgeThreats.NewSource();
             AimAtTarget();
         }
 
@@ -73,6 +76,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             {
                 if (OvermorrowNPC.AICounter < WindupTicks - AimLockTicks) AimAtTarget();
                 NPC.velocity = Vector2.Lerp(NPC.velocity, -Aim * 1.5f, 0.2f);
+                DodgeThreats.Warn(source, Path(), WindupTicks - (int)OvermorrowNPC.AICounter);
                 return;
             }
 
@@ -100,12 +104,16 @@ namespace OvermorrowMod.Content.NPCs.Archives
             if (Aim.X != 0) NPC.direction = Math.Sign(Aim.X);
         }
 
+        private float Travel => (OvermorrowNPC.TargetingModule.Target is Entity target ? Vector2.Distance(NPC.Center, target.Center) : 0f) + Overshoot;
+
+        private Rectangle Path() => DodgeThreats.SweptArea(NPC.Hitbox, Aim * Travel);
+
         private void Launch()
         {
-            float distance = OvermorrowNPC.TargetingModule.Target is Entity target ? Vector2.Distance(NPC.Center, target.Center) : 0f;
             float ticksOfTravel = GlideTicks + 1 + Friction / (1f - Friction);
 
-            NPC.velocity = Aim * MathHelper.Clamp((distance + Overshoot) / ticksOfTravel, 8f, 16f);
+            DodgeThreats.Land(source, Path());
+            NPC.velocity = Aim * MathHelper.Clamp(Travel / ticksOfTravel, 8f, 16f);
             Striking = true;
 
             SoundEngine.PlaySound(SoundID.Item1 with { Pitch = 0.6f, PitchVariance = 0.2f }, NPC.Center);

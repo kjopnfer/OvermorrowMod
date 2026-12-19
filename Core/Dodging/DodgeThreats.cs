@@ -22,6 +22,13 @@ namespace OvermorrowMod.Core.Dodging
 
         public static void Warn(int source, Rectangle area, int ticksUntilHit) => warnings[source] = new DodgeWarning(area, ticksUntilHit);
 
+        public static Rectangle SweptArea(Rectangle hitbox, Vector2 travel)
+        {
+            Rectangle end = hitbox;
+            end.Offset(travel.ToPoint());
+            return Rectangle.Union(hitbox, end);
+        }
+
         public static void Land(int source, Rectangle area)
         {
             if (!Main.dedServ) Main.LocalPlayer.GetModPlayer<DodgePlayer>().Landed(source, area);
