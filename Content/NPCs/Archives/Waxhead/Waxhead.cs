@@ -54,6 +54,15 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public bool CanAttack => Awake && AttackCooldown <= 0 && !BackingOff && !TargetBehind && !FlameReady;
         public int BackOffDistance => FlameReady ? 450 : 380;
 
+        public bool Cornered
+        {
+            get
+            {
+                float roomBehind = (Rig.Hip.X - Rig.ClampToArena(Rig.Hip.X - Rig.Facing * 200, 80)) * Rig.Facing;
+                return TargetDistance < 220 && !TargetBehind && roomBehind < 80;
+            }
+        }
+
         public override void SafeSetDefaults()
         {
             NPC.width = 80;
@@ -73,7 +82,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override List<BaseIdleState> InitializeIdleStates() => [new WaxheadWake(this)];
 
-        public override List<BaseMovementState> InitializeMovementStates() => [new WaxheadWalk(this), new WaxheadTurn(this), new WaxheadBackOff(this)];
+        public override List<BaseMovementState> InitializeMovementStates() => [new WaxheadWalk(this), new WaxheadTurn(this), new WaxheadBackOff(this), new WaxheadEscapeCorner(this)];
 
         public override List<BaseAttackState> InitializeAttackStates() => [new WaxheadFlailThrow(this), new WaxheadStomp(this), new WaxheadOverheadSlam(this), new WaxheadLeap(this), new WaxheadFlamethrower(this)];
 

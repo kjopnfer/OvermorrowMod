@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Core.Dodging;
 using OvermorrowMod.Core.NPCs;
 using System;
 using Terraria;
@@ -26,10 +27,11 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private WaxheadJump jump;
         private float landX;
         private int stepsLeft;
+        private int source;
 
         public WaxheadBackOff(OvermorrowNPC npc) : base(npc) { }
 
-        public override bool CanExecute() => Waxhead.Awake && Waxhead.BackingOff && !Waxhead.TargetBehind;
+        public override bool CanExecute() => Waxhead.Awake && Waxhead.BackingOff && !Waxhead.TargetBehind && !Waxhead.Cornered;
 
         public override void Enter()
         {
@@ -57,6 +59,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             else
             {
                 jump = new WaxheadJump(Rig);
+                source = DodgeThreats.NewSource();
                 phase = Phase.Crouch;
             }
         }
@@ -99,12 +102,16 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     }
                     break;
                 case Phase.Air:
+                    DodgeThreats.Warn(source, LandingArea(), 26 - tick);
                     float flight = Math.Min(1f, tick / 26f);
                     Rig.PoseLeanDegrees = MathHelper.Lerp(-6, 8, flight);
                     if (jump.Fly(flight))
                         Land();
                     break;
                 case Phase.Land:
+                    if (tick <= 4)
+                        Waxhead.HitPlayers(source, LandingArea(), (int)(NPC.damage * 0.6f));
+
                     if (tick <= 6) break;
 
                     float recovered = MathHelper.SmoothStep(0, 1, Math.Min(1f, (tick - 6) / 18f));
@@ -116,6 +123,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     break;
             }
         }
+
+        private Rectangle LandingArea() => new((int)landX - 60, (int)Rig.GroundAt(landX) - 110, 120, 110);
 
         private void Land()
         {
