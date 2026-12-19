@@ -37,8 +37,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public bool FlameReady => FlameMeter >= FlameMeterTicks;
         private float wickHeat;
         private readonly List<(FirePuff Puff, int Source)> fireHitboxes = [];
+        private readonly List<GroundFire> groundFires = [];
 
-        public int AttackCooldown;
+        public float AttackCooldown;
         public BaseAttackState LastAttack;
         public int Stomps;
         public bool BackingOff;
@@ -91,7 +92,14 @@ namespace OvermorrowMod.Content.NPCs.Archives
         {
             if (death?.Finished == true) return true;
 
-            death ??= new WaxheadDeath(this);
+            if (death == null)
+            {
+                foreach (GroundFire fire in groundFires)
+                    fire.BurnOut();
+
+                death = new WaxheadDeath(this);
+            }
+
             NPC.life = 1;
             NPC.dontTakeDamage = true;
             return false;
@@ -112,6 +120,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             SpawnWickFlame();
             BurnPlayers();
+            BurnGroundFires();
         }
 
         private void Fight()
@@ -119,8 +128,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
             if (TargetingModule.HasTarget())
                 TargetCenter = TargetingModule.Target.Center;
 
+            float enraged = Main.expertMode ? Utils.GetLerpValue(0.5f, 0.1f, NPC.life / (float)NPC.lifeMax, clamped: true) : 0;
             if (AttackCooldown > 0)
-                AttackCooldown--;
+                AttackCooldown -= 1 + 0.4f * enraged;
 
             NPC.dontTakeDamage = !Awake;
             NPC.ShowNameOnHover = Awake;
@@ -184,10 +194,59 @@ namespace OvermorrowMod.Content.NPCs.Archives
             for (int i = fireHitboxes.Count - 1; i >= 0; i--)
             {
                 (FirePuff puff, int source) = fireHitboxes[i];
-                if (puff.Update() && puff.Burning)
-                    HitPlayers(source, Utils.CenteredRectangle(puff.Position, new Vector2(puff.Radius * 2)), NPC.damage, player => player.AddBuff(BuffID.OnFire, 180));
-                else
+                if (!puff.Update() || !puff.Burning)
+                {
                     fireHitboxes.RemoveAt(i);
+                    continue;
+                }
+
+                if (puff.JustLanded && Main.expertMode)
+                    Ignite(puff, source);
+
+                HitPlayers(source, Utils.CenteredRectangle(puff.Position, new Vector2(puff.Radius * 2)), NPC.damage, SetOnFire);
+            }
+        }
+
+        private static void SetOnFire(Player player) => player.AddBuff(BuffID.OnFire, 180);
+
+        private void Ignite(FirePuff puff, int source)
+        {
+            float spacing = 24;
+            float lingerShareOfFlameCycle = 0.66f;
+
+            Vector2 floor = puff.Position + Vector2.UnitY * puff.Radius / 2;
+            foreach (GroundFire fire in groundFires)
+            {
+                if (Vector2.Distance(fire.Position, floor) < spacing)
+                    return;
+            }
+
+            groundFires.Add(new GroundFire(floor, source, (int)(FlameMeterTicks * lingerShareOfFlameCycle)));
+        }
+
+        private void BurnGroundFires()
+        {
+            for (int i = groundFires.Count - 1; i >= 0; i--)
+            {
+                GroundFire fire = groundFires[i];
+                if (!fire.Update())
+                {
+                    groundFires.RemoveAt(i);
+                    continue;
+                }
+
+                float strength = fire.Strength;
+                Lighting.AddLight(fire.Position - Vector2.UnitY * 10, new Vector3(1f, 0.55f, 0.15f) * 0.6f * strength);
+
+                if (Main.rand.NextFloat() < 0.3f * strength)
+                {
+                    Vector2 position = fire.Position + new Vector2(Main.rand.NextFloat(-12, 12), -4);
+                    Vector2 rising = new(Main.rand.NextFloat(-0.3f, 0.3f), -Main.rand.NextFloat(0.8f, 1.6f));
+                    SpawnFlame(position, rising, Main.rand.NextFloat(0.05f, 0.08f) * strength);
+                }
+
+                int height = (int)(24 * strength);
+                HitPlayers(fire.Source, new Rectangle((int)fire.Position.X - 12, (int)fire.Position.Y - height, 24, height), NPC.damage, SetOnFire);
             }
         }
 
