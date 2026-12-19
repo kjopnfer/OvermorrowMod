@@ -147,6 +147,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     {
                         Collision.HitTiles(Flail.Position - size / 2, Flail.Velocity, (int)size.X, (int)size.Y);
                         Waxhead.ShakeScreen(Flail.Position, 4);
+                        SoundEngine.PlaySound(FlailBall.HitSound, Flail.Position);
                         phase = Phase.Extended;
                         OvermorrowNPC.AICounter = 0;
                     }

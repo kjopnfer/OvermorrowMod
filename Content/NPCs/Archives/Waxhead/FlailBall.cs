@@ -4,6 +4,7 @@ using OvermorrowMod.Common;
 using System;
 using System.Collections.Generic;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.NPCs.Archives
@@ -11,6 +12,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
     public class FlailBall
     {
         public const float Radius = 21;
+        public static readonly SoundStyle HitSound = new($"{nameof(OvermorrowMod)}/Sounds/MetalSlam") { Pitch = -0.3f, PitchVariance = 0.1f };
 
         public Vector2 Position;
         public Vector2 Velocity;
