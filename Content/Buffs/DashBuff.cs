@@ -1,6 +1,5 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using OvermorrowMod.Common.Input;
 using OvermorrowMod.Core.Globals;
 using Terraria;
 using Terraria.DataStructures;
@@ -33,7 +32,8 @@ namespace OvermorrowMod.Content.Buffs
 
         public override void ModifyBuffText(ref string buffName, ref string tip, ref int rare)
         {
-            string hint = DashPlayer.DashKeyBound ? keyHint.Format(OvermorrowKeybinds.DashKey.GetAssignedKeys()[0]) : unboundHint.Value;
+            string key = DashPlayer.DashKeyName;
+            string hint = key != null ? keyHint.Format(key) : unboundHint.Value;
             tip = hint + "\n" + Description.Format(Main.LocalPlayer.GetModPlayer<DashPlayer>().Charges, DashPlayer.MaxCharges);
         }
 

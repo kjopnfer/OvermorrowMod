@@ -3,7 +3,10 @@ using OvermorrowMod.Content.Buffs;
 using OvermorrowMod.Content.NPCs.Archives;
 using OvermorrowMod.Core.WorldGeneration;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Terraria;
+using Terraria.GameInput;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Core.Globals
@@ -36,7 +39,16 @@ namespace OvermorrowMod.Core.Globals
 
         public bool DodgeImmune => dodgeTicksLeft > 0;
 
-        public static bool DashKeyBound => OvermorrowKeybinds.DashKey.GetAssignedKeys().Count > 0;
+        private static bool DashKeyBound => OvermorrowKeybinds.DashKey.GetAssignedKeys().Count > 0;
+
+        public static string DashKeyName
+        {
+            get
+            {
+                List<string> keys = DashKeyBound ? OvermorrowKeybinds.DashKey.GetAssignedKeys() : PlayerInput.CurrentProfile.InputModes[InputMode.Keyboard].KeyStatus["SmartSelect"];
+                return keys.FirstOrDefault();
+            }
+        }
 
         public float RechargeFraction => rechargeTicksLeft / (float)RechargeTicks;
 
@@ -64,12 +76,12 @@ namespace OvermorrowMod.Core.Globals
 
         public override void SetControls()
         {
-            if (!RunState.InRun || !OvermorrowKeybinds.DashKey.Current) return;
+            if (!RunState.InRun) return;
 
-            // The default key is shared with vanilla Smart Select.
-            Player.controlTorch = false;
+            bool pressed = DashKeyBound ? OvermorrowKeybinds.DashKey.JustPressed : PlayerInput.Triggers.JustPressed.SmartSelect;
+            if (!DashKeyBound) Player.controlTorch = false;
 
-            if (OvermorrowKeybinds.DashKey.JustPressed) BufferDash(Player.controlLeft != Player.controlRight ? (Player.controlLeft ? -1 : 1) : Player.direction);
+            if (pressed) BufferDash(Player.controlLeft != Player.controlRight ? (Player.controlLeft ? -1 : 1) : Player.direction);
         }
 
         private void BufferDash(int direction)
