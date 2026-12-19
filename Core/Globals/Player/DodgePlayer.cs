@@ -75,7 +75,7 @@ namespace OvermorrowMod.Core.Globals
         private int manaBurstTicks;
         private float manaBurstPerTick;
         private float manaBurst;
-        private bool dashFeedbackPlayed;
+        private bool creditedThisDash;
 
         public string Result { get; private set; }
         public uint ResultTick { get; private set; }
@@ -114,7 +114,7 @@ namespace OvermorrowMod.Core.Globals
         {
             if (!IsLocal) return;
 
-            dashFeedbackPlayed = false;
+            creditedThisDash = false;
             settledNPCs.Clear();
             foreach ((int source, DodgeWarning warning) in DodgeThreats.Warnings)
             {
@@ -222,9 +222,10 @@ namespace OvermorrowMod.Core.Globals
             manaBurstPerTick = Player.statManaMax2 * 0.15f / manaBurstTicks;
             ShowResult("Credit: " + reason);
 
-            if (dashFeedbackPlayed) return;
+            if (creditedThisDash) return;
 
-            dashFeedbackPlayed = true;
+            creditedThisDash = true;
+            Player.GetModPlayer<DashPlayer>().ShortenRecharge(30);
             Player.GetModPlayer<DashVisuals>().Flash();
             ParticleEmitter.EmitWorld(OuterRing, Player.Center);
             ParticleEmitter.EmitWorld(InnerRing, Player.Center);

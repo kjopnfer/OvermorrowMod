@@ -27,6 +27,7 @@ namespace OvermorrowMod.Core.Globals
         private int dashDirection;
         private int charges = MaxCharges;
         private int rechargeTicksLeft;
+        private int rechargeCut;
         private int tapDirection;
         private int dodgeTicksLeft;
 
@@ -142,11 +143,20 @@ namespace OvermorrowMod.Core.Globals
             Player.GetModPlayer<DashVisuals>().Trail(dashDirection, false);
         }
 
+        public void ShortenRecharge(int ticks)
+        {
+            if (Dashing)
+                rechargeCut = ticks;
+            else if (rechargeTicksLeft > 0)
+                rechargeTicksLeft = Math.Max(1, rechargeTicksLeft - ticks);
+        }
+
         private void EndDash()
         {
             dashTicksLeft = 0;
             sliding = false;
-            rechargeTicksLeft = RechargeTicks;
+            rechargeTicksLeft = RechargeTicks - rechargeCut;
+            rechargeCut = 0;
         }
 
         private void ResetDash()
@@ -155,6 +165,7 @@ namespace OvermorrowMod.Core.Globals
             sliding = false;
             charges = MaxCharges;
             rechargeTicksLeft = 0;
+            rechargeCut = 0;
             tapDirection = 0;
             dodgeTicksLeft = 0;
         }
