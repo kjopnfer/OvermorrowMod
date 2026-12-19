@@ -1,17 +1,13 @@
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
-using OvermorrowMod.Content.Particles;
 using OvermorrowMod.Core.Dodging;
 using OvermorrowMod.Core.NPCs;
 using OvermorrowMod.Core.Particles;
-using ReLogic.Content;
+using OvermorrowMod.Core.Particles.Modular;
 using System;
-using System.Linq;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.NPCs.Archives
 {
@@ -30,6 +26,27 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Extended,
             Retract
         }
+
+        private static readonly ParticleSpec Droplet = new()
+        {
+            Count = 1,
+            DirectionMode = EmitDirection.FixedAngle,
+            SpreadDeg = 14f,
+            SpeedMin = 14f,
+            SpeedMax = 22f,
+            Drag = 0.1f,
+            LifetimeMin = 8,
+            LifetimeMax = 14,
+            StartScaleMin = 0.08f,
+            StartScaleMax = 0.14f,
+            EndScale = 0.04f,
+            AlphaFadeInFrac = 0f,
+            AlphaFadeOutFrac = 1f,
+            StartColor = Color.White * 0.6f,
+            EndColor = Color.White * 0.6f,
+            RotationOffsetDeg = 90f,
+            Texture = "trace_01",
+        };
 
         private Phase phase;
         private Vector2 retractFrom;
@@ -67,7 +84,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             if (jetTicksLeft > 0)
             {
                 jetTicksLeft--;
-                VentSteam(3, 10f, 12);
+                VentSteam(jet: true);
             }
 
             if (phase == Phase.Aim)
@@ -91,7 +108,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                         Flail.ArmAim = AimFrom(hand);
 
                     if (OvermorrowNPC.AICounter % 8 == 0)
-                        VentSteam(3, 2.5f, 24);
+                        VentSteam(jet: false);
                 }
                 else
                 {
@@ -170,17 +187,27 @@ namespace OvermorrowMod.Content.NPCs.Archives
             return new Vector2(Rig.Facing * MathF.Cos(angle), MathF.Sin(angle));
         }
 
-        private void VentSteam(int puffs, float speed, int life)
+        private void VentSteam(bool jet)
         {
-            Texture2D[] textures = [.. Enumerable.Range(1, 7).Select(i => ModContent.Request<Texture2D>(AssetDirectory.Textures + "smoke_0" + i, AssetRequestMode.ImmediateLoad).Value)];
             Vector2 vent = Vector2.Normalize(new Vector2(-Rig.Facing, -1.4f));
+            Vector2 elbow = Rig.FlailArm.Elbow;
 
-            for (int i = 0; i < puffs; i++)
+            for (int i = 0; i < (jet ? 5 : 3); i++)
             {
-                var steam = new Gas(textures, Main.rand.Next(life * 2 / 3, life + 1)) { scaleRate = 0.004f, customAlpha = 0.6f };
-                Vector2 velocity = vent.RotatedByRandom(MathHelper.ToRadians(5)) * speed * Main.rand.NextFloat(0.6f, 1f);
-                ParticleManager.CreateParticleDirect(steam, Rig.FlailArm.Elbow + velocity * Main.rand.NextFloat(), velocity, Color.WhiteSmoke, 1f, 0.02f, 0f);
+                Vector2 velocity = vent.RotatedByRandom(MathHelper.ToRadians(6)) * (jet ? Main.rand.NextFloat(18, 26) : Main.rand.NextFloat(6, 9));
+                var puff = jet ? new WaxheadSteam(6, Main.rand.NextFloat(35, 55), Main.rand.Next(28, 41), 0.86f, true) : new WaxheadSteam(4, Main.rand.NextFloat(16, 24), Main.rand.Next(18, 27), 0.86f, true);
+                ParticleManager.CreateParticleDirect(puff, elbow + velocity * Main.rand.NextFloat(), velocity, Color.White, 0.85f);
             }
+
+            if (!jet)
+                return;
+
+            Vector2 tip = elbow + vent * Main.rand.NextFloat(85, 110) + vent.RotatedBy(MathHelper.PiOver2) * Main.rand.NextFloat(-6, 6);
+            Vector2 drift = vent * Main.rand.NextFloat(0.6f, 1.6f) + new Vector2(Main.rand.NextFloat(-0.4f, 0.4f), 0);
+            ParticleManager.CreateParticleDirect(new WaxheadSteam(22, Main.rand.NextFloat(55, 80), Main.rand.Next(36, 49), 0.97f, false), tip, drift, new Color(205, 208, 220), 0.4f);
+
+            if (Main.rand.NextFloat() < 0.7f)
+                ParticleEmitter.EmitWorldOne(Droplet with { Angle = MathHelper.ToDegrees(vent.ToRotation()) }, elbow + vent * Main.rand.NextFloat(4, 16));
         }
     }
 }
