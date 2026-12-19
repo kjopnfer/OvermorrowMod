@@ -14,7 +14,8 @@ namespace OvermorrowMod.Core.Globals
         private const float DashSpeed = 14f;
         private const float SlideDecay = 0.75f;
         public const int MaxCharges = 2;
-        private const int RechargeTicks = 90;
+        private const int RechargeTicks = 70;
+        private const int BufferTicks = 6;
         private const int DodgeTicks = 30;
         private const int DodgedHitImmuneTicks = 40;
 
@@ -28,8 +29,10 @@ namespace OvermorrowMod.Core.Globals
         private int dashDirection;
         private int charges = MaxCharges;
         private int rechargeTicksLeft;
-        private int rechargeCut;
+
         private int tapDirection;
+        private int bufferTicksLeft;
+
         private int dodgeTicksLeft;
 
         public bool Dashing => dashTicksLeft > 0 || sliding;
@@ -40,10 +43,7 @@ namespace OvermorrowMod.Core.Globals
 
         public static bool DashKeyBound => OvermorrowKeybinds.DashKey.GetAssignedKeys().Count > 0;
 
-        /// <summary>
-        /// 1 while charges are spent and the recharge hasn't started, falling to 0 as the charges refill.
-        /// </summary>
-        public float RechargeFraction => charges == MaxCharges ? 0f : Dashing ? 1f : rechargeTicksLeft / (float)RechargeTicks;
+        public float RechargeFraction => rechargeTicksLeft / (float)RechargeTicks;
 
         public override void OnEnterWorld() => ResetDash();
 
@@ -73,22 +73,28 @@ namespace OvermorrowMod.Core.Globals
 
             if (DashKeyBound)
             {
-                if (OvermorrowKeybinds.DashKey.JustPressed) tapDirection = Player.controlLeft != Player.controlRight ? (Player.controlLeft ? -1 : 1) : Player.direction;
+                if (OvermorrowKeybinds.DashKey.JustPressed) BufferDash(Player.controlLeft != Player.controlRight ? (Player.controlLeft ? -1 : 1) : Player.direction);
                 return;
             }
 
-            if (ConsumeDoubleTap(Player.controlRight && Player.releaseRight, Cardinal.Right)) tapDirection = 1;
-            else if (ConsumeDoubleTap(Player.controlLeft && Player.releaseLeft, Cardinal.Left)) tapDirection = -1;
+            if (ConsumeDoubleTap(Player.controlRight && Player.releaseRight, Cardinal.Right)) BufferDash(1);
+            else if (ConsumeDoubleTap(Player.controlLeft && Player.releaseLeft, Cardinal.Left)) BufferDash(-1);
+        }
+
+        private void BufferDash(int direction)
+        {
+            tapDirection = direction;
+            bufferTicksLeft = BufferTicks;
         }
 
         public override void PreUpdateMovement()
         {
             if (!RunState.InRun) return;
 
-            if (dashTicksLeft == 0 && tapDirection != 0)
+            if (bufferTicksLeft > 0)
             {
-                TryStartDash();
-                tapDirection = 0;
+                if (dashTicksLeft == 0 && TryStartDash()) bufferTicksLeft = 0;
+                else bufferTicksLeft--;
             }
 
             if (dashTicksLeft > 0) UpdateBurst();
@@ -103,13 +109,18 @@ namespace OvermorrowMod.Core.Globals
 
             if (Dashing && Player.velocity.X == 0f) EndDash();
 
-            if (!Dashing && rechargeTicksLeft > 0 && --rechargeTicksLeft == 0) charges = MaxCharges;
+            if (rechargeTicksLeft > 0 && --rechargeTicksLeft == 0)
+            {
+                charges++;
+                if (charges < MaxCharges) rechargeTicksLeft = RechargeTicks;
+            }
         }
 
-        private void TryStartDash()
+        private bool TryStartDash()
         {
-            if (charges == 0 || Player.dead || Player.CCed || Player.mount.Active || Player.pulley || Player.tongued || Player.grappling[0] >= 0) return;
+            if (charges == 0 || Player.dead || Player.CCed || Player.mount.Active || Player.pulley || Player.tongued || Player.grappling[0] >= 0) return false;
 
+            if (charges == MaxCharges) rechargeTicksLeft = RechargeTicks;
             charges--;
             dashDirection = tapDirection;
             dashTicksLeft = DashTicks;
@@ -118,6 +129,7 @@ namespace OvermorrowMod.Core.Globals
             Player.timeSinceLastDashStarted = 0;
             Player.GetModPlayer<DashVisuals>().DashStarted(dashDirection);
             Player.GetModPlayer<DodgePlayer>().DashStarted();
+            return true;
         }
 
         private bool ConsumeDoubleTap(bool pressed, Cardinal direction)
@@ -154,18 +166,13 @@ namespace OvermorrowMod.Core.Globals
 
         public void ShortenRecharge(int ticks)
         {
-            if (Dashing)
-                rechargeCut = ticks;
-            else if (rechargeTicksLeft > 0)
-                rechargeTicksLeft = Math.Max(1, rechargeTicksLeft - ticks);
+            if (rechargeTicksLeft > 0) rechargeTicksLeft = Math.Max(1, rechargeTicksLeft - ticks);
         }
 
         private void EndDash()
         {
             dashTicksLeft = 0;
             sliding = false;
-            rechargeTicksLeft = RechargeTicks - rechargeCut;
-            rechargeCut = 0;
         }
 
         private void ResetDash()
@@ -174,8 +181,8 @@ namespace OvermorrowMod.Core.Globals
             sliding = false;
             charges = MaxCharges;
             rechargeTicksLeft = 0;
-            rechargeCut = 0;
             tapDirection = 0;
+            bufferTicksLeft = 0;
             dodgeTicksLeft = 0;
         }
     }
