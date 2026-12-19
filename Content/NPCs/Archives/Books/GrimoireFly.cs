@@ -27,6 +27,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private int activeTimer;
         private int pauseTimer;
         private int dodgeCooldown;
+        private float dodgeFatigue;
+        private uint lastDodgeTick;
         private bool savedNoGravity;
 
         private float currentMoveSpeed;
@@ -83,11 +85,14 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             if (dodgeCooldown > 0) dodgeCooldown--;
 
-            if (dodgeCooldown == 0 && ProjectileIncoming(out _))
+            if (dodgeCooldown == 0 && ProjectileIncoming(out Projectile threat))
             {
                 dodgeCooldown = 30;
-                PickDestination();
-                pauseTimer = 0;
+                if (RollDodge())
+                {
+                    PickDestination(threat);
+                    pauseTimer = 0;
+                }
             }
 
             if (pauseTimer > 0)
@@ -108,12 +113,26 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
         }
 
-        private void PickDestination()
+        private bool RollDodge()
+        {
+            float chanceKeptPerDodge = 0.6f;
+            float ticksToForgetADodge = 120f;
+
+            float fatigue = Math.Max(0f, dodgeFatigue - (Main.GameUpdateCount - lastDodgeTick) / ticksToForgetADodge);
+            if (Main.rand.NextFloat() >= MathF.Pow(chanceKeptPerDodge, fatigue))
+                return false;
+
+            dodgeFatigue = fatigue + 1f;
+            lastDodgeTick = Main.GameUpdateCount;
+            return true;
+        }
+
+        private void PickDestination(Projectile threat = null)
         {
             Vector2 playerCenter = OvermorrowNPC.TargetingModule.Target.Center;
             float playerDist = Vector2.Distance(NPC.Center, playerCenter);
 
-            if (ProjectileIncoming(out Projectile threat))
+            if (threat != null)
             {
                 Vector2 perp = threat.velocity.RotatedBy(MathHelper.PiOver2).SafeNormalize(Vector2.UnitX);
                 if (Vector2.Dot(perp, NPC.Center - threat.Center) < 0f) perp = -perp;
