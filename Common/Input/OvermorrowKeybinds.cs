@@ -10,12 +10,14 @@ namespace OvermorrowMod.Common.Input
         public static ModKeybind ParticleEditorKey;
         public static ModKeybind PlaceTrapKey;
         public static ModKeybind DashKey;
+        public static ModKeybind RelicLaunchKey;
 
         public override void Load()
         {
             ReloadKeybind = KeybindLoader.RegisterKeybind(Mod, "Reload", Keys.None);
             PlaceTrapKey = KeybindLoader.RegisterKeybind(Mod, "PlaceTrap", Keys.V);
             DashKey = KeybindLoader.RegisterKeybind(Mod, "Dash", Keys.None);
+            RelicLaunchKey = KeybindLoader.RegisterKeybind(Mod, "LaunchRelicBolt", Keys.None);
             ParticleDebugKey = KeybindLoader.RegisterKeybind(Mod, "ParticleDebugSpawn", Keys.None);
             ParticleEditorKey = KeybindLoader.RegisterKeybind(Mod, "ParticleEditorToggle", Keys.None);
         }
@@ -27,6 +29,7 @@ namespace OvermorrowMod.Common.Input
             ParticleEditorKey = null;
             PlaceTrapKey = null;
             DashKey = null;
+            RelicLaunchKey = null;
         }
     }
 }

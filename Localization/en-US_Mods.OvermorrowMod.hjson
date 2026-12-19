@@ -4,6 +4,7 @@ Keybinds: {
 	ParticleEditorToggle.DisplayName: Particle Editor Toggle
 	PlaceTrap.DisplayName: Place Bear Trap
 	Dash.DisplayName: Dash
+	LaunchRelicBolt.DisplayName: Launch Relic Bolt
 }
 
 UI: {
@@ -778,8 +779,9 @@ Items: {
 			'''
 			6% increased critical strike chance
 			{Keyword:Strike}: Critical hits have a 50% chance to spawn a <Projectile:Relic Bolt>
-			Double tap DOWN to launch a <Projectile:Relic Bolt> at the cursor
 			'''
+		LaunchKeyHint: Press {0} to launch a <Projectile:Relic Bolt> at the cursor
+		LaunchDoubleTapHint: Double tap DOWN to launch a <Projectile:Relic Bolt> at the cursor
 	}
 
 	ScholarsArmor: {
