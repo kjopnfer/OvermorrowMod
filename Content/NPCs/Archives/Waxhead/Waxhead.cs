@@ -61,6 +61,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public bool ReadyToAttack => Awake && AttackCooldown <= 0 && !BackingOff && !FlameReady;
         public bool CanAttack => ReadyToAttack && !TargetBehind && !PunishingGreed;
         public bool PunishingGreed => Awake && !BackingOff && !TargetBehind && Stomps >= stompsBeforeKick && TargetDistance <= WaxheadKick.Reach;
+        public int LightDamage => (int)(NPC.damage * 0.4f);
         public int BackOffDistance => FlameReady ? 450 : 380;
 
         public bool TargetChasing => TargetingModule.Target is Entity target && target.velocity.X * Math.Sign(Rig.Hip.X - target.Center.X) > 1;

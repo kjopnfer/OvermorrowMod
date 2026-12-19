@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Terraria;
 using Terraria.GameInput;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Core.Globals
@@ -121,7 +122,7 @@ namespace OvermorrowMod.Core.Globals
 
         private bool TryStartDash()
         {
-            if (charges == 0 || Player.dead || Player.CCed || Player.mount.Active || Player.pulley || Player.tongued || Player.grappling[0] >= 0) return false;
+            if (charges == 0 || Player.dead || Player.CCed || Player.HasBuff(BuffID.Dazed) || Player.mount.Active || Player.pulley || Player.tongued || Player.grappling[0] >= 0) return false;
 
             if (charges == MaxCharges) rechargeTicksLeft = RechargeTicks;
             charges--;

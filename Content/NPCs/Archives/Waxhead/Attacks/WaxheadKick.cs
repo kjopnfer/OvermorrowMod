@@ -129,7 +129,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             foot.Pitch += (pitch - foot.Pitch) * 0.35f;
 
             if (tick >= 37 && tick <= 52)
-                Waxhead.HitPlayers(source, KickArea(foot.SolvedAnkle), (int)(NPC.damage * 0.4f), Launch);
+                Waxhead.HitPlayers(source, KickArea(foot.SolvedAnkle), Waxhead.LightDamage, Launch);
         }
 
         private void Plan()
@@ -154,6 +154,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private void Launch(Player player)
         {
+            player.AddBuff(BuffID.Dazed, 75);
             if (player.noKnockback) return;
 
             player.velocity = new Vector2(toward * 15, -8);

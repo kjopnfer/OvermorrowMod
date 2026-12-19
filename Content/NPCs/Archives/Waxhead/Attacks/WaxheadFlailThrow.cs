@@ -169,7 +169,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     float progress = Math.Min(1f, OvermorrowNPC.AICounter / 30f);
                     Flail.Position = Vector2.Lerp(retractFrom, hand, progress * progress);
                     Flail.Spin -= 0.3f * spinDirection;
-                    Waxhead.HitPlayers(source, Flail.Hitbox, NPC.damage);
+                    Waxhead.HitPlayers(source, Flail.Hitbox, Waxhead.LightDamage);
 
                     if (progress >= 1)
                     {
