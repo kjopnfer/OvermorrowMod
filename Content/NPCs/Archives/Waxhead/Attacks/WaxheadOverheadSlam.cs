@@ -158,7 +158,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
                     Rectangle reach = Flail.Hitbox;
                     reach.Inflate(14, 14);
-                    Waxhead.HitPlayers(source, reach, NPC.damage);
+                    Waxhead.HitPlayers(source, reach, Waxhead.LightDamage);
                     break;
                 case Phase.Rise:
                     float rise = MathHelper.SmoothStep(0, 1, Math.Min(1f, tick / 34f));
