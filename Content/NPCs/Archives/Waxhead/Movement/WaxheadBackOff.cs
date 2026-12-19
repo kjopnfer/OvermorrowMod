@@ -27,6 +27,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private WaxheadJump jump;
         private float landX;
         private float hopHeight;
+        private int airTicks;
         private int stepsTaken;
         private int source;
 
@@ -62,7 +63,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
             else
             {
                 jump = new WaxheadJump(Rig);
-                hopHeight = Math.Min(36, retreat * 0.15f);
+                hopHeight = MathHelper.Clamp(retreat * 0.35f, 60, 120);
+                airTicks = (int)MathHelper.Lerp(28, 40, Utils.GetLerpValue(MinHopDistance, 400, retreat, clamped: true));
                 source = DodgeThreats.NewSource();
                 phase = Phase.Crouch;
             }
@@ -108,20 +110,20 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     Waxhead.Retreated();
                     break;
                 case Phase.Crouch:
-                    float crouch = Math.Min(1f, tick / 20f);
-                    Rig.PoseCrouch = 0.8f * EasingUtils.EaseOutCubic(crouch);
-                    Rig.PoseLeanDegrees = 5 * crouch;
+                    float crouch = Math.Min(1f, tick / 26f);
+                    Rig.PoseCrouch = EasingUtils.EaseOutCubic(crouch);
+                    Rig.PoseLeanDegrees = 6 * crouch;
 
                     if (crouch >= 1)
                     {
-                        jump.TakeOff(landX, hopHeight, 0.6f);
+                        jump.TakeOff(landX, hopHeight, 0.8f);
                         NextPhase(Phase.Air);
                     }
                     break;
                 case Phase.Air:
-                    DodgeThreats.Warn(source, LandingArea(), 26 - tick);
-                    float flight = Math.Min(1f, tick / 26f);
-                    Rig.PoseLeanDegrees = MathHelper.Lerp(-6, 8, flight);
+                    DodgeThreats.Warn(source, LandingArea(), airTicks - tick);
+                    float flight = Math.Min(1f, tick / (float)airTicks);
+                    Rig.PoseLeanDegrees = MathHelper.Lerp(-10, 12, flight);
                     if (jump.Fly(flight))
                         Land();
                     break;
@@ -129,11 +131,11 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     if (tick <= 4)
                         Waxhead.HitPlayers(source, LandingArea(), (int)(NPC.damage * 0.6f));
 
-                    if (tick <= 6) break;
+                    if (tick <= 8) break;
 
-                    float recovered = MathHelper.SmoothStep(0, 1, Math.Min(1f, (tick - 6) / 18f));
-                    Rig.PoseCrouch = 0.9f * (1 - recovered);
-                    Rig.PoseLeanDegrees = 8 * (1 - recovered);
+                    float recovered = MathHelper.SmoothStep(0, 1, Math.Min(1f, (tick - 8) / 24f));
+                    Rig.PoseCrouch = 1.2f * (1 - recovered);
+                    Rig.PoseLeanDegrees = 14 * (1 - recovered);
 
                     if (recovered >= 1)
                         IsFinished = true;
@@ -146,14 +148,14 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private void Land()
         {
             Waxhead.Retreated();
-            Rig.Impact(landX, 64, 6);
-            Rig.Jolt(-4, 0);
+            Rig.Impact(landX, 96, 12);
+            Rig.Jolt(-6, 0);
 
             foreach (WaxheadRig.Arm arm in Rig.Arms)
-                arm.Length -= 12;
+                arm.Length -= 20;
 
-            Rig.PoseCrouch = 0.9f;
-            Rig.PoseLeanDegrees = 8;
+            Rig.PoseCrouch = 1.2f;
+            Rig.PoseLeanDegrees = 14;
             NextPhase(Phase.Land);
         }
 
