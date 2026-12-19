@@ -31,7 +31,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public WaxheadLeap(OvermorrowNPC npc) : base(npc) { }
 
-        public override bool CanExecute() => Waxhead.CanAttack && Waxhead.TargetDistance >= 240 && Waxhead.TargetDistance <= 500;
+        public override bool CanExecute() => Waxhead.CanAttack && Waxhead.TargetDistance <= 500;
 
         public override void Enter()
         {

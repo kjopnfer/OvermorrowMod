@@ -10,7 +10,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 {
     public class WaxheadStomp : BaseAttackState
     {
-        public override int Weight => 1;
+        public override int Weight => Waxhead.Weigh(this, 50);
 
         private Waxhead Waxhead => (Waxhead)OvermorrowNPC;
         private WaxheadRig Rig => Waxhead.Rig;

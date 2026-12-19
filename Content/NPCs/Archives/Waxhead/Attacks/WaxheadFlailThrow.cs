@@ -38,7 +38,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public WaxheadFlailThrow(OvermorrowNPC npc) : base(npc) { }
 
-        public override bool CanExecute() => Waxhead.CanAttack && Waxhead.TargetDistance > 200 && Waxhead.TargetDistance <= 450;
+        public override bool CanExecute() => Waxhead.CanAttack && Waxhead.TargetDistance <= 450;
 
         public override void Enter()
         {
