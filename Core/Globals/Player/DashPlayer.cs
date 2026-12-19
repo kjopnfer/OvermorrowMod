@@ -19,18 +19,13 @@ namespace OvermorrowMod.Core.Globals
         private const int DodgeTicks = 30;
         private const int DodgedHitImmuneTicks = 40;
 
-        /// <summary>
-        /// Index order of <see cref="Player.doubleTapCardinalTimer"/>.
-        /// </summary>
-        private enum Cardinal { Down, Up, Right, Left }
-
         private int dashTicksLeft;
         private bool sliding;
         private int dashDirection;
         private int charges = MaxCharges;
         private int rechargeTicksLeft;
 
-        private int tapDirection;
+        private int bufferedDirection;
         private int bufferTicksLeft;
 
         private int dodgeTicksLeft;
@@ -69,21 +64,17 @@ namespace OvermorrowMod.Core.Globals
 
         public override void SetControls()
         {
-            if (!RunState.InRun) return;
+            if (!RunState.InRun || !OvermorrowKeybinds.DashKey.Current) return;
 
-            if (DashKeyBound)
-            {
-                if (OvermorrowKeybinds.DashKey.JustPressed) BufferDash(Player.controlLeft != Player.controlRight ? (Player.controlLeft ? -1 : 1) : Player.direction);
-                return;
-            }
+            // The default key is shared with vanilla Smart Select.
+            Player.controlTorch = false;
 
-            if (ConsumeDoubleTap(Player.controlRight && Player.releaseRight, Cardinal.Right)) BufferDash(1);
-            else if (ConsumeDoubleTap(Player.controlLeft && Player.releaseLeft, Cardinal.Left)) BufferDash(-1);
+            if (OvermorrowKeybinds.DashKey.JustPressed) BufferDash(Player.controlLeft != Player.controlRight ? (Player.controlLeft ? -1 : 1) : Player.direction);
         }
 
         private void BufferDash(int direction)
         {
-            tapDirection = direction;
+            bufferedDirection = direction;
             bufferTicksLeft = BufferTicks;
         }
 
@@ -122,22 +113,13 @@ namespace OvermorrowMod.Core.Globals
 
             if (charges == MaxCharges) rechargeTicksLeft = RechargeTicks;
             charges--;
-            dashDirection = tapDirection;
+            dashDirection = bufferedDirection;
             dashTicksLeft = DashTicks;
             dodgeTicksLeft = DodgeTicks;
             sliding = false;
             Player.timeSinceLastDashStarted = 0;
             Player.GetModPlayer<DashVisuals>().DashStarted(dashDirection);
             Player.GetModPlayer<DodgePlayer>().DashStarted();
-            return true;
-        }
-
-        private bool ConsumeDoubleTap(bool pressed, Cardinal direction)
-        {
-            int timer = Player.doubleTapCardinalTimer[(int)direction];
-            if (!pressed || timer == 0 || timer == 15) return false;
-
-            Player.doubleTapCardinalTimer[(int)direction] = 0;
             return true;
         }
 
@@ -181,7 +163,7 @@ namespace OvermorrowMod.Core.Globals
             sliding = false;
             charges = MaxCharges;
             rechargeTicksLeft = 0;
-            tapDirection = 0;
+            bufferedDirection = 0;
             bufferTicksLeft = 0;
             dodgeTicksLeft = 0;
         }

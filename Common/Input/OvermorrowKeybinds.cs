@@ -15,7 +15,7 @@ namespace OvermorrowMod.Common.Input
         {
             ReloadKeybind = KeybindLoader.RegisterKeybind(Mod, "Reload", Keys.None);
             PlaceTrapKey = KeybindLoader.RegisterKeybind(Mod, "PlaceTrap", Keys.V);
-            DashKey = KeybindLoader.RegisterKeybind(Mod, "Dash", Keys.None);
+            DashKey = KeybindLoader.RegisterKeybind(Mod, "Dash", Keys.LeftShift);
             ParticleDebugKey = KeybindLoader.RegisterKeybind(Mod, "ParticleDebugSpawn", Keys.None);
             ParticleEditorKey = KeybindLoader.RegisterKeybind(Mod, "ParticleEditorToggle", Keys.None);
         }

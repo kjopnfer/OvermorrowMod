@@ -356,7 +356,7 @@ Buffs: {
 	DashBuff: {
 		DisplayName: Dash
 		Description: "{0} of {1} charges ready"
-		DoubleTapHint: Double-tap left or right to dash
+		UnboundHint: Bind the Dash key in Controls to dash
 		KeyHint: Press {0} to dash
 	}
 
