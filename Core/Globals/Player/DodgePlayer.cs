@@ -1,9 +1,12 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
 using OvermorrowMod.Core.Dodging;
+using OvermorrowMod.Core.Particles.Modular;
 using System;
 using System.Collections.Generic;
 using Terraria;
+using Terraria.Audio;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Core.Globals
@@ -14,6 +17,54 @@ namespace OvermorrowMod.Core.Globals
         public const int NearMiss = 32;
         public const int Lookahead = 14;
 
+        private static readonly ParticleSpec OuterRing = new()
+        {
+            Count = 1,
+            SpeedMin = 0f,
+            SpeedMax = 0f,
+            Orientation = ParticleOrientation.Fixed,
+            LifetimeMin = 18,
+            LifetimeMax = 18,
+            StartScaleMin = 0.045f,
+            StartScaleMax = 0.045f,
+            EndScale = 0.36f,
+            AlphaFadeInFrac = 0f,
+            AlphaFadeOutFrac = 1f,
+            StartColor = new Color(191, 233, 255),
+            EndColor = new Color(191, 233, 255),
+            Texture = "circle_03",
+        };
+
+        private static readonly ParticleSpec InnerRing = OuterRing with
+        {
+            LifetimeMin = 22,
+            LifetimeMax = 22,
+            StartScaleMin = 0.022f,
+            StartScaleMax = 0.022f,
+            EndScale = 0.25f,
+            StartColor = Color.White,
+            EndColor = Color.White,
+        };
+
+        private static readonly ParticleSpec Sparks = new()
+        {
+            Count = 12,
+            SpeedMin = 1.5f,
+            SpeedMax = 3.5f,
+            Drag = 0.1f,
+            LifetimeMin = 22,
+            LifetimeMax = 22,
+            StartScaleMin = 0.1f,
+            StartScaleMax = 0.16f,
+            EndScale = 0.02f,
+            AlphaFadeInFrac = 0f,
+            AlphaFadeOutFrac = 1f,
+            StartColor = new Color(191, 233, 255),
+            EndColor = Color.White,
+            RotationOffsetDeg = 90f,
+            Texture = "trace_04",
+        };
+
         private readonly HashSet<int> pendingThreats = [];
         private readonly HashSet<int> earlyThreats = [];
         private readonly HashSet<int> settledThreats = [];
@@ -23,6 +74,7 @@ namespace OvermorrowMod.Core.Globals
 
         private int manaBurstTicks;
         private float manaBurst;
+        private bool dashFeedbackPlayed;
 
         public string Result { get; private set; }
         public uint ResultTick { get; private set; }
@@ -61,6 +113,7 @@ namespace OvermorrowMod.Core.Globals
         {
             if (!IsLocal) return;
 
+            dashFeedbackPlayed = false;
             settledNPCs.Clear();
             foreach ((int source, DodgeWarning warning) in DodgeThreats.Warnings)
             {
@@ -166,6 +219,15 @@ namespace OvermorrowMod.Core.Globals
         {
             manaBurstTicks = 180;
             ShowResult("Credit: " + reason);
+
+            if (dashFeedbackPlayed) return;
+
+            dashFeedbackPlayed = true;
+            Player.GetModPlayer<DashVisuals>().Flash();
+            ParticleEmitter.EmitWorld(OuterRing, Player.Center);
+            ParticleEmitter.EmitWorld(InnerRing, Player.Center);
+            ParticleEmitter.EmitWorld(Sparks, Player.Center);
+            SoundEngine.PlaySound(SoundID.Item4 with { Pitch = 0.5f, Volume = 0.6f }, Player.Center);
         }
 
         private void RefillMana()
