@@ -122,14 +122,14 @@ namespace OvermorrowMod.Core
 
         public override void UpdateUI(GameTime gameTime)
         {
-            if (TitleCard != null && TitleCard.visible) TitleInterface?.Update(gameTime);
-            if (RewardSelection != null && RewardSelection.Active) RewardInterface?.Update(gameTime);
-            if (ClassSelection != null && ClassSelection.visible) ClassInterface?.Update(gameTime);
-            if (RunResumePrompt != null && RunResumePrompt.visible) RunResumeInterface?.Update(gameTime);
-            if (ShopDialogue.IsActive) ShopInterface?.Update(gameTime);
+            if (TitleCard.visible) TitleInterface.Update(gameTime);
+            if (RewardSelection != null && RewardSelection.Active) RewardInterface.Update(gameTime);
+            if (ClassSelection.visible) ClassInterface.Update(gameTime);
+            if (RunResumePrompt.visible) RunResumeInterface.Update(gameTime);
+            if (ShopDialogue.IsActive) ShopInterface.Update(gameTime);
             else ShopDialogue?.NotifyClosed();
-            if (UpgradeScreen.Visible) UpgradeInterface?.Update(gameTime);
-            if (DeathScreen.Visible) DeathInterface?.Update(gameTime);
+            if (UpgradeScreen.Visible) UpgradeInterface.Update(gameTime);
+            if (DeathScreen.Visible) DeathInterface.Update(gameTime);
         }
 
         public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)

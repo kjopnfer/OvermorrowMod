@@ -19,6 +19,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         public override int CellWidth => 1;
         public override int CellHeight => 1;
 
+        public override string MapIcon => "Shop";
+
         public override RoomType Type => RoomType.Filler;
 
         public override bool IsHubJunction => true;
@@ -59,7 +61,6 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
                     return;
             }
 
-            // Seal a horizontal side with stone when nothing connects there, instead of painting the open doorway.
             if (ctx.Side == Direction.Left || ctx.Side == Direction.Right)
             {
                 int neighborCol = ctx.Side == Direction.Left ? ctx.Col - 1 : ctx.Col + 1;
@@ -124,9 +125,6 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             }
         }
 
-        /// <summary>
-        /// Faces the shopkeeper toward the room's connected side: -1 if the left neighbor is a room, otherwise 1.
-        /// </summary>
         private static int FacingFromOpenSide(FurnitureContext ctx)
         {
             var left = ctx.Grid.GetSlot(ctx.Col - 1, ctx.Row);

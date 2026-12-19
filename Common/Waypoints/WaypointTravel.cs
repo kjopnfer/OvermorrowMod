@@ -14,7 +14,7 @@ namespace OvermorrowMod.Common.Waypoints
         private const float MaxSourceDistance = 12 * 16;
 
         /// <summary>
-        /// The waypoint the full map was opened from. While set, every other lit waypoint is a travel target.
+        /// The waypoint the full map was opened from. While set, every other lit waypoint and the world spawn are travel targets.
         /// </summary>
         public static Waypoint_TE Source { get; private set; }
 
@@ -33,13 +33,20 @@ namespace OvermorrowMod.Common.Waypoints
 
         public static bool IsTarget(Waypoint_TE waypoint) => Source != null && waypoint != Source && waypoint.IsLit;
 
-        public static void TravelTo(Waypoint_TE target)
+        public static void TravelTo(Waypoint_TE target) => TravelTo(target.LandingPoint(Main.LocalPlayer));
+
+        public static void TravelToSpawn()
+        {
+            Player player = Main.LocalPlayer;
+            TravelTo(new Vector2(Main.spawnTileX * 16 + 8 - player.width / 2f, Main.spawnTileY * 16 - player.height));
+        }
+
+        private static void TravelTo(Vector2 destination)
         {
             Source = null;
             Main.mapFullscreen = false;
 
             Player player = Main.LocalPlayer;
-            Vector2 destination = target.LandingPoint(player);
             player.Teleport(destination, -1);
             player.velocity = Vector2.Zero;
             player.fallStart = (int)(destination.Y / 16f);
@@ -49,7 +56,7 @@ namespace OvermorrowMod.Common.Waypoints
 
             player.immune = true;
             player.immuneTime = 60;
-            SoundEngine.PlaySound(SoundID.Item20, target.WorldCenter);
+            SoundEngine.PlaySound(SoundID.Item20, player.Center);
         }
 
         public override void PostUpdatePlayers()

@@ -4,6 +4,7 @@ using OvermorrowMod.Common.MapMarkers;
 using OvermorrowMod.Core.WorldGeneration;
 using Terraria;
 using Terraria.DataStructures;
+using Terraria.GameContent;
 using Terraria.GameInput;
 using Terraria.Map;
 using Terraria.ModLoader;
@@ -20,6 +21,17 @@ namespace OvermorrowMod.Common.Waypoints
             Texture2D icon = ModContent.Request<Texture2D>(AssetDirectory.Misc + "Campfire").Value;
             bool blinkDim = (int)(Main.GlobalTimeWrappedHourly * 4f) % 2 == 1;
 
+            if (WaypointTravel.Source != null)
+            {
+                Vector2 spawn = new Vector2(Main.spawnTileX, Main.spawnTileY);
+                bool spawnHovered = context.Draw(TextureAssets.SpawnPoint.Value, spawn, blinkDim ? Color.LightGray : Color.White, new SpriteFrame(1, 1), 1f, 1.25f, Alignment.Bottom).IsMouseOver;
+                if (spawnHovered && Main.mapFullscreen && ClickedTravel(ref text))
+                {
+                    WaypointTravel.TravelToSpawn();
+                    return;
+                }
+            }
+
             foreach (var te in TileEntity.ByID.Values)
             {
                 if (te is not Waypoint_TE waypoint || !(waypoint.IsLit || MapReveal.IsSeen(waypoint))) continue;
@@ -32,15 +44,22 @@ namespace OvermorrowMod.Common.Waypoints
                 bool hovered = context.Draw(icon, position, color, new SpriteFrame(1, 1), 1f, isTarget ? 1.25f : 1f, Alignment.Bottom).IsMouseOver;
                 if (!hovered || !isTarget || !Main.mapFullscreen) continue;
 
-                text = "Travel";
-                if (Main.mouseLeft && Main.mouseLeftRelease)
+                if (ClickedTravel(ref text))
                 {
-                    Main.mouseLeftRelease = false;
-                    PlayerInput.LockGamepadButtons("MouseLeft");
                     WaypointTravel.TravelTo(waypoint);
                     return;
                 }
             }
+        }
+
+        private static bool ClickedTravel(ref string text)
+        {
+            text = "Travel";
+            if (!Main.mouseLeft || !Main.mouseLeftRelease) return false;
+
+            Main.mouseLeftRelease = false;
+            PlayerInput.LockGamepadButtons("MouseLeft");
+            return true;
         }
     }
 }

@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Items;
 using OvermorrowMod.Common.Tooltips;
+using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.Elements;
 using OvermorrowMod.Core.Interfaces;
 using OvermorrowMod.Core.Items.Accessories;
@@ -19,11 +20,8 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
     public class HeartflameBellows : OvermorrowAccessory, ITooltipEntities
     {
         private static readonly Stat Duration = Stat.Seconds(8);
-        private static readonly Stat Cooldown = Stat.Seconds(16).Lower();
         private static readonly Stat BurnDamageTaken = Stat.Percent(50);
         private static readonly Stat CoreDamage = Stat.Flat(12);
-        private static readonly Stat EdgeDamageShare = Stat.Percent(25);
-        private static readonly Stat TickInterval = Stat.Seconds(0.5f).Fixed();
 
         public override string Texture => AssetDirectory.ArchiveItems + Name;
 
@@ -31,7 +29,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
         {
             static string Text(string key) => Language.GetTextValue(LocalizationPath.TooltipEntities + "FlameVortex." + key);
 
-            string[] lines = [Text("Description.Line0"), Text("Description.Line1"), Text("Description.Line2"), Text("Description.Line3")];
+            string[] lines = [Text("Description.Line0"), Text("Description.Line1")];
             return [new ProjectileTooltip(ModContent.Request<Texture2D>(AssetDirectory.Tooltips + "Default").Value, Text("DisplayName"), lines, "{CoreDamage}", ProjectileTooltipType.Projectile, DamageClass.Generic)];
         }
 
@@ -56,14 +54,13 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
             int vortexType = ModContent.ProjectileType<FlameVortex>();
             if (GetInstance<HeartflameBellows>(player) is not { } bellows || player.HasBuff<FlameVortexCooldown>() || player.ownedProjectileCounts[vortexType] > 0) return;
 
-            player.AddBuff(ModContent.BuffType<FlameVortexCooldown>(), bellows.Ticks(Cooldown));
+            int cooldownSeconds = 16;
+            player.AddBuff(ModContent.BuffType<FlameVortexCooldown>(), ModUtils.SecondsToTicks(cooldownSeconds));
             Projectile vortex = Projectile.NewProjectileDirect(player.GetSource_Accessory(bellows.Item), npc.Center, Vector2.Zero, vortexType, 0, 0f, player.whoAmI);
             vortex.timeLeft = bellows.Ticks(Duration);
             FlameVortex flameVortex = (FlameVortex)vortex.ModProjectile;
             flameVortex.DamageTakenBonus = bellows.Value(BurnDamageTaken);
             flameVortex.CoreDamage = bellows.Value(CoreDamage);
-            flameVortex.EdgeDamageShare = bellows.Value(EdgeDamageShare);
-            flameVortex.TickInterval = bellows.Ticks(TickInterval);
         }
     }
 }

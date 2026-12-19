@@ -15,26 +15,12 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
     public class FlameVortex : ModProjectile
     {
         private const float Radius = 160f;
-        private const float PullAcceleration = 0.45f;
-        private const float SwirlAcceleration = 0.35f;
-        private const float MaxSuctionSpeed = 7f;
-        private const float StepHopSpeed = 5f;
-        private const float CenterDeadZone = 8f;
-        private const float SpinSpeed = 0.06f;
-        private const int FadeTicks = 20;
-        private const float EmberInwardSpeed = 0.035f;
-        private const float EmberSwirl = 0.6f;
-        private const float InnerSwirlScale = 0.75f;
-        private const float InnerSwirlOpacity = 0.6f;
-        private const float CoreScale = 0.5f;
 
         private static readonly Color OuterColor = new(255, 100, 30);
         private static readonly Color InnerColor = new(255, 200, 90);
 
         public float DamageTakenBonus;
         public float CoreDamage;
-        public float EdgeDamageShare;
-        public int TickInterval;
 
         public override string Texture => AssetDirectory.Textures + "Vortex2";
 
@@ -42,7 +28,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
 
         private int Spin => Projectile.ai[0] < 0f ? -1 : 1;
 
-        private float Opacity => Math.Min(Math.Min(Age, Projectile.timeLeft) / FadeTicks, 1f);
+        private float Opacity => Math.Min(Math.Min(Age, Projectile.timeLeft) / 20f, 1f);
 
         public override void SetDefaults()
         {
@@ -64,19 +50,22 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
         public override void AI()
         {
             Projectile.localAI[0]++;
-            Projectile.rotation += Spin * SpinSpeed;
+            Projectile.rotation += Spin * 0.06f;
             Lighting.AddLight(Projectile.Center, new Vector3(1f, 0.45f, 0.1f) * Opacity);
             if (Main.rand.NextBool()) SpawnEmber();
             if (Projectile.owner != Main.myPlayer) return;
 
-            bool damageTick = (int)Age % TickInterval == 0;
+            int tickInterval = 30;
+            float centerDeadZone = 8f;
+
+            bool damageTick = (int)Age % tickInterval == 0;
             foreach (NPC npc in Main.ActiveNPCs)
             {
                 if (npc.friendly || npc.dontTakeDamage || NPCID.Sets.CountsAsCritter[npc.type] || npc.Distance(Projectile.Center) > Radius) continue;
 
                 npc.GetGlobalNPC<ElementNPC>().Expose(ElementType.Burn, DamageTakenBonus);
                 if (damageTick) Burn(npc);
-                if (npc.Distance(Projectile.Center) < CenterDeadZone) continue;
+                if (npc.Distance(Projectile.Center) < centerDeadZone) continue;
 
                 Pull(npc);
             }
@@ -85,22 +74,28 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
         private void Burn(NPC npc)
         {
             float closeness = 1f - npc.Distance(Projectile.Center) / Radius;
-            float damage = CoreDamage * MathHelper.Lerp(EdgeDamageShare, 1f, closeness);
+            float edgeDamageShare = 0.25f;
+            float damage = CoreDamage * MathHelper.Lerp(edgeDamageShare, 1f, closeness);
             ElementDefinition.Strike(npc, (int)MathF.Round(damage), ElementType.Burn, dot: true);
         }
 
         private void Pull(NPC npc)
         {
+            float pullAcceleration = 0.45f;
+            float swirlAcceleration = 0.35f;
+            float maxSuctionSpeed = 7f;
+            float stepHopSpeed = 5f;
+
             Vector2 inward = npc.DirectionTo(Projectile.Center);
-            Vector2 suction = inward * PullAcceleration + inward.RotatedBy(-Spin * MathHelper.PiOver2) * SwirlAcceleration;
-            if (Vector2.Dot(npc.velocity, Vector2.Normalize(suction)) < MaxSuctionSpeed) npc.velocity += suction * npc.knockBackResist;
-            if (npc.collideX && npc.velocity.Y == 0f && !npc.noGravity) npc.velocity.Y = -StepHopSpeed * npc.knockBackResist;
+            Vector2 suction = inward * pullAcceleration + inward.RotatedBy(-Spin * MathHelper.PiOver2) * swirlAcceleration;
+            if (Vector2.Dot(npc.velocity, Vector2.Normalize(suction)) < maxSuctionSpeed) npc.velocity += suction * npc.knockBackResist;
+            if (npc.collideX && npc.velocity.Y == 0f && !npc.noGravity) npc.velocity.Y = -stepHopSpeed * npc.knockBackResist;
         }
 
         private void SpawnEmber()
         {
             Vector2 offset = Main.rand.NextVector2CircularEdge(Radius, Radius) * Main.rand.NextFloat(0.4f, 1f);
-            Vector2 velocity = (-offset * EmberInwardSpeed).RotatedBy(-Spin * EmberSwirl);
+            Vector2 velocity = (-offset * 0.035f).RotatedBy(-Spin * 0.6f);
             Dust dust = Dust.NewDustPerfect(Projectile.Center + offset, DustID.Torch, velocity, 0, default, 1.6f);
             dust.noGravity = true;
         }
@@ -112,10 +107,13 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
             Vector2 position = Projectile.Center - Main.screenPosition;
             float scale = Radius * 2f / swirl.Width;
             SpriteEffects effects = Spin > 0 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
+            float innerSwirlScale = 0.75f;
+            float innerSwirlOpacity = 0.6f;
+            float coreScale = 0.5f;
 
             Main.EntitySpriteDraw(swirl, position, null, OuterColor with { A = 0 } * Opacity, Projectile.rotation, swirl.Size() / 2f, scale, effects);
-            Main.EntitySpriteDraw(swirl, position, null, OuterColor with { A = 0 } * (Opacity * InnerSwirlOpacity), Projectile.rotation * 1.5f, swirl.Size() / 2f, scale * InnerSwirlScale, effects);
-            Main.EntitySpriteDraw(core, position, null, InnerColor with { A = 0 } * Opacity, Projectile.rotation * 2f, core.Size() / 2f, scale * CoreScale, effects);
+            Main.EntitySpriteDraw(swirl, position, null, OuterColor with { A = 0 } * (Opacity * innerSwirlOpacity), Projectile.rotation * 1.5f, swirl.Size() / 2f, scale * innerSwirlScale, effects);
+            Main.EntitySpriteDraw(core, position, null, InnerColor with { A = 0 } * Opacity, Projectile.rotation * 2f, core.Size() / 2f, scale * coreScale, effects);
             return false;
         }
     }

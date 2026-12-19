@@ -59,6 +59,7 @@ namespace OvermorrowMod.Core.Loot
             if (pool == null) return 0;
 
             var candidates = Candidates(pool, kind, exclude, minRarity);
+            if (exclude != null) candidates.RemoveAll(c => LootFamilies.Clashes(c.Type, exclude));
             if (candidates.Count == 0) return 0;
 
             ItemType activeClasses = ComputeActiveClasses(player);
@@ -203,7 +204,7 @@ namespace OvermorrowMod.Core.Loot
             double total = 0;
             foreach (var c in bucket)
             {
-                if (alreadyOffered.Contains(c.Type)) continue;
+                if (LootFamilies.Clashes(c.Type, alreadyOffered)) continue;
                 double w = RelevanceWeight(c.Meta.Affinities, activeClasses);
                 if (chosenKind == ItemKind.Armor) w *= ArmorSlotWeight(c.Meta.ArmorSlot, player);
                 weights.Add((c.Type, w));
@@ -307,7 +308,7 @@ namespace OvermorrowMod.Core.Loot
 
             foreach (var c in candidates)
             {
-                if (offered.Contains(c.Type)) continue;
+                if (LootFamilies.Clashes(c.Type, offered)) continue;
                 if ((c.Meta.Affinities & activeClasses) != ItemType.None && TrySwapIn(offered, offeredFloors, c))
                     return;
             }
@@ -327,7 +328,7 @@ namespace OvermorrowMod.Core.Loot
 
             foreach (var c in candidates)
             {
-                if (offered.Contains(c.Type)) continue;
+                if (LootFamilies.Clashes(c.Type, offered)) continue;
                 if (c.Meta.Affinities.BitCount() > 1 && (c.Meta.Affinities & activeClasses) != ItemType.None && TrySwapIn(offered, offeredFloors, c))
                     return;
             }

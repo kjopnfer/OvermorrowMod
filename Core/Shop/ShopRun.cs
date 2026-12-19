@@ -7,10 +7,6 @@ using Terraria.ModLoader.IO;
 
 namespace OvermorrowMod.Core.Shop
 {
-    /// <summary>
-    /// Per-run shop stock and purchase record. 
-    /// The stock is rolled once and reused for the whole subworld.
-    /// </summary>
     public class ShopRun : ModSystem
     {
         private static List<(int type, int price)> stock;

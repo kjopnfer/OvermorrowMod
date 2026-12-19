@@ -222,7 +222,7 @@ namespace OvermorrowMod.Content.Tiles.Archives
         public ItemKind ContentsFavored = ItemKind.None;
 
         /// <summary>
-        /// Above 1, the chest rolls this many offers and opens the reward picker instead of dropping one item.
+        /// Above 1, the chest rolls this many offers and opens the reward picker.
         /// </summary>
         public int OfferCount = 1;
         public int[] Offers;
@@ -362,8 +362,6 @@ namespace OvermorrowMod.Content.Tiles.Archives
                         ItemSpawned = true;
                         WaitingForItemPickup = true;
 
-                        // Link the spawned projectile back to this chest so it
-                        // can flag ItemPickedUp when the player collects it.
                         if (projID >= 0 && projID < Main.projectile.Length
                             && Main.projectile[projID].ModProjectile is Content.Misc.DisplayItem displayItem)
                         {
@@ -373,10 +371,9 @@ namespace OvermorrowMod.Content.Tiles.Archives
                 }
                 else
                 {
-                    // Phase 4+: Check if projectile still exists
                     if (WaitingForItemPickup)
                     {
-                        bool projectileExists = false;
+                        bool rewardPending = false;
 
                         if (OffersPick)
                         {
@@ -385,8 +382,8 @@ namespace OvermorrowMod.Content.Tiles.Archives
                                 DeclineReward();
                                 RewardSelectionManager.Hide();
                             }
-                            projectileExists = awaitingPick;
-                            if (projectileExists)
+                            rewardPending = awaitingPick;
+                            if (rewardPending)
                             {
                                 HoverCounter++;
                                 AnimationCounter = phase4End;
@@ -397,21 +394,19 @@ namespace OvermorrowMod.Content.Tiles.Archives
                             Projectile spawnedProj = Main.projectile[SpawnedProjectileID];
                             if (spawnedProj.active && spawnedProj.type == ModContent.ProjectileType<DisplayItem>())
                             {
-                                //spawnedProj.Center = Position.ToWorldCoordinates() + new Vector2(22, -58);
-                                projectileExists = true;
+                                rewardPending = true;
                                 HoverCounter++;
-                                AnimationCounter = phase4End; // Stay in waiting phase
+                                AnimationCounter = phase4End;
                             }
                         }
 
-                        if (!projectileExists)
+                        if (!rewardPending)
                         {
                             WaitingForItemPickup = false;
-                            AnimationCounter = phase4End + 1; // Start closing animation
+                            AnimationCounter = phase4End + 1;
                         }
                     }
 
-                    // End animation check
                     if (!WaitingForItemPickup && AnimationCounter > phase4End + 90) // 30 for close + 60 for fade
                     {
                         HoverCounter = 0;

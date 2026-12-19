@@ -4,6 +4,7 @@ using OvermorrowMod.Content.Tiles.Misc;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.ModLoader;
+using Terraria.ObjectData;
 
 using OvermorrowMod.Core.WorldGeneration.Procedural.Grid;
 
@@ -23,6 +24,9 @@ namespace OvermorrowMod.Content.Dungeons.Archive
         public static readonly (byte R, byte G, byte B) CozyChairRight = (237, 86, 227);
 
         public static readonly (byte R, byte G, byte B) Chandelier = (153, 229, 80);
+
+        public static readonly (byte R, byte G, byte B) LongTable = (85, 37, 84);
+        public static readonly (byte R, byte G, byte B) DiningTable = (88, 52, 88);
 
         public ArchivePalette() : base(BuildWalls(), BuildTiles(), BuildObjects()) { }
 
@@ -73,6 +77,35 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [(246, 178, 185)] = TexPlaceAction.PlaceObject(ModContent.TileType<ArchiveBridge>()),
             [(198, 183, 242)] = TexPlaceAction.PlaceObject(ModContent.TileType<NormalWizardStatue>()),
             [(255, 128, 0)] = TexPlaceAction.PlaceObject(ModContent.TileType<WreckedBookshelves>()),
+            [(2, 193, 239)] = TexPlaceAction.PlaceObject(ModContent.TileType<TallWindow>()),
+            [(246, 219, 185)] = TexPlaceAction.PlaceObject(ModContent.TileType<SmolBridge>()),
+            [LongTable] = TexPlaceAction.PlaceObject(ModContent.TileType<LOONGTable>(), style: (int)TableCloth.Plain),
+            [DiningTable] = TexPlaceAction.PlaceObject(ModContent.TileType<DiningRoomTable>(), style: (int)TableCloth.Plain),
+            [(196, 195, 176)] = TexPlaceAction.PlaceObject(ModContent.TileType<SpiralStairLeft>()),
+            [(232, 231, 211)] = TexPlaceAction.PlaceObject(ModContent.TileType<SpiralStairRight>()),
+            [(191, 110, 23)] = TexPlaceAction.PlaceObject(ModContent.TileType<TheDayIMetHer>()),
+            [(99, 40, 22)] = TexPlaceAction.CustomPlaceObject((x, y) => WorldGen.PlaceObject(x, y + ModContent.GetInstance<BeatriceTheGolden>().Height - 1, ModContent.TileType<BeatriceTheGolden>())),
+            [(95, 135, 55)] = TexPlaceAction.CustomPlaceObject((x, y) => PlaceBookStack(x, y, 1)),
+            [(143, 119, 54)] = TexPlaceAction.PlaceObject(ModContent.TileType<SmallArchiveBanner>()),
+            [(54, 125, 143)] = TexPlaceAction.PlaceObject(ModContent.TileType<StarBanner>()),
+            [(84, 235, 207)] = TexPlaceAction.PlaceObject(ModContent.TileType<GreenBanner>()),
+            [(100, 61, 41)] = TexPlaceAction.PlaceObject(ModContent.TileType<LeftShelf>()),
+            [(108, 108, 224)] = TexPlaceAction.PlaceObject(ModContent.TileType<MeebooBall>()),
+            [(255, 215, 193)] = TexPlaceAction.PlaceObject(ModContent.TileType<LegLamp>()),
+            [(255, 190, 150)] = TexPlaceAction.CustomPlaceObject(PlaceLampTable),
+            [(31, 45, 82)] = TexPlaceAction.PlaceObject(ModContent.TileType<Starchart>()),
+            [(125, 0, 7)] = TexPlaceAction.PlaceObject(ModContent.TileType<Faked>()),
+            [(56, 0, 0)] = TexPlaceAction.CustomPlaceObject((x, y) => DrippyDrapesColumn.PlacePiece(0, x, y)),
+            [(93, 0, 59)] = TexPlaceAction.CustomPlaceObject((x, y) => DrippyDrapesColumn.PlacePiece(1, x, y)),
+            [(166, 25, 114)] = TexPlaceAction.CustomPlaceObject((x, y) => DrippyDrapesColumn.PlacePiece(2, x, y)),
+            [(194, 37, 136)] = TexPlaceAction.CustomPlaceObject((x, y) => DrippyDrapesColumn.PlacePiece(3, x, y)),
+            [(223, 207, 147)] = TexPlaceAction.CustomPlaceObject((x, y) => DrippyDrapesColumn.PlacePiece(4, x, y)),
+            [(41, 29, 24)] = TexPlaceAction.CustomPlaceObject((x, y) => FancyWindowColumn.PlacePiece<FancyWindowLatticeSide, FancyWindowLatticeMiddle>(0, x, y)),
+            [(72, 56, 28)] = TexPlaceAction.CustomPlaceObject((x, y) => FancyWindowColumn.PlacePiece<FancyWindowLatticeSide, FancyWindowLatticeMiddle>(1, x, y)),
+            [(102, 84, 41)] = TexPlaceAction.CustomPlaceObject((x, y) => FancyWindowColumn.PlacePiece<FancyWindowLatticeSide, FancyWindowLatticeMiddle>(2, x, y)),
+            [(116, 104, 73)] = TexPlaceAction.CustomPlaceObject((x, y) => FancyWindowColumn.PlacePiece<FancyWindowSide, FancyWindowMiddle>(0, x, y)),
+            [(135, 125, 97)] = TexPlaceAction.CustomPlaceObject((x, y) => FancyWindowColumn.PlacePiece<FancyWindowSide, FancyWindowMiddle>(1, x, y)),
+            [(171, 157, 121)] = TexPlaceAction.CustomPlaceObject((x, y) => FancyWindowColumn.PlacePiece<FancyWindowSide, FancyWindowMiddle>(2, x, y)),
 
             [(19, 215, 73)] = TexPlaceAction.CustomPlaceObject((x, y) =>
             {
@@ -129,15 +162,26 @@ namespace OvermorrowMod.Content.Dungeons.Archive
                     WorldGen.PlaceObject(x, y, ModContent.TileType<Telescope>());
                     break;
                 case 2:
-                    WorldGen.PlaceObject(x, y, ModContent.TileType<BookPile>(), true, Main.rand.Next(0, 4));
-                    WorldGen.PlaceObject(x, y - 1, ModContent.TileType<BookPile>(), true, Main.rand.Next(0, 4));
-                    if (Main.rand.NextBool())
-                        WorldGen.PlaceObject(x, y - 2, ModContent.TileType<BookPile>(), true, Main.rand.Next(0, 4));
+                    PlaceBookStack(x, y, 2);
                     break;
                 case 3:
                     WorldGen.PlaceObject(x, y, ModContent.TileType<Crates>(), true, Main.rand.Next(0, 3));
                     break;
             }
+        }
+
+        private static void PlaceLampTable(int x, int y)
+        {
+            int tableType = Main.rand.NextBool() ? ModContent.TileType<ArchiveTablePink>() : ModContent.TileType<ArchiveTable1>();
+            if (WorldGen.PlaceObject(x, y, tableType, true))
+                WorldGen.PlaceObject(x + 1, y - TileObjectData.GetTileData(tableType, 0).Height, ModContent.TileType<LegLamp>(), true);
+        }
+
+        private static void PlaceBookStack(int x, int y, int minHeight)
+        {
+            int height = Main.rand.NextBool() ? minHeight + 1 : minHeight;
+            for (int i = 0; i < height; i++)
+                WorldGen.PlaceObject(x, y - i, ModContent.TileType<BookPile>(), true, Main.rand.Next(0, 4));
         }
     }
 }

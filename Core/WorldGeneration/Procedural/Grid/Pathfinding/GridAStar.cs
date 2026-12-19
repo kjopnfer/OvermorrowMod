@@ -66,8 +66,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
         private readonly IReadOnlyList<GridRoom> _roomKit;
         private readonly Dictionary<(GridRoom Room, Direction Side, Point SubCell), GridRoom[]> _candidates = new();
 
-        // A node's parent, best cost and placed cell are overwritten whenever a cheaper route to it is found,
-        // so walking parents always follows the current best chain.
         private readonly Dictionary<Node, int> _nodeIds = new();
         private readonly List<Node> _nodes = new();
         private readonly List<double> _bestCost = new();
@@ -207,12 +205,10 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
                 double currentCost = _bestCost[currentId];
                 bool prevStreakUnmet = _minStreakLimits.TryGetValue(current.PrevType, out int minPrev) && current.Streak < minPrev;
 
-                // Every check below is a pure filter, ordered cheapest first.
                 foreach (var exit in prevCell.Exits)
                 {
                     if (filterMoves && forbidden.Includes(exit.CursorDelta)) continue;
 
-                    // Vertical run: counts consecutive vertical moves; horizontal resets to 0.
                     int newVerticalRun = (exit.CursorDelta.Y != 0 && exit.CursorDelta.X == 0) ? current.VerticalRun + 1 : 0;
                     if (newVerticalRun > _maxVerticalRun) continue;
 
@@ -221,8 +217,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
 
                     foreach (var candidate in Candidates(prevCell, exit))
                     {
-                        // Streak: same type increments, different resets, exceed-limit skips.
-                        // Leaving a type before its minimum streak is satisfied is rejected.
                         var candType = candidate.GetType();
                         bool sameType = candType == current.PrevType;
                         int newStreak = sameType ? current.Streak + 1 : 1;
@@ -234,8 +228,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
                         if (!FootprintIsAvailable(candidate, anchor)) continue;
                         if (!FitsVoidColumns(candidate, anchor)) continue;
 
-                        // Committed same-type cells extending left and right of the anchor's row count toward
-                        // the streak too, so two paths can't stitch their placements into one long chain.
+                        // Committed same-type cells left and right of the anchor's row count toward the streak.
                         if (hasStreakLimit && HorizontalChainLength(candType, anchor, candidate.CellWidth, maxStreak) > maxStreak) continue;
 
                         // The cost function rejects shafts beside committed shafts; this covers shafts placed
@@ -527,7 +520,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
                 {
                     foreach (var d in Sides)
                     {
-                        // Internal seams between sub-cells of the same candidate.
                         int neighborSubCol = sc + d.dx;
                         int neighborSubRow = sr + d.dy;
                         if (neighborSubCol >= 0 && neighborSubCol < candidate.CellWidth && neighborSubRow >= 0 && neighborSubRow < candidate.CellHeight)
@@ -536,7 +528,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
                         int gx = anchor.X + sc + d.dx;
                         int gy = anchor.Y + sr + d.dy;
 
-                        // Pending placements first, then committed grid.
                         GridRoom neighbor;
                         int neighborSubX;
                         int neighborSubY;
@@ -560,9 +551,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
                         if (ourSide != theirSide) return false;
                         if (!ourSide) continue;
 
-                        // Mutual AllowedNeighbors check on top of geometry. When one side is a planner-placed
-                        // feature, the other side's whitelist is skipped so standard rooms don't have to list
-                        // every feature type, but the feature's own whitelist still gates what can dock against it.
+                        // A room facing a planner-placed feature skips its own Accepts check.
                         if (!neighbor.IsFeature && !candidate.Accepts(sc, sr, d.side, neighbor)) return false;
                         if (!candidate.IsFeature && !neighbor.Accepts(neighborSubX, neighborSubY, d.opposite, candidate)) return false;
                     }
@@ -572,10 +561,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
         }
 
         /// <summary>
-        /// Rejects candidates that border a foreign cell (an occupied cell that is not on this path and not inside
-        /// the start or goal footprint) where either side of the shared border is open. Two paths joined through an
-        /// open border would form a loop. Borders closed on both sides stay walls, so separate paths may touch there.
-        /// Cardinal neighbors only, since diagonals don't connect through cell borders.
+        /// Rejects candidates that border a foreign cell (occupied, off this path, outside the start and goal footprints)
+        /// where either side of the shared border is open.
         /// </summary>
         private bool AntiFusionOk(GridRoom candidate, Point anchor)
         {

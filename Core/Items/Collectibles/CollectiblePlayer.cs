@@ -1,7 +1,10 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
 
 namespace OvermorrowMod.Core.Items.Collectibles
 {
@@ -10,10 +13,6 @@ namespace OvermorrowMod.Core.Items.Collectibles
         private readonly Dictionary<CollectibleStat, float> totals = new();
         private readonly Dictionary<CollectibleEffect, float> effects = new();
 
-        /// <summary>
-        /// Number of collected sources that lowered a player stat. Read by effects
-        /// that reward taking on stat penalties, such as Rose.
-        /// </summary>
         public int DecreasingSourceCount;
 
         /// <summary>
@@ -42,7 +41,7 @@ namespace OvermorrowMod.Core.Items.Collectibles
 
         public float Get(CollectibleStat stat) => totals.TryGetValue(stat, out float value) ? value : 0f;
 
-        public void SetEffect(CollectibleEffect effect, float magnitude)
+        public void AddEffect(CollectibleEffect effect, float magnitude)
         {
             effects.TryGetValue(effect, out float current);
             effects[effect] = current + magnitude;
@@ -77,6 +76,48 @@ namespace OvermorrowMod.Core.Items.Collectibles
             DecreasingSourceCount = 0;
             Collected.Clear();
             Version++;
+        }
+
+        public override void SaveData(TagCompound tag)
+        {
+            tag["Totals"] = ToTag(totals);
+            tag["Effects"] = ToTag(effects);
+            tag["DecreasingSourceCount"] = DecreasingSourceCount;
+            tag["CollectedNames"] = Collected.Keys.Select(type => ItemLoader.GetItem(type).FullName).ToList();
+            tag["CollectedCounts"] = Collected.Values.ToList();
+        }
+
+        public override void LoadData(TagCompound tag)
+        {
+            Reset();
+            FromTag(tag.GetCompound("Totals"), totals);
+            FromTag(tag.GetCompound("Effects"), effects);
+            DecreasingSourceCount = tag.GetInt("DecreasingSourceCount");
+
+            IList<string> names = tag.GetList<string>("CollectedNames");
+            IList<int> counts = tag.GetList<int>("CollectedCounts");
+            for (int i = 0; i < names.Count; i++)
+            {
+                if (ModContent.TryFind(names[i], out ModItem item))
+                    Collected[item.Type] = counts[i];
+            }
+        }
+
+        private static TagCompound ToTag<T>(Dictionary<T, float> map) where T : struct, Enum
+        {
+            var tag = new TagCompound();
+            foreach (var (key, value) in map)
+                tag[key.ToString()] = value;
+            return tag;
+        }
+
+        private static void FromTag<T>(TagCompound tag, Dictionary<T, float> map) where T : struct, Enum
+        {
+            foreach (var (name, value) in tag)
+            {
+                if (Enum.TryParse(name, out T key))
+                    map[key] = (float)value;
+            }
         }
 
         public override void ModifyMaxStats(out StatModifier health, out StatModifier mana)

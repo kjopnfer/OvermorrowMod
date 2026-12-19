@@ -25,10 +25,12 @@ namespace OvermorrowMod.Core.Effects
         {
         }
 
+        public static void BeginBatch(SpriteBatch spriteBatch) => spriteBatch.Begin(default, BlendState.Additive, SamplerState.PointWrap, default, RasterizerState.CullNone, default, Main.GameViewMatrix.TransformationMatrix);
+
         private void DrawAdditive(On_Main.orig_DrawDust orig, Main self)
         {
             orig(self);
-            Main.spriteBatch.Begin(default, BlendState.Additive, SamplerState.PointWrap, default, RasterizerState.CullNone, default, Main.GameViewMatrix.TransformationMatrix);
+            BeginBatch(Main.spriteBatch);
 
             for (int k = 0; k < Main.maxProjectiles; k++)
             {

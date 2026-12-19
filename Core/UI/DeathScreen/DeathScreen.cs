@@ -89,7 +89,7 @@ namespace OvermorrowMod.Core.UI.DeathScreen
             public string Label;
             public int Value;
             public bool Counts;
-            public Func<int, string> Format = value => value.ToString();
+            public Func<int, string> Format;
             public Color ValueColor = Color.White;
             public int IconType;
             public string Banked;
@@ -212,7 +212,7 @@ namespace OvermorrowMod.Core.UI.DeathScreen
             foreach (Entry entry in entries)
             {
                 entry.Start = time;
-                entry.Length = entry.Counts && entry.Value > 0 ? Math.Max(FadeDuration, CountDuration) : FadeDuration;
+                entry.Length = entry.Counts && entry.Value > 0 ? CountDuration : FadeDuration;
                 time += entry.Length + Beat + (entry.Kind == Kind.Header ? HeaderPause : 0f);
             }
             timelineEnd = entries[^1].Start;

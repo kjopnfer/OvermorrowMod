@@ -60,10 +60,6 @@ namespace OvermorrowMod.Core.Loot
             return false;
         }
 
-        /// <summary>
-        /// Looks up an item's metadata in any pool. Used when the caller does not have
-        /// a specific pool context, e.g. inspecting a player's equipped item for affinity.
-        /// </summary>
         public static bool TryGetAny(int itemType, out LootMetadataEntry entry)
         {
             foreach (var dict in byPool.Values)

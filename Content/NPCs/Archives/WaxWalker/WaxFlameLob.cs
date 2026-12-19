@@ -10,8 +10,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
 {
     public class WaxFlameLob : WaxWalkerAttack
     {
-        private const float MinLaunchSpeed = 3f;
-        private const float MaxLaunchSpeed = 13f;
         private static readonly float[] SpreadFactors = [0.9f, 1.1f];
 
         public WaxFlameLob(OvermorrowNPC npc) : base(npc) { }
@@ -21,8 +19,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         protected override void Fire()
         {
             Vector2 origin = Walker.FlamePosition;
-            float horizontal = Math.Abs(Target.Center.X - origin.X);
-            float speed = MathHelper.Clamp(MathF.Sqrt(horizontal * Flame.Gravity / 2f), MinLaunchSpeed, MaxLaunchSpeed);
+            float speed = Flame.LaunchSpeed(Math.Abs(Target.Center.X - origin.X));
 
             SoundEngine.PlaySound(SoundID.DD2_FlameburstTowerShot with { Pitch = -0.25f, PitchVariance = 0.2f }, origin);
             foreach (float factor in SpreadFactors)

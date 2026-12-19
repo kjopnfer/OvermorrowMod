@@ -4,7 +4,6 @@ using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Particles;
 using OvermorrowMod.Core;
-using OvermorrowMod.Core.Interfaces;
 using OvermorrowMod.Core.Particles;
 using ReLogic.Content;
 using System.Collections.Generic;
@@ -18,7 +17,7 @@ using Terraria.Audio;
 
 namespace OvermorrowMod.Content.Items.Archives.Weapons
 {
-    public class Patronus : ModProjectile, IDrawAdditive
+    public class Patronus : ModProjectile
     {
         public override string Texture => AssetDirectory.ArchiveProjectiles + Name;
         public override void SetDefaults()
@@ -53,7 +52,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             for (int i = 0; i < INITIAL_TRAIL_LENGTH; i++)
             {
-                // Each position is 2 pixels further back
                 Vector2 trailPosition = currentCenter + (backwardDirection * i * 6f);
                 trailPositions.Add(trailPosition);
                 trailRotations.Add(Projectile.rotation);
@@ -62,8 +60,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             TransformEffect();
         }
 
-        private float fadeInTime = 20f; // Frames to fade in
-        private float fadeOutTime = 30f; // Frames to fade out before despawn
+        private float fadeInTime = 20f;
+        private float fadeOutTime = 30f;
         public ref float AICounter => ref Projectile.ai[0];
 
         private List<Vector2> trailPositions = new List<Vector2>();
@@ -97,7 +95,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
                 for (int i = 0; i < 25; i++)
                 {
-                    // Each position is 2 pixels further back
                     Vector2 trailPosition = currentCenter + (backwardDirection * i * 6f);
                     trailPositions.Add(trailPosition);
                     trailRotations.Add(Projectile.rotation);
@@ -124,7 +121,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 Projectile.frameCounter = 0;
                 Projectile.frame++;
 
-                // Reset to frame 0 after reaching frame 8 (9 total frames: 0 to 8)
                 if (Projectile.frame >= 9)
                 {
                     Projectile.frame = 0;
@@ -197,14 +193,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private void TransformEffect()
         {
             Color color = new Color(202, 188, 255);
-            float randomScale = Main.rand.NextFloat(5f, 10f);
-            float time = ModUtils.SecondsToTicks(0.4f);
 
             Texture2D sparkTexture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "star_06", AssetRequestMode.ImmediateLoad).Value;
             var numSparks = 16;
             for (int i = 0; i < numSparks; i++)
             {
-                randomScale = Main.rand.NextFloat(0.1f, 0.2f);
+                float randomScale = Main.rand.NextFloat(0.1f, 0.2f);
 
                 Vector2 direction = Vector2.UnitX.RotatedByRandom(MathHelper.TwoPi);
                 float randomVelocity = Main.rand.NextFloat(1, 3);
@@ -220,8 +214,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Texture2D texture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05").Value;
             for (int _ = 0; _ < 16; _++)
             {
-                randomScale = Main.rand.NextFloat(0.04f, 0.08f);
-                time = ModUtils.SecondsToTicks(Main.rand.NextFloat(0.5f, 1.2f));
+                float randomScale = Main.rand.NextFloat(0.04f, 0.08f);
+                float time = ModUtils.SecondsToTicks(Main.rand.NextFloat(0.5f, 1.2f));
                 Vector2 randomVelocity = -Vector2.UnitY.RotatedByRandom(MathHelper.TwoPi) * Main.rand.NextFloat(0.7f, 0.9f);
                 Vector2 randomOffset = Main.rand.NextVector2Circular(16f, 16f);
                 var lightSpark = new Circle(texture, time, true, false)
@@ -238,15 +232,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Texture2D circleTexture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05", AssetRequestMode.ImmediateLoad).Value;
             for (int i = 0; i < 3; i++)
             {
-                Vector2 RandomVelocity = -Projectile.velocity.RotatedByRandom(MathHelper.PiOver4) * Main.rand.NextFloat(9, 11);
-
                 var impact = new Circle(circleTexture, ModUtils.SecondsToTicks(0.5f), canGrow: true, false)
                 {
                     endColor = new Color(108, 108, 224),
                     intensity = 4
                 };
 
-                randomScale = Main.rand.NextFloat(0.25f, 0.45f);
                 ParticleManager.CreateParticleDirect(impact, Projectile.Center, Vector2.Zero, new Color(108, 108, 224), 2f, 0.5f, MathHelper.Pi, useAdditiveBlending: true);
             }
         }
@@ -256,12 +247,10 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (AICounter < DELAY) return 0f;
 
             float fadeOpacity = 1f;
-            // Fade in at the beginning
             if (AICounter < fadeInTime + DELAY)
             {
                 fadeOpacity = (AICounter - DELAY) / fadeInTime;
             }
-            // Fade out at the end
             else if (Projectile.timeLeft < fadeOutTime)
             {
                 fadeOpacity = Projectile.timeLeft / fadeOutTime;
@@ -272,13 +261,11 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private void UpdateTrail()
         {
-            // Add current position to the front
             trailPositions.Insert(0, Projectile.Center);
             trailRotations.Insert(0, Projectile.rotation);
 
             if (trailPositions.Count < MAX_TRAIL_LENGTH) return;
 
-            // Once at max length, remove the oldest position
             if (trailPositions.Count > MAX_TRAIL_LENGTH)
             {
                 trailPositions.RemoveAt(trailPositions.Count - 1);
@@ -286,13 +273,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             }
         }
 
-
-        public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
-        {
-            base.OnHitNPC(target, hit, damageDone);
-        }
-
-        private void DrawTrail(Vector2 center, Texture2D texture, Color startColor, Color endColor, int trailLength = -1, float segmentSpacing = 5f, float baseWidth = 32f)
+        private void DrawTrail(Vector2 center, Texture2D texture, Color startColor, Color endColor, int trailLength = -1, float baseWidth = 32f)
         {
             if (trailPositions.Count < 2) return;
 
@@ -302,13 +283,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             for (int i = 0; i < maxLength - 1; i++)
             {
-                // Skip if position is zero (shouldn't happen with our system, but safety check)
-                if (trailPositions[i] == Vector2.Zero || trailPositions[i + 1] == Vector2.Zero) continue;
-
                 float prog1 = (float)i / (float)(maxLength - 1);
                 float prog2 = (float)(i + 1) / (float)(maxLength - 1);
 
-                // Apply offset to trail positions
                 Vector2 centerOffset = center - Projectile.Center;
                 Vector2 v0 = trailPositions[i] + centerOffset;
                 Vector2 v1 = trailPositions[i + 1] + centerOffset;
@@ -321,20 +298,15 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 }
                 else
                 {
-                    // Fallback to using rotation from our custom trail
                     float rotation = i < trailRotations.Count ? trailRotations[i] : Projectile.rotation;
                     normaldir = new Vector2((float)Math.Cos(rotation + MathHelper.PiOver2), (float)Math.Sin(rotation + MathHelper.PiOver2));
                 }
 
-                float width1 = baseWidth;
-                float width2 = baseWidth;
+                Vector2 pos1Top = v0 + baseWidth * normaldir;
+                Vector2 pos1Bottom = v0 - baseWidth * normaldir;
+                Vector2 pos2Top = v1 + baseWidth * normaldir;
+                Vector2 pos2Bottom = v1 - baseWidth * normaldir;
 
-                Vector2 pos1Top = v0 + width1 * normaldir;
-                Vector2 pos1Bottom = v0 - width1 * normaldir;
-                Vector2 pos2Top = v1 + width2 * normaldir;
-                Vector2 pos2Bottom = v1 - width2 * normaldir;
-
-                // Convert to screen space
                 pos1Top -= Main.screenPosition;
                 pos1Bottom -= Main.screenPosition;
                 pos2Top -= Main.screenPosition;
@@ -344,14 +316,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 Color color1 = Color.Lerp(startColor, endColor, prog1) * alpha;
                 Color color2 = Color.Lerp(startColor, endColor, prog2) * alpha;
 
-                // UV mapping with easing
                 float easedProg1 = EasingUtils.EaseOutQuint(prog1);
                 float easedProg2 = EasingUtils.EaseOutQuint(prog2);
 
                 float startOffset = easedProg1 * 0.5f;
                 float endOffset = easedProg2 * 0.5f;
 
-                // Define triangles to map textures to
                 vertices.Add(new VertexPositionColorTexture(new Vector3(pos1Top.X, pos1Top.Y, 0f), color1, new Vector2(startOffset, 0f)));
                 vertices.Add(new VertexPositionColorTexture(new Vector3(pos1Bottom.X, pos1Bottom.Y, 0f), color1, new Vector2(startOffset, 1f)));
                 vertices.Add(new VertexPositionColorTexture(new Vector3(pos2Top.X, pos2Top.Y, 0f), color2, new Vector2(endOffset, 0f)));
@@ -404,12 +374,11 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 var spriteEffects = Projectile.direction == -1 ? SpriteEffects.FlipVertically : SpriteEffects.None;
                 //for (int _ = 0; _ < 2; _++)
 
-                DrawTrail(Projectile.Center + offset, ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05").Value, new Color(108, 108, 224),
-                    new Color(202, 188, 255), trailLength: 80, segmentSpacing: 16f, baseWidth: 120f);
+                DrawTrail(Projectile.Center + offset, ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05").Value, new Color(108, 108, 224), new Color(202, 188, 255), trailLength: 80, baseWidth: 120f);
 
                 offset = new Vector2(160, 0).RotatedBy(Projectile.velocity.ToRotation());
                 for (int _ = 0; _ < 2; _++)
-                    DrawTrail(Projectile.Center + offset, trailTexture, Color.White, Color.MediumPurple, trailLength: 100, segmentSpacing: 16f, baseWidth: 70f);
+                    DrawTrail(Projectile.Center + offset, trailTexture, Color.White, Color.MediumPurple, trailLength: 100, baseWidth: 70f);
 
                 Texture2D texture = TextureAssets.Projectile[Projectile.type].Value;
 
@@ -419,10 +388,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             }
 
             return false;
-        }
-
-        public void DrawAdditive(SpriteBatch spriteBatch)
-        {
         }
     }
 }

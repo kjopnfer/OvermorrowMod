@@ -6,6 +6,7 @@ using OvermorrowMod.Content.Particles;
 using OvermorrowMod.Core.Interfaces;
 using OvermorrowMod.Core.Particles;
 using ReLogic.Content;
+using System;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -17,6 +18,67 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public override string Texture => AssetDirectory.Empty;
 
         public const float Gravity = 0.15f;
+        public const float Drag = 0.995f;
+
+        private static readonly (float Scale, float Alpha, Color Color)[] GlowLayers =
+        [
+            (0.75f, 0.15f, new Color(255, 80, 0)),
+            (0.55f, 0.25f, new Color(255, 120, 20)),
+            (0.4f, 0.35f, new Color(255, 170, 40)),
+            (0.25f, 0.45f, new Color(255, 220, 60)),
+            (0.15f, 0.6f, new Color(255, 255, 120)),
+            (0.08f, 0.9f, new Color(255, 255, 200))
+        ];
+
+        /// <summary>
+        /// Per-axis speed for a (direction, -1) launch that lands level with the launch point.
+        /// </summary>
+        public static float LaunchSpeed(float horizontalDistance) => MathHelper.Clamp(MathF.Sqrt(horizontalDistance * Gravity / 2f), 3f, 13f);
+
+        public static float LobApexHeight(Vector2 from, Vector2 to)
+        {
+            float clearance = 24f;
+
+            float levelArcApex = Math.Abs(to.X - from.X) / 4f;
+            return Math.Max(levelArcApex, from.Y - to.Y + clearance);
+        }
+
+        public static Vector2 LobVelocity(Vector2 from, Vector2 to, out float flightTicks)
+        {
+            float distance = to.X - from.X;
+            float targetHeight = from.Y - to.Y;
+            float apex = LobApexHeight(from, to);
+            flightTicks = MathF.Sqrt(2f * apex / Gravity) + MathF.Sqrt(2f * (apex - targetHeight) / Gravity);
+
+            return new Vector2(HorizontalSpeed(distance, flightTicks), -MathF.Sqrt(2f * Gravity * apex));
+        }
+
+        public static Vector2 ShotVelocity(Vector2 from, Vector2 to, float speed, out float flightTicks)
+        {
+            float distance = to.X - from.X;
+            float horizontal = Math.Abs(distance);
+            float targetHeight = from.Y - to.Y;
+            float speedSquared = speed * speed;
+
+            float discriminant = speedSquared * speedSquared - Gravity * (Gravity * horizontal * horizontal + 2f * targetHeight * speedSquared);
+            if (discriminant < 0f) return LobVelocity(from, to, out flightTicks);
+
+            float angle = MathF.Atan2(speedSquared - MathF.Sqrt(discriminant), Gravity * horizontal);
+            float verticalSpeed = speed * MathF.Sin(angle);
+            float horizontalTravel = speed * MathF.Cos(angle);
+            flightTicks = horizontal > 1f ? horizontal / horizontalTravel : (verticalSpeed - MathF.Sqrt(Math.Max(0f, verticalSpeed * verticalSpeed - 2f * Gravity * targetHeight))) / Gravity;
+
+            return new Vector2(HorizontalSpeed(distance, flightTicks), -verticalSpeed);
+        }
+
+        private static float HorizontalSpeed(float distance, float flightTicks) => distance * (1f - Drag) / (Drag * (1f - MathF.Pow(Drag, flightTicks)));
+
+        public static void DrawGlow(SpriteBatch spriteBatch, Vector2 worldPosition, float size, float opacity = 1f)
+        {
+            Texture2D circle = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05").Value;
+            foreach (var (scale, alpha, color) in GlowLayers)
+                spriteBatch.Draw(circle, worldPosition - Main.screenPosition, null, color * alpha * opacity, 0f, circle.Size() / 2f, scale * size, SpriteEffects.None, 0f);
+        }
 
         public override void SetDefaults()
         {
@@ -32,44 +94,19 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Lighting.AddLight(Projectile.Center, 1f, 0.4f, 0.1f);
 
             Projectile.velocity.Y += Gravity;
-            Projectile.velocity.X *= 0.995f;
+            Projectile.velocity.X *= Drag;
 
-            int version = Main.rand.Next(1, 4);
-            Texture2D texture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "flame_0" + version, AssetRequestMode.ImmediateLoad).Value;
-            float scale = 0.1f;
+            if (Projectile.timeLeft % 3 == 0) SpawnParticles(Projectile.Center, 1f);
+        }
 
-            //velocity = velocity.RotatedBy(Main.rand.NextFloat(MathHelper.ToRadians(-5), MathHelper.ToRadians(5)));
-
-            var flameParticle = new Circle(texture, 0f, useSineFade: false);
-            flameParticle.endColor = Color.Red;
-            //flameParticle.fadeIn = false;
-            //flameParticle.AnchorEntity = Projectile;
-
-            if (Projectile.timeLeft % 3 == 0)
-                ParticleManager.CreateParticleDirect(
-                    flameParticle,
-                    Projectile.Center,
-                    -Vector2.UnitY,
-                    Color.DarkOrange,
-                    1f,
-                    scale,
-                    Main.rand.NextFloat(0f, MathHelper.TwoPi),
-                    ParticleDrawLayer.BehindNPCs, useAdditiveBlending: true
-                );
+        public static void SpawnParticles(Vector2 position, float size)
+        {
+            Texture2D texture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "flame_0" + Main.rand.Next(1, 4), AssetRequestMode.ImmediateLoad).Value;
+            var flameParticle = new Circle(texture, 0f, useSineFade: false) { endColor = Color.Red };
+            ParticleManager.CreateParticleDirect(flameParticle, position, -Vector2.UnitY, Color.DarkOrange, 1f, 0.1f * size, Main.rand.NextFloat(0f, MathHelper.TwoPi), ParticleDrawLayer.BehindNPCs, useAdditiveBlending: true);
 
             var glowParticle = new Circle(ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05").Value, 0f, useSineFade: false);
-            //flameParticle.fadeIn = false;
-            if (Projectile.timeLeft % 3 == 0)
-                ParticleManager.CreateParticleDirect(
-                glowParticle,
-                Projectile.Center,
-                -Vector2.UnitY,
-                Color.Red * 0.15f,
-                1f,
-                scale: 0.45f,
-                Main.rand.NextFloat(0f, MathHelper.TwoPi),
-                ParticleDrawLayer.BehindNPCs, useAdditiveBlending: true
-            );
+            ParticleManager.CreateParticleDirect(glowParticle, position, -Vector2.UnitY, Color.Red * 0.15f, 1f, 0.45f * size, Main.rand.NextFloat(0f, MathHelper.TwoPi), ParticleDrawLayer.BehindNPCs, useAdditiveBlending: true);
         }
 
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
@@ -87,28 +124,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             return false;
         }
 
-        public void DrawAdditive(SpriteBatch spriteBatch)
-        {
-            Texture2D circle = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05").Value;
-
-            Vector2 center = Projectile.Center - Main.screenPosition;
-            Vector2 origin = circle.Size() / 2f;
-
-            (float scale, float alpha, Color color)[] glowLayers = new (float, float, Color)[]
-            {
-                (0.75f, 0.15f, new Color(255, 80, 0)),      // outer - deep orange
-                (0.55f, 0.25f, new Color(255, 120, 20)),    // orange
-                (0.4f,  0.35f, new Color(255, 170, 40)),    // orange-yellow
-                (0.25f, 0.45f, new Color(255, 220, 60)),    // bright gold
-                (0.15f, 0.6f,  new Color(255, 255, 120)),   // light yellow
-                (0.08f, 0.9f,  new Color(255, 255, 200))    // center - bright white-yellow
-            };
-
-            foreach (var (scale, alpha, color) in glowLayers)
-            {
-                spriteBatch.Draw(circle, center, null, color * alpha, 0f, origin, scale, SpriteEffects.None, 0f);
-            }
-        }
+        public void DrawAdditive(SpriteBatch spriteBatch) => DrawGlow(spriteBatch, Projectile.Center, 1f);
     }
 
     public class HomingFlame : ModProjectile, IDrawAdditive

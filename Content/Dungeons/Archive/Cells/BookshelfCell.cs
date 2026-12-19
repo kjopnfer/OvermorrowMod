@@ -29,11 +29,6 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         protected override IReadOnlySet<string> AcceptedTags(Direction side) => side is Direction.Left or Direction.Right ? HorizontalTags : VerticalTags;
 
-        /// <summary>
-        /// Bookshelves are architectural rooms and accept connections on
-        /// every cardinal side. The actual neighbor type is constrained
-        /// separately by AllowedNeighbors.
-        /// </summary>
         public override bool IsOpenSide(int subCol, int subRow, Direction side) => true;
 
         /// <summary>
@@ -46,8 +41,6 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         internal const string AsepritePath = AssetDirectory.GrandArchives + "BookshelfCell.aseprite";
 
         private const int ShelfInset = 3;
-
-        // Build / BuildPadding / PlaceFurniture
 
         public override void Build(BuildContext ctx)
         {
@@ -63,8 +56,6 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override void BuildPadding(PaddingContext ctx)
         {
-            // Skip the vertical strip when a shaft is on that side; the shaft
-            // carves the passage and we'd otherwise paint over it.
             if (ctx.Side == Direction.Top || ctx.Side == Direction.Bottom)
             {
                 int neighborRow = ctx.Side == Direction.Top ? ctx.Row - 1 : ctx.Row + 1;
@@ -142,15 +133,11 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             bool shaftAbove = above != null && !above.IsEmpty && above.Room is ShaftCell;
             bool shaftBelow = below != null && !below.IsEmpty && below.Room is ShaftCell;
 
-            // Arch sits at the top row; a shaft above would route through it.
             if (!shaftAbove)
                 PlaceBookshelfArch(ctx.Origin.X + ShelfInset, ctx.Origin.Y);
 
             if (shaftAbove || shaftBelow)
             {
-                // Sconces are mutually exclusive with book piles; a shaft
-                // running through this cell breaks the floor that piles
-                // would otherwise rest on.
                 int sconceRow = ctx.Origin.Y + DungeonGrid.CellTileHeight - 12;
                 int leftStripCol = ctx.Origin.X - DungeonGrid.HorizontalPadding + 3;
                 int rightStripCol = ctx.Origin.X + DungeonGrid.CellTileWidth + 3;
@@ -165,8 +152,6 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             int pileStartX = ctx.Origin.X + 1;
             int pileSpaceWidth = DungeonGrid.CellTileWidth - 2;
 
-            // Place 1-2 floor candles first; book piles skip the columns
-            // they end up occupying so they don't conflict.
             HashSet<int> blockedColumns = new();
             int targetCandles = Main.rand.Next(1, 3);
             int placedCandles = 0;
@@ -185,8 +170,6 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
                 candleAttempts++;
             }
 
-            // Stagger book piles across the cell's footprint, sitting on
-            // the wood floor of the padding strip below the bookshelf.
             PlaceMultiBookPiles(pileStartX, pileBottomY, pileSpaceWidth, blockedColumns);
         }
 
@@ -228,10 +211,6 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             }
         }
 
-        /// <summary>
-        /// Places a single vertical pile of BookPile tiles starting at (x, y)
-        /// and stacking upward. Optionally caps the pile with a BookCandleholder.
-        /// </summary>
         private static bool PlaceBookPile(int x, int y, int stackSize, bool withCandle = false)
         {
             if (stackSize < 1) stackSize = 1;
@@ -249,10 +228,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         }
 
         /// <summary>
-        /// Scatters up to 4 staggered BookPile stacks across a horizontal
-        /// strip starting at (x, y), where y is the row the bottom of each
-        /// pile occupies (the row above the floor tile).
-        /// At most one pile is capped with a BookCandleholder.
+        /// <paramref name="y"/> is the row above the floor tile.
         /// </summary>
         private static void PlaceMultiBookPiles(int x, int y, int spaceWidth, HashSet<int> blockedColumns = null)
         {

@@ -2,9 +2,9 @@ using OvermorrowMod.Common;
 using OvermorrowMod.Common.RoomManager;
 using OvermorrowMod.Common.TextureMapping;
 using OvermorrowMod.Content.Dungeons.Archive;
-using OvermorrowMod.Content.Dungeons.Archive.Cells;
 using OvermorrowMod.Content.NPCs.AdventurersGuild;
 using OvermorrowMod.Content.Tiles.AdventurersGuild;
+using OvermorrowMod.Content.Tiles.Archives;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.DataStructures;
@@ -22,6 +22,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Guild
         public static readonly (byte R, byte G, byte B) WizardStatueMarker = (103, 51, 255);
         public static readonly (byte R, byte G, byte B) MoxleyMarker = (255, 0, 0);
         public static readonly (byte R, byte G, byte B) PortalMarker = (102, 251, 0);
+        public static readonly (byte R, byte G, byte B) LadderMarker = (180, 179, 163);
 
         public GuildGenPass() : base("Loading", 1) { }
 
@@ -44,7 +45,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Guild
                 {
                     [GarrisonBannerMarker] = TexPlaceAction.PlaceObject(ModContent.TileType<GarrisonBanner>()),
                     [WizardStatueMarker] = TexPlaceAction.PlaceObject(ModContent.TileType<GuildWizardStatue>()),
-                    [WritingRoom.LadderMarker] = TexPlaceAction.CustomPlaceObject(WritingRoom.PlaceLadder),
+                    [LadderMarker] = TexPlaceAction.CustomPlaceObject(PlaceLadder),
                 };
 
                 TexGen.PaintClearLayer(MapPath, x, y);
@@ -57,6 +58,12 @@ namespace OvermorrowMod.Core.WorldGeneration.Guild
             {
                 TexGen.ClearCache();
             }
+        }
+
+        private static void PlaceLadder(int x, int y)
+        {
+            for (int i = 0; i < 11; i++)
+                WorldGen.PlaceObject(x, y - i * 3, ModContent.TileType<WoodenLadder>(), true);
         }
 
         private static void PlaceMarker(int x, int y, (byte R, byte G, byte B) color)

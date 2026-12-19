@@ -20,10 +20,10 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         private const int MinSpacingBetweenMiddleStairs = 5;
 
-        /// <summary>
-        /// Paints the second layout, with the bookshelf walls and arches.
-        /// </summary>
-        public bool SecondLayout { get; init; }
+        private static readonly string[] LayoutFiles = ["MiddleStair.aseprite", "MiddleStair2.aseprite", "MiddleStair3.aseprite"];
+        public static int LayoutCount => LayoutFiles.Length;
+
+        public int Layout { get; init; }
 
         public override string NeighborTag => ArchiveTags.Junction;
 
@@ -57,7 +57,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             return false;
         }
 
-        private string AsepritePath => AssetDirectory.GrandArchives + (SecondLayout ? "MiddleStair2.aseprite" : "MiddleStair.aseprite");
+        private string AsepritePath => AssetDirectory.GrandArchives + LayoutFiles[Layout];
 
         private static readonly Dictionary<(byte, byte, byte), TexPlaceFunction> ObjectMap = new()
         {

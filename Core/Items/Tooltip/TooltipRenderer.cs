@@ -15,9 +15,6 @@ using Terraria.UI.Chat;
 
 namespace OvermorrowMod.Core.Items
 {
-    /// <summary>
-    /// Handles all tooltip rendering logic
-    /// </summary>
     public static class TooltipRenderer
     {
         private static readonly Dictionary<string, string> TextHighlights = new Dictionary<string, string>
@@ -37,9 +34,6 @@ namespace OvermorrowMod.Core.Items
 
         #region Main Drawing Methods
 
-        /// <summary>
-        /// Draws all tooltip entities with proper positioning and overflow handling
-        /// </summary>
         public static void DrawTooltipEntities(SpriteBatch spriteBatch, List<TooltipEntity> tooltips, string widestLine, int x, int y)
         {
             float yOffset = 0;
@@ -47,11 +41,9 @@ namespace OvermorrowMod.Core.Items
             {
                 Vector2 position = new Vector2(x, y + yOffset);
 
-                // Calculate position with proper offset handling
                 float containerOffset = ChatManager.GetStringSize(FontAssets.MouseText.Value, widestLine, Vector2.One).X;
                 position += new Vector2(containerOffset + 30, 0);
 
-                // Adjust for screen edges
                 if (Main.MouseScreen.X > Main.screenWidth / 2)
                     position = new Vector2(x, y + yOffset) - new Vector2(360, 0);
 
@@ -70,19 +62,14 @@ namespace OvermorrowMod.Core.Items
                     actualHeight = DrawBuffTooltip(spriteBatch, buffTooltip, position);
                 }
 
-                // Use the actual height returned from drawing methods
                 yOffset += actualHeight + 15;
             }
         }
 
-        /// <summary>
-        /// Draws keyword explanation tooltips
-        /// </summary>
         public static void DrawKeywordTooltips(SpriteBatch spriteBatch, HashSet<string> keywords, string widestLine, int x, int y, int tooltipCount)
         {
             if (keywords.Count == 0) return;
 
-            // Entities flip to the left when the cursor is on the right half, matching DrawTooltipEntities.
             bool hasEntities = tooltipCount > 0;
             bool entitiesOnLeft = hasEntities && Main.MouseScreen.X > Main.screenWidth / 2;
             bool entitiesOnRight = hasEntities && !entitiesOnLeft;
@@ -90,7 +77,6 @@ namespace OvermorrowMod.Core.Items
             float lineWidth = ChatManager.GetStringSize(FontAssets.MouseText.Value, widestLine, Vector2.One).X;
             float boxWidth = TooltipConfiguration.KEYWORD_WIDTH + 40;
 
-            // Sit clear of any entity container on the same side, hugging its edge with a small gap.
             const float AdjacentGap = 5f;
             float entityShift = TooltipConfiguration.CONTAINER_WIDTH + 10;
             float rightX = x + lineWidth + (entitiesOnRight ? TooltipConfiguration.CONTAINER_WIDTH : 0) + TooltipConfiguration.CONTAINER_OFFSET;
@@ -99,7 +85,6 @@ namespace OvermorrowMod.Core.Items
             bool placeLeft = rightX + boxWidth > Main.screenWidth;
             float boxX = placeLeft ? leftX : rightX;
 
-            // Shift the whole stack up together when it overflows the bottom edge.
             float stackHeight = 0;
             foreach (string keyword in keywords)
                 stackHeight += CalculateKeywordHeight(keyword) + 5 + TooltipConfiguration.BOTTOM_PADDING;
@@ -182,7 +167,7 @@ namespace OvermorrowMod.Core.Items
             float currentDescriptionY = descriptionStartY;
             foreach (string descriptionLine in setBonus.Description)
             {
-                string parsedLine = ParseTooltipText(descriptionLine); // This handles {Keyword:} syntax
+                string parsedLine = ParseTooltipText(descriptionLine);
                 parsedLine = ParseTooltipObjects(parsedLine);
                 
                 var snippets = ChatManager.ParseMessage(parsedLine, Color.White);
@@ -265,7 +250,7 @@ namespace OvermorrowMod.Core.Items
             float currentDescriptionY = descriptionStartY;
             foreach (string descriptionLine in projectileTooltip.Description)
             {
-                string parsedLine = ParseTooltipText(descriptionLine); // This handles {Keyword:} syntax
+                string parsedLine = ParseTooltipText(descriptionLine);
                 parsedLine = ParseTooltipObjects(parsedLine);
                 
                 ChatManager.DrawColorCodedStringWithShadow(spriteBatch, FontAssets.MouseText.Value, parsedLine,
@@ -351,7 +336,7 @@ namespace OvermorrowMod.Core.Items
             float currentDescriptionY = descriptionStartY;
             foreach (string descriptionLine in buffTooltip.Description)
             {
-                string parsedLine = ParseTooltipText(descriptionLine); // This handles {Keyword:} syntax
+                string parsedLine = ParseTooltipText(descriptionLine);
                 parsedLine = ParseTooltipObjects(parsedLine);
 
                 ChatManager.DrawColorCodedStringWithShadow(spriteBatch, FontAssets.MouseText.Value, parsedLine,

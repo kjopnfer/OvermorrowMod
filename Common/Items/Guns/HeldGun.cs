@@ -90,6 +90,29 @@ namespace OvermorrowMod.Common.Items.Guns
         // Stats-based properties
         public int MaxShots => CurrentStats.MaxShots + CurrentStats.MaxShotsBonus;
         public int MaxReloadTime => (int)(CurrentStats.MaxReloadTime * CurrentStats.ReloadSpeedMultiplier);
+
+        /// <summary>
+        /// Widened by faster reloads to keep the zone's window in ticks.
+        /// </summary>
+        public (float Start, float End) ZoneBounds(ReloadZone zone)
+        {
+            float multiplier = CurrentStats.ReloadSpeedMultiplier;
+            if (multiplier >= 1f) return (zone.StartPercentage, zone.EndPercentage);
+
+            float center = (zone.StartPercentage + zone.EndPercentage) / 2f;
+            float halfWidth = (zone.EndPercentage - zone.StartPercentage) / 2f / multiplier;
+
+            float min = 0f;
+            float max = 100f;
+            foreach (ReloadZone other in ClickZones)
+            {
+                if (other == zone) continue;
+                if (other.EndPercentage <= zone.StartPercentage) min = MathHelper.Max(min, (other.EndPercentage + zone.StartPercentage) / 2f);
+                if (other.StartPercentage >= zone.EndPercentage) max = MathHelper.Min(max, (zone.EndPercentage + other.StartPercentage) / 2f);
+            }
+
+            return (MathHelper.Max(center - halfWidth, min), MathHelper.Min(center + halfWidth, max));
+        }
         public int RecoilAmount => (int)(CurrentStats.RecoilAmount * CurrentStats.RecoilMultiplier);
         public SoundStyle ShootSound => CurrentStats.ShootSound;
         public SoundStyle ReloadFinishSound => CurrentStats.ReloadFinishSound;

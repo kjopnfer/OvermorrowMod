@@ -67,7 +67,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// </summary>
         public virtual List<Func<GridRoom>[]> RequiredRoomChoices => new();
 
-        public abstract GridRoom CreateCombat(bool isFeature);
+        public abstract GridRoom CreateCombat(bool isFeature, Random rand);
         public abstract GridRoom CreateChest(bool isFeature);
         public abstract GridRoom CreateDoor(bool isFeature);
 

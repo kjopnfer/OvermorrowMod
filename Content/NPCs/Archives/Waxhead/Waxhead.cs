@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Biomes;
+using OvermorrowMod.Content.Items.Archives;
 using OvermorrowMod.Content.Particles;
 using OvermorrowMod.Core.NPCs;
 using OvermorrowMod.Core.Particles;
@@ -11,14 +12,16 @@ using System;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.DataStructures;
+using Terraria.GameContent.ItemDropRules;
 using Terraria.Graphics.CameraModifiers;
 using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.NPCs.Archives
 {
-    public class Waxhead : OvermorrowNPC
+    public class Waxhead : OvermorrowNPC, ITieredEnemy
     {
+        public EnemyTier Tier => EnemyTier.Miniboss;
         public override string Texture => AssetDirectory.ArchiveNPCs + "WaxheadBody";
         public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;
         public override bool CanBeStunned => false;
@@ -81,11 +84,13 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override bool CheckActive() => false;
 
+        public override void ModifyNPCLoot(NPCLoot npcLoot) => npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<MonkeyStoneOrange>()));
+
         public override bool CheckDead()
         {
-            if (death != null) return true;
+            if (death?.Finished == true) return true;
 
-            death = new WaxheadDeath(this);
+            death ??= new WaxheadDeath(this);
             NPC.life = 1;
             NPC.dontTakeDamage = true;
             return false;
@@ -117,6 +122,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 AttackCooldown--;
 
             NPC.dontTakeDamage = !Awake;
+            NPC.ShowNameOnHover = Awake;
             if (Awake && !FlameReady && ++FlameMeter == FlameMeterTicks)
                 BackingOff = true;
 

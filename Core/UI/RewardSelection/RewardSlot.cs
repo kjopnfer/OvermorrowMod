@@ -190,10 +190,9 @@ namespace OvermorrowMod.Core.UI
             {
                 foreach (Vector2 offset in RingOffsets)
                     spriteBatch.Draw(silhouette, center + offset, null, RingColor * fade, 0f, silhouette.Size() / 2f, 1f, SpriteEffects.None, 0f);
-            }
 
-            if (selected)
                 DrawBloom(spriteBatch, silhouette, center, color, Math.Max(BloomSpread, HoverMinSpread) * HoverSpreadScale, fade);
+            }
             else if (isHovering)
                 DrawBloom(spriteBatch, silhouette, center, Color.Lerp(BloomColor, Color.White, HoverWhiten) with { A = 0 }, Math.Max(BloomSpread, HoverMinSpread) * HoverSpreadScale, pulse * fade);
             else

@@ -32,9 +32,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
     }
 
     /// <summary>
-    /// A 2D grid of cells with fixed spacing. Each slot can hold a GridRoom reference.
-    /// The grid handles world-space coordinate conversion, placement validation via
-    /// mutual edge compatibility, and tracks which slots are occupied.
     /// Write slots only through this class's methods; they keep the placement indexes in sync.
     /// </summary>
     public class DungeonGrid
@@ -149,11 +146,14 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 _voidColumns[c] = true;
         }
 
+        public void ClearVoidStrips()
+        {
+            _voidStrips.Clear();
+            Array.Clear(_voidColumns);
+        }
+
         public bool IsVoid(int col) => col >= 0 && col < Cols && _voidColumns[col];
 
-        /// <summary>
-        /// Columns kept between a planner-placed room and a void strip, so a path can reach the strip from the room's side.
-        /// </summary>
         public const int PlacedRoomVoidClearance = 2;
 
         /// <summary>
@@ -183,43 +183,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             return _slots[col, row];
         }
 
-        /// <summary>
-        /// Converts a grid cell position to a world-space tile position (top-left of the cell).
-        /// </summary>
-        public Point GridToWorld(int col, int row)
-        {
-            return new Point(
-                Origin.X + col * HorizontalSpacing,
-                Origin.Y + row * VerticalSpacing
-            );
-        }
-
-        /// <summary>
-        /// Checks whether a GridRoom can be placed at the given grid position.
-        /// Verifies all required slots are empty and edge compatibility with existing neighbors.
-        /// </summary>
-        public bool CanPlace(GridRoom room, int col, int row)
-        {
-            for (int sc = 0; sc < room.CellWidth; sc++)
-            {
-                for (int sr = 0; sr < room.CellHeight; sr++)
-                {
-                    int gc = col + sc;
-                    int gr = row + sr;
-
-                    if (gc < 0 || gc >= Cols || gr < 0 || gr >= Rows)
-                        return false;
-
-                    if (!_slots[gc, gr].IsEmpty)
-                        return false;
-
-                    if (!CheckEdgeCompatibility(room, sc, sr, gc, gr))
-                        return false;
-                }
-            }
-
-            return true;
-        }
+        public Point GridToWorld(int col, int row) => new Point(Origin.X + col * HorizontalSpacing, Origin.Y + row * VerticalSpacing);
 
         /// <summary>
         /// Places a GridRoom at the given grid position, filling all sub-cell slots and replacing whatever they held.
@@ -328,58 +292,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             if (room.Type != RoomType.Door) return;
             if (delta > 0) _doorAnchors.Add(anchor);
             else _doorAnchors.Remove(anchor);
-        }
-
-        private bool CheckEdgeCompatibility(GridRoom room, int subCol, int subRow, int gridCol, int gridRow)
-        {
-            // Check all four directions against existing neighbors
-            if (!CheckDirection(room, subCol, subRow, gridCol, gridRow, Direction.Left, -1, 0))
-                return false;
-            if (!CheckDirection(room, subCol, subRow, gridCol, gridRow, Direction.Right, 1, 0))
-                return false;
-            if (!CheckDirection(room, subCol, subRow, gridCol, gridRow, Direction.Top, 0, -1))
-                return false;
-            if (!CheckDirection(room, subCol, subRow, gridCol, gridRow, Direction.Bottom, 0, 1))
-                return false;
-
-            return true;
-        }
-
-        private bool CheckDirection(GridRoom room, int subCol, int subRow, int gridCol, int gridRow,
-            Direction side, int dc, int dr)
-        {
-            int neighborCol = gridCol + dc;
-            int neighborRow = gridRow + dr;
-            var neighborSlot = GetSlot(neighborCol, neighborRow);
-
-            // No neighbor (out of bounds or empty) is always valid
-            if (neighborSlot == null || neighborSlot.IsEmpty)
-                return true;
-
-            var neighborRoom = neighborSlot.Room;
-            Direction opposite = GetOpposite(side);
-
-            bool thisInternal = room.IsInternalEdge(subCol, subRow, side);
-            bool neighborInternal = neighborRoom.IsInternalEdge(neighborSlot.SubCol, neighborSlot.SubRow, opposite);
-
-            // Internal edges only match other internal edges of the same piece
-            if (thisInternal || neighborInternal)
-                return false;
-
-            // Mutual compatibility: both sides must accept each other
-            return room.Accepts(subCol, subRow, side, neighborRoom) && neighborRoom.Accepts(neighborSlot.SubCol, neighborSlot.SubRow, opposite, room);
-        }
-
-        private static Direction GetOpposite(Direction dir)
-        {
-            return dir switch
-            {
-                Direction.Top => Direction.Bottom,
-                Direction.Bottom => Direction.Top,
-                Direction.Left => Direction.Right,
-                Direction.Right => Direction.Left,
-                _ => dir
-            };
         }
     }
 }

@@ -56,7 +56,7 @@ namespace OvermorrowMod.Core.Globals
         }
 
         /// <summary>
-        /// Moves a selection that landed on a locked hotbar slot to the open slot on the far side, so scrolling wraps over the open slots only.
+        /// Scrolling onto a locked hotbar slot wraps to the open slot on the far side.
         /// </summary>
         public override void PostUpdate()
         {

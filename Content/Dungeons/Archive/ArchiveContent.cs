@@ -41,13 +41,26 @@ namespace OvermorrowMod.Content.Dungeons.Archive
 
         public List<Point> Chandeliers { get; } = new();
 
+        public List<Point> Tables { get; } = new();
+
         public ArchiveContent()
         {
             Palette = new ArchivePalette().With(objects: new Dictionary<(byte R, byte G, byte B), TexPlaceFunction>
             {
                 [ArchivePalette.Chandelier] = TexPlaceAction.CustomPlaceObject(PlaceChandelier),
+                [ArchivePalette.LongTable] = PlaceClothTable(ModContent.TileType<LOONGTable>(), ClothOf(0)),
+                [ArchivePalette.DiningTable] = PlaceClothTable(ModContent.TileType<DiningRoomTable>(), ClothOf(0)),
             });
         }
+
+        public static TableCloth ClothOf(int zone) => zone == 1 ? TableCloth.Red : TableCloth.Pink;
+
+        private TexPlaceFunction PlaceClothTable(int type, TableCloth cloth) => (x, y) =>
+        {
+            bool dressed = WorldGen.genRand.NextBool();
+            if (WorldGen.PlaceObject(x, y, type, true, (int)(dressed ? cloth : TableCloth.Plain)))
+                Tables.Add(new Point(x, y));
+        };
 
         private void PlaceChandelier(int x, int y)
         {
@@ -68,7 +81,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
         };
 
         /// <summary>
-        /// Zone 1 paints the wood wall's panels red with red chairs, zone 2 yellow panels with the default chairs; every
+        /// Zone 1 paints the wood wall's panels red with red chairs and tables, zone 2 yellow panels with the default furniture; every
         /// other zone keeps the default palette.
         /// </summary>
         public override DungeonPalette ZonePalette(int zone)
@@ -87,6 +100,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive
                 objects[ArchivePalette.CozyChairLeft] = TexPlaceAction.PlaceObject(ModContent.TileType<CozyChairRed>());
                 objects[ArchivePalette.CozyChairRight] = TexPlaceAction.PlaceObject(ModContent.TileType<CozyChairRed>(), direction: 1);
                 objectTypes[ModContent.TileType<SmallChair>()] = ModContent.TileType<SmallChairRed>();
+                objects[ArchivePalette.LongTable] = PlaceClothTable(ModContent.TileType<LOONGTable>(), ClothOf(zone));
+                objects[ArchivePalette.DiningTable] = PlaceClothTable(ModContent.TileType<DiningRoomTable>(), ClothOf(zone));
             }
             return _zonePalettes[zone] = Palette.With(walls, objects, objectTypes);
         }
@@ -131,7 +146,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             () => new MiddleStair(),
         };
 
-        public override GridRoom CreateCombat(bool isFeature) => new CombatRoom { IsFeature = isFeature };
+        public override GridRoom CreateCombat(bool isFeature, Random rand) => rand.NextDouble() < DiningRoomChance ? new DiningRoom { IsFeature = isFeature } : new CombatRoom { IsFeature = isFeature };
         public override GridRoom CreateChest(bool isFeature) => new ChestRoom { IsFeature = isFeature };
         public override GridRoom CreateDoor(bool isFeature) => new DoorRoom { IsFeature = isFeature };
         public override GridRoom CreateTreasureDoor(bool isFeature) => new TreasureDoorRoom { IsFeature = isFeature };
@@ -177,6 +192,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive
         {
             [typeof(BookshelfCell)] = 2
         };
+
+        private const double DiningRoomChance = 0.75;
 
         private const double FireplaceChanceFalloff = 0.06;
         private const int MinFireplaceSpacing = 5;
@@ -235,7 +252,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             foreach (var anchor in middleStairAnchors)
             {
                 if (!LowerFloorConnected(grid, anchor)) ReplaceGroupRoom(grid, anchor, new WritingRoom());
-                else if (rand.Next(2) == 0) ReplaceGroupRoom(grid, anchor, new MiddleStair { SecondLayout = true });
+                else ReplaceGroupRoom(grid, anchor, new MiddleStair { Layout = rand.Next(MiddleStair.LayoutCount) });
             }
         }
 
@@ -363,7 +380,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
                         WorldGen.PlaceObject(stairX, sy, diagonalStairsType);
                     }
 
-                    ClearObjectFootprint(stairX, topY, 5, 4);
+                    ClearObjectFootprint(stairX, topY, 4, 4);
                     WorldGen.PlaceObject(stairX, topY, stairCapType);
                 }
             }

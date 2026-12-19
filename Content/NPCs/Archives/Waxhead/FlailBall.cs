@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using System;
+using System.Collections.Generic;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -70,7 +71,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Spin = (Position - ChainBend.Value).ToRotation() - MathHelper.PiOver2;
         }
 
-        public void Draw(SpriteBatch spriteBatch, Vector2 hand, Func<float, float> groundAt)
+        public IEnumerable<WaxheadRig.Part> Parts(Vector2 hand, Func<float, float> groundAt)
         {
             const int LinkSpacing = 12;
             const int Samples = 32;
@@ -99,11 +100,11 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 float u = (at - along[j - 1]) / Math.Max(0.001f, along[j] - along[j - 1]);
                 Vector2 position = Vector2.Lerp(points[j - 1], points[j], u);
                 float rotation = (points[j] - points[j - 1]).ToRotation() - MathHelper.PiOver2;
-                spriteBatch.Draw(chain, position - Main.screenPosition, null, Lighting.GetColor(position.ToTileCoordinates()), rotation, chain.Size() / 2, 1f, SpriteEffects.None, 0);
+                yield return new WaxheadRig.Part(chain, chain.Bounds, position, rotation, chain.Size() / 2, Vector2.One, SpriteEffects.None, false);
             }
 
             Texture2D ball = ModContent.Request<Texture2D>(AssetDirectory.ArchiveNPCs + "WaxheadFlail").Value;
-            spriteBatch.Draw(ball, Position - Main.screenPosition, null, Lighting.GetColor(Position.ToTileCoordinates()), Spin, ball.Size() / 2, 1f, SpriteEffects.None, 0);
+            yield return new WaxheadRig.Part(ball, ball.Bounds, Position, Spin, ball.Size() / 2, Vector2.One, SpriteEffects.None, false);
         }
     }
 }

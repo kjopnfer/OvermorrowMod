@@ -44,9 +44,6 @@ namespace OvermorrowMod.Common
         /// </summary>
         public virtual bool UsesCustomGrounding => !NPC.noGravity;
 
-        /// <summary>
-        /// Whether this NPC can be put into hit-stun.
-        /// </summary>
         public virtual bool CanBeStunned => true;
 
         private const int RetreatCooldownTicks = 180;
@@ -56,14 +53,8 @@ namespace OvermorrowMod.Common
 
         public void StartRetreatCooldown() => retreatReadyTick = Main.GameUpdateCount + RetreatCooldownTicks;
 
-        /// <summary>
-        /// True while the FSM is in StunnedState.
-        /// </summary>
         public bool IsStunned => AIStateMachine?.GetCurrentState() is StunnedState;
 
-        /// <summary>
-        /// Applies a hit-stun for the given tick window. Calling again refreshes the duration.
-        /// </summary>
         public void Stun(int ticks)
         {
             if (!CanBeStunned) return;
@@ -71,7 +62,7 @@ namespace OvermorrowMod.Common
             AICounter = ticks;
             IdleCounter = 0;
             NPC.velocity.X = 0;
-            AIStateMachine?.ForceChangeState(AIStateType.Stunned, this);
+            AIStateMachine?.ForceChangeState(AIStateType.Stunned);
         }
 
         /// <summary>
@@ -116,9 +107,6 @@ namespace OvermorrowMod.Common
             dropThroughOriginalNoTileCollide = NPC.noTileCollide;
         }
 
-        /// <summary>
-        /// Advances drop-through state by one tick.
-        /// </summary>
         internal void UpdateDropThrough()
         {
             if (!dropThroughActive) return;

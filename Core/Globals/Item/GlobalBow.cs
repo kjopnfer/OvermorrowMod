@@ -11,11 +11,6 @@ namespace OvermorrowMod.Core.Globals
 {
     public class GlobalBow : GlobalItem
     {
-        public override bool InstancePerEntity => true;
-
-        /// <summary>
-        /// Maps vanilla bow items to their corresponding HeldBow projectile types.
-        /// </summary>
         public static Dictionary<int, int> VanillaBowReplacements = new Dictionary<int, int>()
         {
             { ItemID.WoodenBow, ModContent.ProjectileType<WoodenBow_Held>() },
@@ -80,7 +75,5 @@ namespace OvermorrowMod.Core.Globals
 
             return base.Shoot(item, player, source, position, velocity, type, damage, knockback);
         }
-
-        public static bool IsReplacedVanillaBow(int itemType) => VanillaBowReplacements.ContainsKey(itemType);
     }
 }

@@ -1,5 +1,4 @@
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Audio;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.NPCs;
@@ -23,7 +22,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override bool CanExecute()
         {
-            if (OvermorrowNPC is ClockworkSpider spider)
+            if (OvermorrowNPC is ClockworkSpider)
             {
                 return NPC.noGravity;
             }
@@ -51,7 +50,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
             bool isTouchingCeiling = NPC.collideY;
             if (isTouchingCeiling)
             {
-                // Check for tall wall beneath to boost drop speed
                 Vector2 start = NPC.Top + new Vector2(NPC.direction * (NPC.width / 2 + 2), 0);
                 Point tileStart = start.ToTileCoordinates();
 
@@ -76,12 +74,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             NPC.direction = NPC.GetDirectionFrom(OvermorrowNPC.TargetingModule.Target);
 
-            Vector2 distance = NPC.MoveCeiling(
-                OvermorrowNPC.TargetingModule.Target.Center,
-                moveSpeed,
-                maxSpeed,
-                dropSpeed
-            );
+            NPC.MoveCeiling(OvermorrowNPC.TargetingModule.Target.Center, moveSpeed, maxSpeed, dropSpeed);
         }
     }
 }

@@ -69,23 +69,14 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         private const string AsepritePath = AssetDirectory.GrandArchives + "WritingRoom.aseprite";
 
-        private static Dictionary<(byte, byte, byte), TexPlaceFunction> BuildObjectMap(DungeonPalette palette) => new()
+        internal static Dictionary<(byte, byte, byte), TexPlaceFunction> BuildObjectMap(DungeonPalette palette) => new()
         {
             [(134, 42, 104)] = TexPlaceAction.PlaceObject(palette.ObjectType(ModContent.TileType<SmallChair>())),
             [(131, 42, 134)] = TexPlaceAction.PlaceObject(palette.ObjectType(ModContent.TileType<SmallChair>()), direction: -1),
             [(171, 73, 94)] = TexPlaceAction.PlaceObject(ModContent.TileType<WoodenArchSmall>()),
             [(31, 224, 164)] = TexPlaceAction.CustomPlaceObject((x, y) => PlaceTableAndChair(x, y, palette.ObjectType(ModContent.TileType<SmallChair>()), facingRight: true)),
             [(98, 224, 31)] = TexPlaceAction.CustomPlaceObject((x, y) => PlaceTableAndChair(x, y, palette.ObjectType(ModContent.TileType<SmallChair>()), facingRight: false)),
-            [LadderMarker] = TexPlaceAction.CustomPlaceObject(PlaceLadder),
         };
-
-        public static readonly (byte R, byte G, byte B) LadderMarker = (180, 179, 163);
-
-        public static void PlaceLadder(int x, int y)
-        {
-            for (int i = 0; i < 11; i++)
-                WorldGen.PlaceObject(x, y - i * 3, ModContent.TileType<WoodenLadder>(), true);
-        }
 
         private static void PlaceTableAndChair(int x, int y, int chairType, bool facingRight)
         {
@@ -123,10 +114,11 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
             if (!specialType)
             {
+                int tableX = facingRight ? x + 2 : x;
                 if (Main.rand.NextBool())
-                    WorldGen.PlaceObject(x, y - 2, ModContent.TileType<BookPileTable>(), true);
+                    WorldGen.PlaceObject(tableX, y - 2, ModContent.TileType<BookPileTable>(), true);
                 if (Main.rand.NextBool())
-                    WorldGen.PlaceObject(x + 2, y - 2, ModContent.TileType<Content.Tiles.Archives.Inkwell>(), true);
+                    WorldGen.PlaceObject(tableX + 2, y - 2, ModContent.TileType<Content.Tiles.Archives.Inkwell>(), true);
             }
         }
 

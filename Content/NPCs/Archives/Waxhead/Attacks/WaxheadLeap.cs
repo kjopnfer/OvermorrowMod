@@ -21,6 +21,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Land
         }
 
+        private const float BuckleDegrees = 22;
+
         private Phase phase;
         private WaxheadJump jump;
         private float landX;
@@ -83,7 +85,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
                     float recovered = MathHelper.SmoothStep(0, 1, Math.Min(1f, (tick - 10) / 36f));
                     Rig.PoseCrouch = 1.4f * (1 - recovered);
-                    Rig.PoseLeanDegrees = 22 * (1 - recovered);
+                    Rig.PoseLeanDegrees = BuckleDegrees * (1 - recovered);
 
                     if (recovered >= 1)
                         IsFinished = true;
@@ -99,8 +101,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private void Land()
         {
-            const float BuckleDegrees = 22;
-
             Rig.Impact(landX, 112, 16);
             Rig.Jolt(-8, Rig.Facing * MathHelper.ToRadians(BuckleDegrees) * 0.3f);
 

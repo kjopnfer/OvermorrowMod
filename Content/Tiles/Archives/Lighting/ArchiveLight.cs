@@ -8,9 +8,6 @@ using Terraria.ModLoader.IO;
 
 namespace OvermorrowMod.Content.Tiles.Archives
 {
-    /// <summary>
-    /// Per-light brightness state for an Archive flame tile.
-    /// </summary>
     public class ArchiveLight_TE : ModTileEntity
     {
         public float Current = 1f;
@@ -21,8 +18,7 @@ namespace OvermorrowMod.Content.Tiles.Archives
         private int rampDuration;
 
         /// <summary>
-        /// Multiplier applied on top of <see cref="Current"/> while the ghost is haunting this light.
-        /// 1 is undisturbed; 0 is fully snuffed out.
+        /// Multiplier on <see cref="Current"/> while the ghost haunts this light.
         /// </summary>
         public float Haunt { get; private set; } = 1f;
 
@@ -37,10 +33,9 @@ namespace OvermorrowMod.Content.Tiles.Archives
         private const float ExtinguishPressure = 0.85f;
         private const float FlickerPressure = 0.15f;
 
-        /// <summary>
-        /// Raises this light's haunt pressure for the frame; proximity is 0 at the edge of the
-        /// ghost's reach and 1 right on top of it. Called every frame the ghost is in range.
-        /// </summary>
+        /// <param name="proximity">
+        /// 0 at the edge of the ghost's reach, 1 right on top of it.
+        /// </param>
         public void Disturb(float proximity)
         {
             if (proximity > pressureTarget) pressureTarget = proximity;
@@ -63,18 +58,6 @@ namespace OvermorrowMod.Content.Tiles.Archives
             rampTimer = 0;
         }
 
-        public void Extinguish(int rampTicks) => SetTarget(0f, rampTicks);
-        public void Ignite(int rampTicks) => SetTarget(1f, rampTicks);
-
-        /// <summary>
-        /// One-frame brightness jitter for a warning/disturbed effect.
-        /// </summary>
-        public void Flicker(float intensity = 0.6f)
-        {
-            if (rampTimer < rampDuration) return;
-            Current = Target * (1f - Main.rand.NextFloat() * intensity);
-        }
-
         public override void Update()
         {
             if (rampDuration > 0 && rampTimer < rampDuration)
@@ -88,10 +71,6 @@ namespace OvermorrowMod.Content.Tiles.Archives
             UpdateHaunt();
         }
 
-        /// <summary>
-        /// Dims toward the ghost as it nears, snuffs out after sustained close contact, and stays dark
-        /// for <see cref="RelightDelay"/> ticks before easing back on.
-        /// </summary>
         private void UpdateHaunt()
         {
             if (extinguished)
@@ -147,9 +126,6 @@ namespace OvermorrowMod.Content.Tiles.Archives
         }
     }
 
-    /// <summary>
-    /// Registry of Archive flame tile types plus the control API for dimming/reigniting them.
-    /// </summary>
     public static class ArchiveLights
     {
         public static readonly HashSet<int> LightTileTypes = new();
@@ -159,7 +135,7 @@ namespace OvermorrowMod.Content.Tiles.Archives
         public static bool IsLightTile(Tile tile) => tile.HasTile && LightTileTypes.Contains(tile.TileType);
 
         /// <summary>
-        /// Current brightness multiplier (0 - 1) for the light covering this tile, or 1 if uncontrolled.
+        /// 1 for a light with no tile entity.
         /// </summary>
         public static float GetBrightness(int i, int j)
         {
@@ -173,10 +149,6 @@ namespace OvermorrowMod.Content.Tiles.Archives
         public const float HauntOuterRadius = 90f;
         public const float HauntInnerRadius = 8f;
 
-        /// <summary>
-        /// Pressures every light within the ghost's reach, scaled by closeness, so it dims and
-        /// eventually snuffs the lights nearest to it.
-        /// </summary>
         public static void Disturb(Vector2 worldCenter)
         {
             int centerX = (int)(worldCenter.X / 16f);
@@ -217,7 +189,7 @@ namespace OvermorrowMod.Content.Tiles.Archives
         }
 
         /// <summary>
-        /// Applies a brightness target to every light whose multitile origin falls inside the tile rectangle.
+        /// Lights count when their multitile origin falls inside the rectangle.
         /// </summary>
         public static void SetRegion(Rectangle tileRect, float target, int rampTicks, bool instant = false)
         {
@@ -232,43 +204,6 @@ namespace OvermorrowMod.Content.Tiles.Archives
                     if (topLeft.X != x || topLeft.Y != y) continue;
 
                     GetOrCreate(x, y)?.SetTarget(target, rampTicks, instant);
-                }
-            }
-        }
-
-        public static void SetRadius(Vector2 worldCenter, float tileRadius, float target, int rampTicks, bool instant = false)
-        {
-            ForEachLightInRadius(worldCenter, tileRadius, light => light.SetTarget(target, rampTicks, instant));
-        }
-
-        public static void Flicker(Vector2 worldCenter, float tileRadius, float intensity = 0.6f)
-        {
-            ForEachLightInRadius(worldCenter, tileRadius, light => light.Flicker(intensity));
-        }
-
-        private static void ForEachLightInRadius(Vector2 worldCenter, float tileRadius, System.Action<ArchiveLight_TE> action)
-        {
-            int centerX = (int)(worldCenter.X / 16f);
-            int centerY = (int)(worldCenter.Y / 16f);
-            int radius = (int)System.Math.Ceiling(tileRadius);
-            float radiusSquared = tileRadius * tileRadius;
-
-            for (int x = centerX - radius; x <= centerX + radius; x++)
-            {
-                for (int y = centerY - radius; y <= centerY + radius; y++)
-                {
-                    Tile tile = Framing.GetTileSafely(x, y);
-                    if (!IsLightTile(tile)) continue;
-
-                    Point topLeft = TileUtils.GetCornerOfMultiTile(x, y, TileUtils.CornerType.TopLeft);
-                    if (topLeft.X != x || topLeft.Y != y) continue;
-
-                    float dx = x - centerX;
-                    float dy = y - centerY;
-                    if (dx * dx + dy * dy > radiusSquared) continue;
-
-                    var light = GetOrCreate(x, y);
-                    if (light != null) action(light);
                 }
             }
         }

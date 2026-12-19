@@ -12,6 +12,9 @@ namespace OvermorrowMod.Core
         public Asset<Effect> Outline;
         public Asset<Effect> Ring;
         public Asset<Effect> TrailShader;
+        public Asset<Effect> CandlestandFlame;
+        public Asset<Effect> FireballShader;
+        public Asset<Effect> LightningShader;
 
         public Asset<Texture2D> BarrierNoiseTexture;
 
@@ -22,6 +25,9 @@ namespace OvermorrowMod.Core
             Outline = Assets.Request<Effect>("Effects/Outline");
             Ring = Assets.Request<Effect>("Effects/Ring");
             TrailShader = Assets.Request<Effect>("Effects/TrailShader");
+            CandlestandFlame = Assets.Request<Effect>("Effects/CandlestandFlame");
+            FireballShader = Assets.Request<Effect>("Effects/Fireball");
+            LightningShader = Assets.Request<Effect>("Effects/Lightning");
 
             BarrierNoiseTexture = Assets.Request<Texture2D>("Assets/Textures/TextureMaps/color_range", AssetRequestMode.ImmediateLoad);
         }
@@ -33,6 +39,9 @@ namespace OvermorrowMod.Core
             Outline = null;
             Ring = null;
             TrailShader = null;
+            CandlestandFlame = null;
+            FireballShader = null;
+            LightningShader = null;
         }
     }
 }

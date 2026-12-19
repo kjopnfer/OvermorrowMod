@@ -7,41 +7,19 @@ using Terraria;
 
 namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 {
-    /// <summary>
-    /// Configuration snapshot recorded during generation. Lets the diagnostic
-    /// dump explain why a given layout came out the way it did, so good rolls
-    /// can be reverse-engineered into tighter parameter ranges.
-    /// </summary>
     public class GenerationConfig
     {
         public int BaseRow;
         public Point StartDoor;
         public Point EndDoor;
-        public List<Point> SpineWaypoints = new();
         public List<Point> RequiredRoomAnchors = new();
         public double[] Elevation;
         public long ElapsedMilliseconds = -1;
         public Func<GridSlot, int> ZoneOf;
     }
 
-    /// <summary>
-    /// Dumps the final state of a generated dungeon grid to a text file:
-    ///   - 2D ASCII layout (one char per cell)
-    ///   - Per-type cell counts
-    ///   - Dead-end corridor list (corridor with empty/stone on left or right)
-    ///   - Lateral adjacency mismatches (cell exit pointing at a neighbor that
-    ///     doesn't reciprocate, exposing "wall facing open side" disconnects)
-    ///   - Connected-component analysis (isolated regions by reciprocal exits)
-    ///   - Per-column shaft listing
-    ///
-    /// Call after <see cref="GridGenerator.Plan"/> finishes. Output goes to
-    /// the tModLoader root folder so you don't have to hunt for it.
-    /// </summary>
     public static class GridDiagnostics
     {
-        /// <summary>
-        /// Writes a full grid diagnostic report to <paramref name="filePath"/>.
-        /// </summary>
         public static void DumpFullGrid(DungeonGrid grid, string filePath, GenerationConfig config = null)
         {
             var sb = new StringBuilder();
@@ -124,18 +102,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             sb.AppendLine("--- Generation config ---");
             sb.AppendLine($"  Base row: {c.BaseRow}");
             sb.AppendLine($"  Start door: ({c.StartDoor.X}, {c.StartDoor.Y})    End door: ({c.EndDoor.X}, {c.EndDoor.Y})");
-            sb.Append("  Spine waypoints: ");
-            if (c.SpineWaypoints.Count == 0) sb.AppendLine("(none)");
-            else
-            {
-                for (int i = 0; i < c.SpineWaypoints.Count; i++)
-                {
-                    var p = c.SpineWaypoints[i];
-                    sb.Append($"({p.X}, {p.Y})");
-                    if (i < c.SpineWaypoints.Count - 1) sb.Append(", ");
-                }
-                sb.AppendLine();
-            }
             sb.Append("  Required-room anchors: ");
             if (c.RequiredRoomAnchors.Count == 0) sb.AppendLine("(none)");
             else
@@ -159,8 +125,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             }
             sb.AppendLine();
         }
-
-        // Cell counts
 
         private static void WriteCellCounts(StringBuilder sb, DungeonGrid grid)
         {
@@ -192,9 +156,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             sb.AppendLine();
         }
 
-        /// <summary>
-        /// One character per cell over the occupied area: the room kind, then which sides lead on to another cell.
-        /// </summary>
         private static void WriteCompactMaps(StringBuilder sb, DungeonGrid grid)
         {
             sb.AppendLine("--- Compact map ---");
@@ -240,9 +201,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             return mask;
         }
 
-        /// <summary>
-        /// Writes <paramref name="cellChar"/> for every cell in the occupied rows and columns, with column and row labels.
-        /// </summary>
         private static void WriteCharMap(StringBuilder sb, DungeonGrid grid, Func<int, int, GridSlot, char> cellChar)
         {
             int minCol = int.MaxValue, maxCol = -1, minRow = int.MaxValue, maxRow = -1;
@@ -278,11 +236,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             sb.AppendLine();
         }
 
-        // 2D ASCII layout
-
-        // Width of the longest stripped type name ("DescendingStair" = 15).
-        // Each cell renders as "[name padded to 15]" = 17 chars. Empty/OOB
-        // are padded the same way so columns line up.
         private const int CellLabelInnerWidth = 15;
 
         private static void WriteAsciiLayout(StringBuilder sb, DungeonGrid grid)
@@ -292,7 +245,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             sb.AppendLine($"Note: rows are wide ({grid.Cols} cells x {CellLabelInnerWidth + 2} chars = {grid.Cols * (CellLabelInnerWidth + 2)} chars). Use a wide editor.");
             sb.AppendLine();
 
-            // Column header: col index centered in each cell's width.
             sb.Append("        ");
             for (int col = 0; col < grid.Cols; col++)
             {
@@ -313,16 +265,12 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             sb.AppendLine();
         }
 
-        /// <summary>
-        /// Returns the cell at (col, row) formatted as "[Typename     ]"
-        /// padded to a fixed width so columns align.
-        /// </summary>
         private static string GetCellLabel(DungeonGrid grid, int col, int row)
         {
             var slot = grid.GetSlot(col, row);
             string name;
-            if (slot == null)            name = "#";
-            else if (slot.IsEmpty)       name = grid.IsVoid(col) ? "~" : ".";
+            if (slot == null) name = "#";
+            else if (slot.IsEmpty) name = grid.IsVoid(col) ? "~" : ".";
             else
             {
                 name = slot.Room.GetType().Name;
@@ -340,8 +288,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             return new string(' ', left) + s + new string(' ', right);
         }
 
-        // Dead-end corridors
-
         private static void WriteDeadEndCorridors(StringBuilder sb, DungeonGrid grid)
         {
             sb.AppendLine("--- Dead-end corridors ---");
@@ -356,9 +302,9 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     if (slot == null || slot.IsEmpty) continue;
                     if (slot.Room.Type != RoomType.HorizontalConnector) continue;
 
-                    string leftDesc  = DescribeCellTerse(grid, col - 1, row);
+                    string leftDesc = DescribeCellTerse(grid, col - 1, row);
                     string rightDesc = DescribeCellTerse(grid, col + 1, row);
-                    bool leftDead  = leftDesc  == "empty" || leftDesc  == "OOB";
+                    bool leftDead = leftDesc == "empty" || leftDesc == "OOB";
                     bool rightDead = rightDesc == "empty" || rightDesc == "OOB";
 
                     if (leftDead || rightDead)
@@ -372,8 +318,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             sb.AppendLine();
         }
 
-        // Adjacency mismatches
-
         private static void WriteAdjacencyMismatches(StringBuilder sb, DungeonGrid grid)
         {
             sb.AppendLine("--- Adjacency mismatches ---");
@@ -384,8 +328,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             {
                 (Direction.Right,  1, 0, Direction.Left),
                 (Direction.Bottom, 0, 1, Direction.Top),
-                // Top/Left omitted because they are the symmetric pair and
-                // would double-count.
             };
 
             for (int row = 0; row < grid.Rows; row++)
@@ -402,8 +344,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                         var neighbor = grid.GetSlot(nx, ny);
                         if (neighbor == null || neighbor.IsEmpty) continue;
 
-                        // Internal seams between sub-cells of the same piece
-                        // are intentional and should not be flagged.
                         if (object.ReferenceEquals(slot.Room, neighbor.Room)) continue;
 
                         bool ourSide = slot.Room.OpensToward(slot.SubCol, slot.SubRow, d.side, neighbor.Room);
@@ -421,15 +361,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             sb.AppendLine();
         }
 
-        // Connected components
-
         private static void WriteConnectedComponents(StringBuilder sb, DungeonGrid grid)
         {
             sb.AppendLine("--- Connected components ---");
             sb.AppendLine("(Cells reachable via matched-open shared borders. >1 component = isolated regions.)");
 
-            // BFS visits sub-cell positions, not anchors, so multi-cell pieces
-            // get crossed correctly via their internal seams.
             var visited = new HashSet<Point>();
             var componentSizes = new List<(int size, Point representative)>();
 
@@ -487,7 +423,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     var nSlot = grid.GetSlot(nx, ny);
                     if (nSlot == null || nSlot.IsEmpty) continue;
 
-                    // Same-piece adjacency: always traverse internal seams.
                     if (object.ReferenceEquals(slot.Room, nSlot.Room))
                     {
                         var nPos = new Point(nx, ny);
@@ -495,8 +430,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                         continue;
                     }
 
-                    // Different pieces: traverse only if both sides agree the
-                    // shared border is open.
                     bool ourSide = slot.Room.OpensToward(slot.SubCol, slot.SubRow, d.side, nSlot.Room);
                     bool theirSide = nSlot.Room.OpensToward(nSlot.SubCol, nSlot.SubRow, d.opposite, slot.Room);
                     if (!ourSide || !theirSide) continue;
@@ -507,7 +440,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             }
             return size;
         }
-        // Shaft columns
 
         private static void WriteShaftColumns(StringBuilder sb, DungeonGrid grid)
         {
@@ -535,8 +467,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             sb.AppendLine();
         }
 
-        // Per-row density
-
         private static void WritePerRowDensity(StringBuilder sb, DungeonGrid grid)
         {
             sb.AppendLine("--- Per-row density ---");
@@ -554,8 +484,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             }
             sb.AppendLine();
         }
-
-        // Helpers
 
         private static string DescribeCellTerse(DungeonGrid grid, int col, int row)
         {

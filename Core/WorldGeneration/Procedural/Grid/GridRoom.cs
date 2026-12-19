@@ -71,7 +71,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public bool IsPathPiece => Type is RoomType.Filler or RoomType.VerticalConnector or RoomType.HorizontalConnector or RoomType.DiagonalConnector or RoomType.Bridge;
 
         /// <summary>
-        /// Whether the planner placed this room directly rather than A* placing it.
+        /// Whether the planner placed this room directly.
         /// </summary>
         public bool IsFeature { get; set; } = false;
 
@@ -114,6 +114,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public virtual bool IsArena => false;
 
         public virtual bool IsWaypoint => false;
+
+        /// <summary>
+        /// Texture name in <see cref="Common.AssetDirectory.Misc"/> drawn on the map over this room once special rooms are revealed.
+        /// </summary>
+        public virtual string MapIcon => null;
 
         /// <summary>
         /// Paints the padding strip on one outward side; called once per side per room.
@@ -288,8 +293,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         }
 
         /// <summary>
-        /// Whether the given sub-cell side is physically open (a doorway) rather than a wall.
-        /// Adjacent cells must agree on the shared side. Default: all closed.
+        /// Adjacent cells must agree on the shared side.
         /// </summary>
         public virtual bool IsOpenSide(int subCol, int subRow, Direction side) => false;
 
@@ -408,9 +412,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         }
     }
 
-    /// <summary>
-    /// A single exit from a cell: cursor delta, the side of the cell it leaves through, and the cell types legal through it.
-    /// </summary>
     public readonly struct CellExit
     {
         public Point CursorDelta { get; }

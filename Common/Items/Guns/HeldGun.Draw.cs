@@ -98,8 +98,9 @@ namespace OvermorrowMod.Common.Items.Guns
             foreach (ReloadZone clickZone in ClickZones)
             {
                 // Calculate the actual pixel positions for this zone
-                float zoneStartPixel = (clickZone.StartPercentage / 100f) * texture.Width;
-                float zoneEndPixel = (clickZone.EndPercentage / 100f) * texture.Width;
+                var (start, end) = ZoneBounds(clickZone);
+                float zoneStartPixel = (start / 100f) * texture.Width;
+                float zoneEndPixel = (end / 100f) * texture.Width;
                 float zoneWidthPixels = zoneEndPixel - zoneStartPixel;
 
                 Vector2 zoneOffset = new Vector2(-texture.Width / 2f + zoneStartPixel, 41f);

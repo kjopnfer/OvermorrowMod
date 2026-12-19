@@ -6,6 +6,7 @@ using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.NPCs.Archives;
 using OvermorrowMod.Content.Particles;
 using OvermorrowMod.Content.Tiles.Archives;
+using OvermorrowMod.Core.Items.Collectibles;
 using OvermorrowMod.Core.Loot;
 using OvermorrowMod.Core.Loot.Pools;
 using OvermorrowMod.Core.NPCs;
@@ -34,6 +35,10 @@ namespace OvermorrowMod.Content.Misc
 
         public int MinibossType;
 
+        public const int DefaultEnemiesPerWave = 2;
+        public int EnemiesPerWave = DefaultEnemiesPerWave;
+        public bool FoodRewards;
+
         private Phase phase = Phase.Setup;
         private int entrySide;
         private readonly List<int> spawnedNPCs = new();
@@ -47,7 +52,7 @@ namespace OvermorrowMod.Content.Misc
         private int currentWave = 0;
         private int waveDelayTimer = 0;
         private const int WaveDelayTicks = 90;
-        private const float WaveBlasterBookChance = 0.35f;
+        private const float WaveBookChance = 0.35f;
         private bool waveEliteSpawned;
 
         private const int TelegraphDuration = 70;
@@ -91,6 +96,7 @@ namespace OvermorrowMod.Content.Misc
 
         private static readonly RarityModifier RewardModifier = new(rare: 5);
         private static readonly RarityModifier EliteRewardModifier = new(epic: 10);
+        private static readonly RarityModifier BossRewardModifier = new(epic: 30, legendary: 15);
         private const int RewardOfferCount = 3;
         private bool eliteFought;
 
@@ -110,7 +116,11 @@ namespace OvermorrowMod.Content.Misc
             (ItemKind.Consumable, 10),
         };
 
-        private (ItemKind Kind, int Weight)[] Categories => eliteFought ? EliteRewardCategories : RewardCategories;
+        private bool BossReward => MinibossType > 0;
+
+        private (ItemKind Kind, int Weight)[] Categories => BossReward || eliteFought ? EliteRewardCategories : RewardCategories;
+
+        private RarityModifier GearModifier => BossReward ? BossRewardModifier : eliteFought ? EliteRewardModifier : RewardModifier;
 
         public override string Texture => AssetDirectory.Misc + "RewardChest";
 
@@ -202,7 +212,6 @@ namespace OvermorrowMod.Content.Misc
         {
             NPC.ShowNameOnHover = false;
 
-            // Cleanup phase
             if (isCleaningUp)
             {
                 cleanupTimer++;
@@ -219,7 +228,6 @@ namespace OvermorrowMod.Content.Misc
                 capturedAnchor = true;
             }
 
-            // Drops chest
             if (!isRevealed)
             {
                 NPC.position = anchorPosition;
@@ -317,12 +325,12 @@ namespace OvermorrowMod.Content.Misc
 
             var offers = new List<int>(RewardOfferCount);
             var used = exclude == null ? new HashSet<int>() : new HashSet<int>(exclude);
-            Rarity eliteFloor = eliteFought ? Rarity.Rare : Rarity.Common;
+            Rarity rewardFloor = BossReward || eliteFought ? Rarity.Rare : Rarity.Common;
 
             for (int slot = 0; slot < RewardOfferCount; slot++)
             {
                 Rarity floor = LootRoller.FloorAt(floors, slot);
-                if (floor < eliteFloor) floor = eliteFloor;
+                if (floor < rewardFloor) floor = rewardFloor;
                 int id = RollRewardSlot(gear, collectibles, used, floor);
                 if (id == 0) continue;
                 offers.Add(id);
@@ -334,6 +342,12 @@ namespace OvermorrowMod.Content.Misc
 
         private int RollRewardSlot(LootPool gear, LootPool collectibles, HashSet<int> used, Rarity minRarity)
         {
+            if (FoodRewards)
+            {
+                int food = RollFood(collectibles, used, minRarity);
+                if (food != 0) return food;
+            }
+
             ItemKind primary = PickRewardCategory();
             int id = RollCategory(primary, gear, collectibles, used, minRarity);
             if (id != 0) return id;
@@ -350,9 +364,18 @@ namespace OvermorrowMod.Content.Misc
         private int RollCategory(ItemKind kind, LootPool gear, LootPool collectibles, HashSet<int> used, Rarity minRarity)
         {
             if (kind == ItemKind.Consumable)
-                return LootRoller.RollOne(collectibles, ItemKind.Consumable, default, Main.LocalPlayer, used, minRarity);
+                return LootRoller.RollOne(collectibles, ItemKind.Consumable, BossReward ? BossRewardModifier : default, Main.LocalPlayer, used, minRarity);
 
-            return LootRoller.RollOne(gear, kind, eliteFought ? EliteRewardModifier : RewardModifier, Main.LocalPlayer, used, minRarity);
+            return LootRoller.RollOne(gear, kind, GearModifier, Main.LocalPlayer, used, minRarity);
+        }
+
+        private static int RollFood(LootPool collectibles, HashSet<int> used, Rarity minRarity)
+        {
+            var exclude = new HashSet<int>(used);
+            foreach (var (type, _) in LootMetadata.EntriesInPool(typeof(CollectiblesPool)))
+                if (ItemLoader.GetItem(type) is not CollectibleItem { IsFood: true }) exclude.Add(type);
+
+            return LootRoller.RollOne(collectibles, ItemKind.Consumable, default, Main.LocalPlayer, exclude, minRarity);
         }
 
         private ItemKind PickRewardCategory()
@@ -453,7 +476,7 @@ namespace OvermorrowMod.Content.Misc
         private static readonly int MaxStallTicks = ModUtils.SecondsToTicks(60);
 
         /// <summary>
-        /// Counts the wave's living enemies. One that leaves the room or stays inside solid tiles is despawned, and the rest are despawned once the fight stalls, so the fight can always end.
+        /// Despawns enemies that leave the room or stay inside solid tiles, and the whole wave once the fight stalls.
         /// </summary>
         private void UpdateCombat(CombatDoor_TE left, CombatDoor_TE right)
         {
@@ -610,25 +633,37 @@ namespace OvermorrowMod.Content.Misc
             int floorRow = left.Position.Y;
             int midX = (leftDoorX + rightDoorX) / 2;
 
-            int leftMinX = leftDoorX + MinTilesFromDoor;
-            int leftMaxX = System.Math.Max(leftMinX, midX - 1);
-            int rightMaxX = rightDoorX - MinTilesFromDoor;
-            int rightMinX = System.Math.Min(rightMaxX, midX);
-
-            int ratAX = Main.rand.Next(leftMinX, leftMaxX + 1);
-            int ratBX = Main.rand.Next(rightMinX, rightMaxX + 1);
-
             if (MinibossType > 0)
             {
                 SpawnEnemy(MinibossType, midX, floorRow, null);
             }
             else
             {
-                QueueSpawn(PickWaveEnemy(), ratAX, floorRow, 1);
-                QueueSpawn(PickWaveEnemy(), ratBX, floorRow, -1);
+                int playerX = (int)(Main.LocalPlayer.Center.X / 16);
+                foreach (int tileX in WaveSpawnColumns(playerX, leftDoorX + MinTilesFromDoor, rightDoorX - MinTilesFromDoor))
+                    QueueSpawn(PickWaveEnemy(), tileX, floorRow, tileX < playerX ? 1 : -1);
             }
 
             telegraphTimer = TelegraphDuration;
+        }
+
+        private List<int> WaveSpawnColumns(int playerX, int minX, int maxX)
+        {
+            int minDistance = 14;
+
+            var open = new List<int>();
+            for (int x = minX; x <= maxX; x++)
+                if (System.Math.Abs(x - playerX) >= minDistance) open.Add(x);
+
+            float share = open.Count / (float)EnemiesPerWave;
+            int jitter = (int)(share / 4);
+            var columns = new List<int>(EnemiesPerWave);
+            for (int i = 0; i < EnemiesPerWave; i++)
+            {
+                int index = (int)(share * (i + 0.5f)) + Main.rand.Next(-jitter, jitter + 1);
+                columns.Add(open[System.Math.Clamp(index, 0, open.Count - 1)]);
+            }
+            return columns;
         }
 
         private int PickWaveEnemy()
@@ -640,8 +675,8 @@ namespace OvermorrowMod.Content.Misc
                 return SpawnPool.PickWeighted(pool.Elites, Main.rand.NextDouble()).NpcType;
             }
 
-            if (Main.rand.NextFloat() < WaveBlasterBookChance)
-                return ModContent.NPCType<BlasterBook>();
+            if (Main.rand.NextFloat() < WaveBookChance)
+                return SpawnPool.PickWeighted(ArchiveSpawnPool.WallPool.Entries, Main.rand.NextDouble()).NpcType;
             return ModContent.NPCType<ArchiveRat>();
         }
 
@@ -676,7 +711,6 @@ namespace OvermorrowMod.Content.Misc
             pendingSpawns.Clear();
         }
 
-        // Tiles above the floor that gravity-less enemies are lifted to when spawned.
         private const int FlyingSpawnHeightTiles = 6;
 
         private NPC SpawnEnemy(int npcType, int tileX, int floorRow, Player target)
@@ -758,7 +792,7 @@ namespace OvermorrowMod.Content.Misc
 
             Main.NewText("Room cleared!", Color.Gold);
             Main.LocalPlayer.GetModPlayer<RunRecordPlayer>().RoomsCleared++;
-            SubworldTimer.AddTime(30);
+            SubworldTimer.AddTime(MinibossType > 0 ? 75 : 30);
 
             Texture2D circleTex = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_01", AssetRequestMode.ImmediateLoad).Value;
             Texture2D pulseTex = ModContent.Request<Texture2D>(AssetDirectory.Textures + "pulse", AssetRequestMode.ImmediateLoad).Value;
@@ -796,7 +830,6 @@ namespace OvermorrowMod.Content.Misc
             LeftDoor?.MarkRewardPending();
             RightDoor?.BeginVanish();
 
-            // Reveal the chest and allow for gravity
             isRevealed = true;
             NPC.noGravity = false;
             NPC.noTileCollide = false;
@@ -842,7 +875,6 @@ namespace OvermorrowMod.Content.Misc
                 else if (frame > targetFrame) frame--;
             }
 
-            // Buildup wobble
             if (openingBuildupTimer > 0)
             {
                 int elapsed = OpeningBuildupDuration - openingBuildupTimer;
@@ -852,7 +884,7 @@ namespace OvermorrowMod.Content.Misc
                 NPC.rotation = (float)System.Math.Sin(elapsed * freq) * strength;
                 wobbleTimer = 0;
             }
-            else if (hasImpacted && !isOpen && frame == 0) // Idle wobble while closed
+            else if (hasImpacted && !isOpen && frame == 0)
             {
                 if (wobbleTimer == 0)
                 {

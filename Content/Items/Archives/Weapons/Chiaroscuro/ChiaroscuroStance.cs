@@ -4,7 +4,6 @@ using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.Interfaces;
 using OvermorrowMod.Core.Items;
-using System.IO;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
@@ -44,16 +43,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 PitchVariance = 0.1f,
             });
 
-        }
-
-        public override void SendExtraAI(BinaryWriter writer)
-        {
-            base.SendExtraAI(writer);
-        }
-
-        public override void ReceiveExtraAI(BinaryReader reader)
-        {
-            base.ReceiveExtraAI(reader);
         }
 
         public ref float AICounter => ref Projectile.ai[0];
@@ -133,18 +122,18 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 return;
 
             const float totalLoopTicks = 30f;
-            const float fadeOutStartTick = 900f;       // 15 seconds * 60 ticks per second
-            const float fadeOutDurationTicks = 180f;   // Fade out duration (~3 seconds)
+            const float fadeOutStartTick = 900f;
+            const float fadeOutDurationTicks = 180f;
 
             if (AICounter >= fadeOutStartTick + fadeOutDurationTicks)
             {
-                AICounter = (int)(fadeOutStartTick + fadeOutDurationTicks); // Clamp max fade out
+                AICounter = (int)(fadeOutStartTick + fadeOutDurationTicks);
             }
 
             float baseGlint = 0f;
             if (AICounter < fadeOutStartTick)
             {
-                float loopTime = (AICounter % totalLoopTicks) / totalLoopTicks; // normalized 0 to 1 over 30 ticks
+                float loopTime = (AICounter % totalLoopTicks) / totalLoopTicks;
                 baseGlint = EasingUtils.EaseInOutBounce(loopTime);
             }
             else
@@ -154,7 +143,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 baseGlint = MathHelper.Lerp(1f, 0f, fadeProgress);
             }
 
-            // For testing, directly assign glintScale and glintOpacity to baseGlint
             float glintScale = baseGlint * 0.6f;
             float glintOpacity = baseGlint;
 

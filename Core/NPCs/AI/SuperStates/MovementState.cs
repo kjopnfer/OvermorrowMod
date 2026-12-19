@@ -1,6 +1,5 @@
 using OvermorrowMod.Common;
 using System.Collections.Generic;
-using System.Linq;
 using Terraria;
 
 namespace OvermorrowMod.Core.NPCs
@@ -15,7 +14,7 @@ namespace OvermorrowMod.Core.NPCs
 
         public override void Enter()
         {
-            currentSubstate = PickSubstate(OvermorrowNPC);
+            currentSubstate = PickSubstate();
 
             HasValidMovement = currentSubstate != null;
             if (HasValidMovement)
@@ -34,7 +33,7 @@ namespace OvermorrowMod.Core.NPCs
         {
             if (currentSubstate == null || currentSubstate.IsFinished)
             {
-                currentSubstate = PickSubstate(OvermorrowNPC);
+                currentSubstate = PickSubstate();
                 HasValidMovement = currentSubstate != null;
                 if (!HasValidMovement)
                 {
@@ -46,14 +45,6 @@ namespace OvermorrowMod.Core.NPCs
             }
 
             currentSubstate?.Update();
-        }
-
-        private BaseMovementState PickSubstate(OvermorrowNPC npc)
-        {
-            if (substates == null || substates.Count == 0)
-                return null;
-
-            return PickWeightedRandom(substates.Where(s => s.CanExecute()).ToList());
         }
     }
 }

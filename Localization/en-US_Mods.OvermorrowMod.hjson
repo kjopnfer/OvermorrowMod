@@ -7,14 +7,16 @@ Keybinds: {
 
 UI: {
 	ReloadBindHint: Reload key unbound: bind one in Controls
-	PlaceTrapHint: Press {0} to place a trap
-	UnboundKey: "[unbound]"
+	PlaceTrapHint: Press {0} to place a Bear Trap
+	PlaceTrapBindHint: Item unbound, assign a key to use!
+	UnboundKey: ?
 	ElementDamage: "{0} {{Keyword:{1}}} affliction"
 
 	ElementPopup: {
 		Burn: ON FIRE!
 		Poison: POISONED!
 		Necrotic: WITHERED!
+		Shock: SHOCKED!
 		CursedInferno: CURSED INFERNO!
 	}
 
@@ -268,6 +270,8 @@ Biomes: {
 	}
 }
 
+DamageClasses.TrapDamageClass.DisplayName: " trap damage"
+
 Buffs: {
 	FlameVortexCooldown: {
 		DisplayName: Flame Vortex Cooldown
@@ -356,6 +360,11 @@ Buffs: {
 			{0} of {1} charges ready
 			'''
 	}
+
+	CohortOfWispsBuff: {
+		DisplayName: Cohort of Wisps
+		Description: The candles will fight for you
+	}
 }
 
 TooltipEntities: {
@@ -425,16 +434,14 @@ TooltipEntities: {
 		DisplayName: Flame Vortex
 
 		Description: {
-			Line0: • Pulls nearby enemies inward
-			Line1: • Deals {Keyword:Burn} damage every {TickInterval}, from {EdgeDamageShare} at the edge up to full damage at the core
-			Line2: • Enemies inside take {BurnDamageTaken} more {Keyword:Burn} damage
-			Line3: • Only one can exist at a time. Creating one inflicts <Debuff:Flame Vortex Cooldown> for {Cooldown}
+			Line0: • Pulls nearby enemies inward, causing them to take {BurnDamageTaken} more {Keyword:Burn} damage
+			Line1: • Only one Flame Vortex can exist at a time
 		}
 	}
 
 	ZauberwerkMop: {
 		DisplayName: Zauberwerk Mop
-		Description.Line0: • Turns around when it hits a wall
+		Description.Line0: • Sweeps across the ground, dealing damage to all enemies in its path
 	}
 
 	CandleBurst: {
@@ -545,66 +552,91 @@ TooltipEntities: {
 }
 
 LoadingTips: {
-	CombatTargeting: {
-		DisplayName: Combat Targeting
-		Description: NPCs prioritize players with higher aggro. Taunts increase it; stealth or invisibility can reduce it.
+	LineOfSight: {
+		DisplayName: Line of Sight
+		Description: Enemies can only notice what they can see. Approach from behind or out of view to choose when a fight begins.
 	}
 
-	HiddenItems: {
-		DisplayName: Hidden Items
-		Description: Certain items can be obtained by clearing rooms or interacting with objects in the environment.
+	AlertIndicators: {
+		DisplayName: Alert Indicators
+		Description: A flashing mark means an enemy is close to noticing you. Back away or break line of sight before it turns hostile.
 	}
 
-	EliteEnemies: {
-		DisplayName: Elite Enemies
-		Description: Some enemies are much stronger than others. Avoiding fighting them if you cannot defeat one.
+	Dodging: {
+		DisplayName: Dodging
+		Description: Dashing through attacks allows you to dodge them. Dash through attacks rather than away to keep up the pressure.
 	}
 
-	EnemyPerception: {
-		DisplayName: Enemy Perception
-		Description: Enemies start passive and become alert when a player is nearby. Staying out of range or using stealth can avoid combat.
+	ElementalBuildup: {
+		DisplayName: Elemental Buildup
+		Description: Each trigger makes an enemy's next meter slower to fill. Try using multiple elements to defeat your enemy as quickly as possible.
 	}
 
-	Scouting: {
-		DisplayName: Scouting
-		Description: Use items that increase your range to help spot threats early and plan your approach.
+	ElementalReactions: {
+		DisplayName: Elemental Reactions
+		Description: Elements may cause an unexpected reaction when mixed together. Experiment with triggering different afflictions to defeat your enemies.
 	}
 
-	SupportEnemies: {
-		DisplayName: Support Enemies
-		Description: Prioritize taking out enemies that buff their allies in order to reduce overall enemy effectiveness.
+	Summoners: {
+		DisplayName: Summoners
+		Description: Some enemies can create an endless swarm of allies. Prioritize defeating them to prevent yourself from being overwhelmed.
 	}
 
-	Barrier: {
-		DisplayName: Barrier
-		Description: NPCs with barrier will absorb damage before their health is affected. Remove it to deal real damage.
+	CombatRooms: {
+		DisplayName: Combat Rooms
+		Description: Combat rooms seal once you commit to the fight. Enter them at your own peril.
 	}
 
-	StealthMechanics: {
-		DisplayName: Stealth Mechanics
-		Description: Stealthed enemies are difficult to spot. Detection gear or status effects can expose them.
+	TimeLimit: {
+		DisplayName: Time Limit
+		Description: Every floor has a time limit. Stay too long and you may end up drawing the attention of something sinister.
 	}
 
-	Rapiers: {
-		DisplayName: Rapiers
-		Description: Rapiers ignore enemy defense equal to twice their damage, use them to gain an advantage against heavily armored enemies
+	LockedDoors: {
+		DisplayName: Locked Doors
+		Description: Keys dropped by enemies open locked doors, where some of the best treasure lies sealed away.
+	}
+
+	Minibosses: {
+		DisplayName: Minibosses
+		Description: Minibosses are far stronger than anything else on a floor but offer the best rewards. Ensure you have plenty of time if you decide to face one.
+	}
+
+	Reloading: {
+		DisplayName: Reloading
+		Description: Reloading during the heat of combat can leave you vulnerable. Ensure you are well prepared and in a safe position to prevent being caught off guard.
+	}
+
+	Rerolls: {
+		DisplayName: Rerolls
+		Description: Not happy with your rewards? Rerolls let you trade them for a new selection. Just try not to spend them all in one place.
+	}
+
+	Rebinds: {
+		DisplayName: Rebinds
+		Description: Not satisfied with how you dash or reload? Rebind them in the controls menu for more convenience.
 	}
 }
 
 Keywords: {
 	Burn: {
 		DisplayName: Burn
-		Description: Burn affliction fills a meter. When full, deals damage and sets the target on fire.
+		Description: Attacks on the target fill a meter. When full, deals a burst of damage and sets the target on fire.
 	}
 
 	Poison: {
 		DisplayName: Poison
-		Description: Poison affliction fills a small meter. When full, the target takes 10% of the meter as damage each second
+		Description: Attacks on the target fill a meter. When full, the target takes damage over time.
 	}
 
 	Necrotic: {
 		DisplayName: Necrotic
-		Description: Necrotic affliction fills a large meter. Bursts for 10% of max life when full. Weaker on bosses
+		Description: Attacks on the target fill a meter. When full, deals damage proportional to the target's max life.
+	}
+
+	Shock: {
+		DisplayName: Shock
+		Description: Attacks on the target fill a meter. When full, hits on the target arc lightning to nearby enemies.
 	}
 
 	Collectible: {
@@ -717,7 +749,7 @@ Items: {
 		DisplayName: Zauberwerk Sweeper
 		Tooltip:
 			'''
-			Emptying a magazine or spending {ManaToCharge} mana summons a <Projectile:Zauberwerk Mop> that sweeps across the ground
+			Emptying a magazine or spending {ManaToCharge} mana summons a <Projectile:Zauberwerk Mop>
 			{Cooldown} cooldown
 			'''
 	}
@@ -839,6 +871,11 @@ Items: {
 	Musket: {
 		DisplayName: Musket
 		Tooltip: "{Keyword:Reload}: Increase accuracy for each block clicked"
+	}
+
+	MagmaStone: {
+		DisplayName: Magma Stone
+		Tooltip: Melee weapons deal {Increase:{BurnPoints}} {Keyword:Burn} affliction
 	}
 
 	PhoenixBlaster: {
@@ -1003,6 +1040,46 @@ Items: {
 		Flavor: Turns out it's really hard to focus if you're dying.
 	}
 
+	TrustyArmband: {
+		DisplayName: Trusty Armband
+		Tooltip: "{Keyword:Vigor}: Gain {CritPerHealthPercent}% critical strike chance for each 1% of health above 80% (up to {MaxCrit}%)"
+		CurrentBonus: Current bonus: {0}% critical strike chance
+	}
+
+	CohortOfWisps: {
+		DisplayName: Cohort of Wisps
+		Tooltip: Summons a Wax Candle to defend you
+	}
+
+	WhisperingCandlestand: {
+		DisplayName: Whispering Candlestand
+		Tooltip: Flings balls of fire at your enemies
+	}
+
+	Fireball: {
+		DisplayName: Fireball
+		Tooltip:
+			'''
+			Conjures a growing fireball to deal explosive damage
+			The flames grow faster the more you move
+			'''
+		Flavor: Feed the flame and watch it rise.
+	}
+
+	WandOfWelding: {
+		DisplayName: Wand of Welding
+		Tooltip: Fires rapid arcs of electricity at nearby enemies
+	}
+
+	RazorgleamStaff: {
+		DisplayName: Razorgleam Staff
+		Tooltip:
+			'''
+			Constructs a star of runic blades
+			Hold down to spin the blades faster, creating a deadly buzzsaw
+			'''
+	}
+
 	Pentacle: {
 		DisplayName: Pentacle
 		Tooltip: Enchants the accessory in the slot above, increasing every number on it by {EnchantBonus}
@@ -1084,6 +1161,33 @@ Items: {
 			'''
 			8% increased movement speed
 			Negates fall damage
+			'''
+	}
+
+	HuntersCap: {
+		DisplayName: Hunter's Cap
+		Tooltip:
+			'''
+			15% faster gun reloads
+			5% increased ranged critical strike chance
+			'''
+	}
+
+	HuntersCoat: {
+		DisplayName: Hunter's Coat
+		Tooltip:
+			'''
+			7% increased ranged damage
+			Increases maximum life by 20
+			'''
+	}
+
+	HuntersTreads: {
+		DisplayName: Hunter's Treads
+		Tooltip:
+			'''
+			8% increased movement speed
+			15% increased trap damage
 			'''
 	}
 
@@ -1178,6 +1282,7 @@ Items: {
 	BeefWellington: {
 		DisplayName: Beef Wellington
 		Tooltip: ""
+		Flavor: I would not recommend eating 9999 of these.
 	}
 
 	Bread: {
@@ -1204,6 +1309,7 @@ Items: {
 	Chocolate: {
 		DisplayName: Chocolate
 		Tooltip: ""
+		Flavor: Chocolate? Chocolate!? CHOCOLAAAATE!!!
 	}
 
 	Coffee: {
@@ -1305,7 +1411,7 @@ Items: {
 	}
 
 	SomethingHeavy: {
-		DisplayName: Something Heavy
+		DisplayName: Heavy Metals
 		Tooltip: ""
 		Flavor: What's heavier? A kilogram of steel or a kilogram of feathers?
 	}
@@ -1313,11 +1419,17 @@ Items: {
 	SugarCubes: {
 		DisplayName: Sugar Cubes
 		Tooltip: ""
+		Flavor: SUGAR... IN WATER.
 	}
 
 	SundropBerry: {
 		DisplayName: Sundrop Berry
 		Tooltip: ""
+		Flavor:
+			'''
+			'Isn't this an egg? Why are you calling it a berry?'
+			'Because it is a berry.'
+			'''
 	}
 
 	WavebreakBadge: {
@@ -1328,6 +1440,7 @@ Items: {
 	Wurst: {
 		DisplayName: Wurst
 		Tooltip: ""
+		Flavor: This is a wurst-case scenario
 	}
 
 	Zinfandel: {
@@ -1363,6 +1476,23 @@ ArmorSets: {
 			'''
 		ThreePieceBonus: Melee hits restore mana equal to {Increase:15%} of damage dealt
 	}
+
+	HunterSet: {
+		DisplayName: Hunter's Set
+		Title: Big Game Hunter
+		TwoPieceName: On the Hunt
+		ThreePieceName: Go for the Kill
+		TwoPieceBonus:
+			'''
+			Ranged hits mark an enemy for 15 seconds, up to a maximum of 1 enemy
+			Your ranged hits on a marked enemy deal {Increase:15%} more damage and have {Increase:+15%} critical strike chance
+			'''
+		ThreePieceBonus:
+			'''
+			Maximum numbers of marks increased to 3
+			Marked enemies below half health take {Increase:10%} more damage from your ranged hits
+			'''
+	}
 }
 
 NPCs: {
@@ -1379,6 +1509,7 @@ NPCs: {
 	BarrierBook.DisplayName: Living Grimoire
 	Test.DisplayName: Test
 	BlasterBook.DisplayName: Living Grimoire
+	BasicBook.DisplayName: Living Grimoire
 	InkWorm.DisplayName: Ink Worm
 	InkWormBody.DisplayName: Ink Worm Body
 	WaxWalker.DisplayName: Wax Walker
@@ -1399,6 +1530,9 @@ NPCs: {
 	GhostCrawler.DisplayName: ???
 	GhostHead.DisplayName: ???
 	Moxley.DisplayName: Moxley
+	SmolBridgeCollision.DisplayName: Smol Bridge Collision
+	SpiralStairLeftCollision.DisplayName: Spiral Stair Left Collision
+	SpiralStairRightCollision.DisplayName: Spiral Stair Right Collision
 }
 
 Dialogue: {
@@ -1426,6 +1560,7 @@ Bestiary: {
 	RatWizard: A rat that learned a single spell from the Archive's stacks. It raises the furniture against intruders and slips through the floor whenever they draw near.
 	AnimatedChair: A humble chair turned hostile, it scrambles after foes with legs meant for more than just support.
 	AnimatedSofa: Once a cozy place to rest, this enchanted armchair now lunges at intruders, proving comfort can be deceiving.
+	BasicBook: A restless tome that darts about like a dragonfly, then rams headlong into anyone who lingers in its path.
 	BarrierBook: This enchanted tome weaves protective barriers for its allies, shielding them from harm with its cryptic magic.
 	BlasterBook: A cursed book that hurls magical bolts at anyone who comes too close, its pages crackle with arcane energy.
 	ClockworkSpider: Powered by a gravity core and precision gears, it crawls along floors and ceilings alike enabling it to patrol even the most vertically complex areas.
@@ -1528,6 +1663,21 @@ Projectiles: {
 	FlameVortex.DisplayName: Flame Vortex
 	ApplicatorSyringe.DisplayName: Applicator Syringe
 	ZauberwerkMop.DisplayName: Zauberwerk Mop
+	CohortOfWispsMinion.DisplayName: Cohort of Wisps
+	CohortFlame.DisplayName: Wisp Flame
+	WhisperFlame.DisplayName: Whisper Flame
+	WhisperBraidFlame.DisplayName: Whisper Flame
+	CandlestandHeld.DisplayName: Whispering Candlestand
+	RazorgleamHeld.DisplayName: Razorgleam Staff
+	RazorgleamShard.DisplayName: Razorgleam Shard
+	RazorgleamShuriken.DisplayName: Razorgleam Star
+	RazorgleamSaw.DisplayName: Razorgleam Saw
+	RazorgleamPiece.DisplayName: Razorgleam Piece
+	FireballHeld.DisplayName: Fireball
+	FireballShot.DisplayName: Fireball
+	FireballBlast.DisplayName: Fireball Blast
+	FlyingTableware.DisplayName: Flying Tableware
+	WandOfWeldingHeld.DisplayName: Wand of Welding
 }
 
 CollectibleBonus: {

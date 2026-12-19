@@ -28,7 +28,6 @@ namespace OvermorrowMod.Core.Globals
         public Item subTrash;
         public bool inSubworldNow;
 
-        // Class loadout staged by the ClassSelection UI right before SubworldSystem.Enter. Consumed in OnEnterWorld.
         public List<Item> pendingClassItems;
 
         public override void LoadData(TagCompound tag)
@@ -192,9 +191,6 @@ namespace OvermorrowMod.Core.Globals
             subTrash = null;
         }
 
-        /// <summary>
-        /// Empties the run inventory and equipment for a new run.
-        /// </summary>
         private void ClearRunItems()
         {
             foreach (Item[] slots in new[] { Player.inventory, Player.armor, Player.dye, Player.miscEquips, Player.miscDyes })

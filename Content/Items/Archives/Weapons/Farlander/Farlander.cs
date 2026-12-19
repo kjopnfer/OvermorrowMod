@@ -68,9 +68,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override void Update(Player player)
         {
-            GunPlayer gunPlayer = player.GetModPlayer<GunPlayer>();
-            float chargeProgress = Utils.Clamp(gunPlayer.FarlanderCharge / 120f, 0, 1);
-
             if (ShotsFired < MaxShots) player.scope = true;
         }
 
@@ -86,12 +83,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override void DrawGunOnShoot(Player player, SpriteBatch spriteBatch, Color lightColor, float shootCounter, float maxShootTime)
         {
-            Vector2 directionOffset = Vector2.Zero;
-            if (player.direction == -1)
-            {
-                directionOffset = new Vector2(0, -10);
-            }
-
             if (shootCounter > maxShootTime - 9)
             {
                 Vector2 muzzleDirectionOffset = player.direction == -1 ? new Vector2(48, 4) : new Vector2(48, -4);

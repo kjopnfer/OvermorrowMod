@@ -13,25 +13,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
     {
         public override string Texture => AssetDirectory.Empty;
 
-        /// <summary>
-        /// Maximum speed that the star moves.
-        /// </summary>
-        private float driftSpeed = 0.25f;
-
-        /// <summary>
-        /// Distance that the stars detect eah other.
-        /// </summary>
+        private float maxSpeed = 0.25f;
         private float separationDistance = ModUtils.TilesToPixels(6);
-
-        /// <summary>
-        /// The strength in which the stars drift away from each other when close.
-        /// Higher values create stronger push.
-        /// </summary>
         private float separationForce = 5f;
-
-        /// <summary>
-        /// How strongly the stars are pulled towards enemies. Reducing gives more influence to separation.
-        /// </summary>
         private float enemyAttractionForce = 0.15f;
 
         public override void SetDefaults()
@@ -84,7 +68,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             }
             else
             {
-                // Floating behavior when no targets
                 float time = Main.GameUpdateCount * 0.02f + Projectile.whoAmI * 0.5f;
                 Vector2 floatDirection = new Vector2(
                     (float)Math.Sin(time) * 0.3f,
@@ -124,11 +107,10 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 Projectile.velocity += separationVector * separationForce;
             }
 
-            // Speed limiting
-            if (Projectile.velocity.Length() > driftSpeed)
+            if (Projectile.velocity.Length() > maxSpeed)
             {
                 Projectile.velocity.Normalize();
-                Projectile.velocity *= driftSpeed;
+                Projectile.velocity *= maxSpeed;
             }
 
             Projectile.rotation += 0.02f;

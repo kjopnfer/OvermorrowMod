@@ -171,7 +171,7 @@ namespace OvermorrowMod.Content.Projectiles.Archives
         {
             int size = (int)MathHelper.Lerp(Projectile.width, BurstRadius, MathHelper.Clamp(Timer / 18f, 0f, 1f));
             hitbox.Width = size;
-            hitbox.Height = size ;
+            hitbox.Height = size;
             hitbox.X = (int)(Projectile.Center.X - size / 2f);
             hitbox.Y = (int)(Projectile.Center.Y - size / 2f);
         }
@@ -237,7 +237,6 @@ namespace OvermorrowMod.Content.Projectiles.Archives
             Vector2 drawPos = Projectile.Center - Main.screenPosition;
             float spin = Timer * 0.1f;
 
-            // Opening flash
             float flashT = MathHelper.Clamp(Timer / (float)FlashDuration, 0f, 1f);
             if (flashT < 1f)
             {

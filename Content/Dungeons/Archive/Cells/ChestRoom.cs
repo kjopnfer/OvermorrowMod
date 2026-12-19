@@ -21,6 +21,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         public override int CellWidth => 1;
         public override int CellHeight => 1;
 
+        public override string MapIcon => "Treasure";
+
         public override RoomType Type => RoomType.Chest;
 
         protected override IReadOnlySet<string> AcceptedTags(Direction side) => side is Direction.Left or Direction.Right ? ArchiveTags.FloorPath : null;

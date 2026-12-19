@@ -20,16 +20,10 @@ using Terraria.UI.Chat;
 
 namespace OvermorrowMod.Core.UI
 {
-    /// <summary>
-    /// Three-slot reward picker that pops up above an opened <see cref="IRewardSource"/>.
-    /// </summary>
     public class RewardSelection : UIState
     {
         public static bool visible = false;
 
-        /// <summary>
-        /// True once the pop-out animation has fully settled and the picker is not fading out.
-        /// </summary>
         public static bool IsInteractive { get; private set; }
 
         public IRewardSource source;
@@ -157,14 +151,9 @@ namespace OvermorrowMod.Core.UI
                 launchSoundPlayed[i] = false;
             }
 
-            if (confirmButton != null)
-                confirmButton.animOpacity = 0f;
-
-            if (denyButton != null)
-                denyButton.animOpacity = 0f;
-
-            if (rerollButton != null)
-                rerollButton.animOpacity = 0f;
+            confirmButton.animOpacity = 0f;
+            denyButton.animOpacity = 0f;
+            rerollButton.animOpacity = 0f;
 
             IsInteractive = false;
             visible = true;
@@ -198,15 +187,12 @@ namespace OvermorrowMod.Core.UI
             hasLastAnchor = false;
             for (int i = 0; i < slots.Length; i++)
             {
-                if (slots[i] != null)
-                {
-                    slots[i].selected = false;
-                    slots[i].animOpacity = 0f;
-                }
+                slots[i].selected = false;
+                slots[i].animOpacity = 0f;
             }
-            if (confirmButton != null) confirmButton.animOpacity = 0f;
-            if (denyButton != null) denyButton.animOpacity = 0f;
-            if (rerollButton != null) rerollButton.animOpacity = 0f;
+            confirmButton.animOpacity = 0f;
+            denyButton.animOpacity = 0f;
+            rerollButton.animOpacity = 0f;
             doorCloseTimer = 0;
             pendingItemIds = null;
         }
@@ -230,7 +216,7 @@ namespace OvermorrowMod.Core.UI
                     source.ClaimReward(itemId);
                     SoundEngine.PlaySound(SoundID.Coins);
                 }
-                else // Deny
+                else
                 {
                     source.DeclineReward();
                 }
@@ -303,13 +289,12 @@ namespace OvermorrowMod.Core.UI
             UpdateFlight();
             if (!visible) return;
 
-            // Cache chest world position
             if (source != null && source.RewardSourceActive)
             {
                 lastWorldAnchor = source.RewardAnchor;
                 hasLastAnchor = true;
             }
-            else if (!isClosing)
+            else
             {
                 isClosing = true;
             }
@@ -347,8 +332,6 @@ namespace OvermorrowMod.Core.UI
 
             IsInteractive = !isClosing && popoutTimer >= OpenAnimationTicks;
 
-            // World-to-UI: chest center for the launch start, and chest +
-            // vertical offset for the row of landing positions.
             Vector2 chestUI = WorldToUI(lastWorldAnchor);
             Vector2 rowCenterUI = WorldToUI(lastWorldAnchor + new Vector2(0, -VerticalOffsetAboveChest));
             int totalWidth = SlotWidth * 3 + SlotSpacing * 2;
@@ -359,7 +342,6 @@ namespace OvermorrowMod.Core.UI
 
             for (int i = 0; i < slots.Length; i++)
             {
-                // Landing position in UI space for this slot.
                 float finalX = rowCenterUI.X - totalWidth / 2f + SlotWidth / 2f + i * (SlotWidth + SlotSpacing);
                 Vector2 finalPos = new Vector2(finalX, rowCenterUI.Y);
 
@@ -371,22 +353,19 @@ namespace OvermorrowMod.Core.UI
 
                 if (slotAnimTimer < 0)
                 {
-                    // Not yet launched
                     slotPos = chestUI;
                     popOpacity = 0f;
                 }
                 else if (slotAnimTimer < PopoutFlightTicks)
                 {
-                    // Mid-flight
                     float t = slotAnimTimer / (float)PopoutFlightTicks;
                     Vector2 lerp = Vector2.Lerp(chestUI, finalPos, t);
                     float arc = -PopoutArcHeight * 4f * t * (1f - t);
                     slotPos = lerp + new Vector2(0, arc);
-                    popOpacity = MathHelper.Clamp(t * 2f, 0f, 1f); // fade in over first half
+                    popOpacity = MathHelper.Clamp(t * 2f, 0f, 1f);
                 }
                 else
                 {
-                    // Land
                     slotPos = finalPos;
                     popOpacity = 1f;
                 }
@@ -426,11 +405,6 @@ namespace OvermorrowMod.Core.UI
             button.animOpacity = holderOpacity;
         }
 
-        /// <summary>
-        /// World position to UI-coordinate position. Applies game zoom
-        /// around the screen center and divides by UI scale so the result
-        /// lands in the same coord space the UIState uses for Left/Top.
-        /// </summary>
         private static Vector2 WorldToUI(Vector2 worldPos)
         {
             Vector2 result = (worldPos - Main.screenPosition) * Main.GameViewMatrix.Zoom;

@@ -5,6 +5,7 @@ using OvermorrowMod.Common.Input;
 using OvermorrowMod.Common.Items;
 using OvermorrowMod.Common.Tooltips;
 using OvermorrowMod.Core.Interfaces;
+using OvermorrowMod.Core.Items;
 using OvermorrowMod.Core.Items.Accessories;
 using OvermorrowMod.Core.Loot;
 using System.Collections.Generic;
@@ -18,7 +19,7 @@ using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 {
-    [Loot(ItemType.Generic, Rarity.Rare)]
+    [Loot(ItemType.Ranged, Rarity.Rare)]
     public class BearTrap : OvermorrowAccessory, ITooltipEntities
     {
         private static readonly Stat TrapDamage = Stat.Flat(30);
@@ -42,7 +43,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
                     [Language.GetTextValue(path + ".Description.Line0"), Language.GetTextValue(path + ".Description.Line1")],
                     "{TrapDamage}",
                     ProjectileTooltipType.Trap,
-                    DamageClass.Generic),
+                    ModContent.GetInstance<TrapDamageClass>()),
             ];
         }
 
@@ -69,9 +70,13 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
         public override void ModifyTooltips(List<TooltipLine> tooltips)
         {
-            string key = OvermorrowKeybinds.PlaceTrapKey?.GetAssignedKeys().FirstOrDefault() ?? Language.GetTextValue(LocalizationPath.UI + "UnboundKey");
+            string key = OvermorrowKeybinds.PlaceTrapKey?.GetAssignedKeys().FirstOrDefault();
+            // A color tag's text ends at its first ']', so the closing bracket gets its own tag.
+            string keyText = $"[c/808080:[{key ?? Language.GetTextValue(LocalizationPath.UI + "UnboundKey")}][c/808080:]]";
             int index = tooltips.FindLastIndex(line => line.Mod == "Terraria" && line.Name.StartsWith("Tooltip"));
-            tooltips.Insert(index + 1, new TooltipLine(Mod, "PlaceTrapHint", Language.GetTextValue(LocalizationPath.UI + "PlaceTrapHint", key)));
+            tooltips.Insert(index + 1, new TooltipLine(Mod, "TooltipPlaceTrapHint", Language.GetTextValue(LocalizationPath.UI + "PlaceTrapHint", keyText)));
+            if (key == null)
+                tooltips.Insert(index + 2, new TooltipLine(Mod, "TooltipPlaceTrapBindHint", $"[c/969696:{Language.GetTextValue(LocalizationPath.UI + "PlaceTrapBindHint")}]"));
         }
 
         private void GainTrap(Player player)
@@ -94,7 +99,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
             held--;
             int trapType = ModContent.ProjectileType<PlacedBearTrap>();
-            int damage = (int)player.GetTotalDamage(DamageClass.Generic).ApplyTo(Value(TrapDamage));
+            int damage = (int)player.GetTotalDamage<TrapDamageClass>().ApplyTo(Value(TrapDamage));
             Projectile trap = Projectile.NewProjectileDirect(player.GetSource_Accessory(Item), player.Bottom - new Vector2(0, PlacedBearTrap.Height / 2f), Vector2.Zero, trapType, damage, 0f, player.whoAmI);
             ((PlacedBearTrap)trap.ModProjectile).StunTicks = Ticks(StunDuration);
             SoundEngine.PlaySound(SoundID.Dig, player.Bottom);

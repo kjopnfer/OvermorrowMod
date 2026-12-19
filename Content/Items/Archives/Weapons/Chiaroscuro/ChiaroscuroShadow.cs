@@ -20,10 +20,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
     {
         public override string Texture => AssetDirectory.ArchiveProjectiles + "ChiaroscuroProjectile";
 
-        public int maxTimeLeft;
-        public float animationDuration = 0.7f;
-
-        public Player.CompositeArmStretchAmount stretch = Player.CompositeArmStretchAmount.Full;
         public Player Owner => Main.player[Projectile.owner];
         public WeaponType WeaponType => WeaponType.Rapier;
         public override void SetDefaults()
@@ -52,8 +48,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 PitchVariance = 0.2f
             });
 
-            //Projectile.timeLeft = (int)(Projectile.timeLeft * (1f / Owner.GetTotalAttackSpeed(DamageClass.Melee)));
-            //maxTimeLeft = Projectile.timeLeft;
             int existingShadows = 0;
             for (int i = 0; i < Main.maxProjectiles; i++)
             {
@@ -64,14 +58,13 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 }
             }
 
-            shadowIndex = existingShadows % 3; // Limit to 3 positions
+            shadowIndex = existingShadows % 3;
 
-            // Define the different anchor positions
             Vector2[] positions = new Vector2[]
             {
-                new(-40, -60),     // Left side
-                new(40, -60) ,      // Right side
-                new(0, -105)     // Center/above
+                new(-40, -60),
+                new(40, -60),
+                new(0, -105)
             };
 
             anchorOffset = positions[shadowIndex];
@@ -127,7 +120,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                     scale = 1f;
                     if (AttackTarget == null || !AttackTarget.active)
                     {
-                        // Target is gone, return to invisible
                         AIState = (int)AIStates.Invisible;
                         AttackTarget = null;
                         AICounter = 0;
@@ -144,53 +136,42 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
                         attackStartPos = Owner.MountedCenter + anchorOffset;
 
-                        // Define the preset positions
                         Vector2[] positions = new Vector2[]
                         {
-                            new(-80, -100),     // Left side
-                            new(80, -100),      // Right side
-                            new(0, -145)       // Center/above
+                            new(-80, -100),
+                            new(80, -100),
+                            new(0, -145)
                         };
 
-                        // Calculate angle from target to player to determine rotation
-                        Vector2 targetToPlayer = -Vector2.Normalize(Owner.Center - AttackTarget.Center);
-                        float rotationAngle = targetToPlayer.ToRotation() + MathHelper.PiOver2; // +90° to align properly
-
-                        // Rotate the position based on player's location relative to target
+                        Vector2 playerToTarget = Vector2.Normalize(AttackTarget.Center - Owner.Center);
+                        float rotationAngle = playerToTarget.ToRotation() + MathHelper.PiOver2;
                         Vector2 selectedPosition = positions[shadowIndex].RotatedBy(rotationAngle);
 
-                        // Store the final attack position
                         Projectile.localAI[0] = selectedPosition.X;
                         Projectile.localAI[1] = selectedPosition.Y;
                     }
 
-                    // Use the stored attack position
                     Vector2 attackOffset = new Vector2(Projectile.localAI[0], Projectile.localAI[1]);
-                    Vector2 attackPos = AttackTarget.Center + attackOffset; // Position around target
+                    Vector2 attackPos = AttackTarget.Center + attackOffset;
                     Vector2 attackDirection = Vector2.Normalize(AttackTarget.Center - attackPos);
+                    Vector2 stabPos = AttackTarget.Center + attackDirection * -30f;
 
-                    // Maintain rotation throughout the entire attack
                     Projectile.rotation = attackDirection.ToRotation() + MathHelper.PiOver2;
 
                     if (AICounter < 20)
                     {
-                        // Move to attack position
                         float progress = AICounter / 20f;
                         Projectile.Center = Vector2.Lerp(attackStartPos, attackPos, EasingUtils.EaseOutCirc(progress));
                     }
                     else if (AICounter < 40)
                     {
-                        // Stab toward target
                         float progress = (AICounter - 20f) / 20f;
-                        Vector2 stabPos = AttackTarget.Center + attackDirection * -30f; // Position past target
                         Projectile.Center = Vector2.Lerp(attackPos, stabPos, EasingUtils.EaseOutBack(progress));
                     }
                     else if (AICounter < 60)
                     {
-                        // Return to start position
                         float progress = (AICounter - 40f) / 20f;
-                        Vector2 currentStabPos = AttackTarget.Center + attackDirection * -30f;
-                        Projectile.Center = Vector2.Lerp(currentStabPos, attackPos, EasingUtils.EaseOutCirc(progress));
+                        Projectile.Center = Vector2.Lerp(stabPos, attackPos, EasingUtils.EaseOutCirc(progress));
                         Projectile.Opacity = MathHelper.Lerp(1f, 0f, MathHelper.Clamp(AICounter - 40, 0, 20f) / 20f);
                     }
                     if (AICounter++ >= 60)

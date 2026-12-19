@@ -1,6 +1,5 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
-using System.Linq;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
@@ -8,7 +7,7 @@ using Terraria.ObjectData;
 
 namespace OvermorrowMod.Content.Tiles.Archives
 {
-    public class ArchiveBanner : ModTile
+    public class LegLamp : ModTile
     {
         public override string Texture => AssetDirectory.ArchiveTiles + Name;
         public override bool CanExplode(int i, int j) => false;
@@ -16,22 +15,31 @@ namespace OvermorrowMod.Content.Tiles.Archives
         {
             Main.tileFrameImportant[Type] = true;
             Main.tileNoAttach[Type] = true;
+            Main.tileLighted[Type] = true;
 
-            TileObjectData.newTile.AnchorWall = true;
-
-            TileObjectData.newTile.Width = 4;
-            TileObjectData.newTile.Height = 9;
-            TileObjectData.newTile.CoordinateHeights = Enumerable.Repeat(16, TileObjectData.newTile.Height).ToArray();
+            TileObjectData.newTile.Width = 2;
+            TileObjectData.newTile.Height = 3;
+            TileObjectData.newTile.CoordinateHeights = [16, 16, 16];
 
             TileObjectData.newTile.UsesCustomCanPlace = true;
-            TileObjectData.newTile.Origin = new Point16(0, 0);
+            TileObjectData.newTile.Origin = new Point16(0, 2);
 
             TileObjectData.newTile.CoordinateWidth = 16;
             TileObjectData.newTile.CoordinatePadding = 2;
 
             TileObjectData.addTile(Type);
 
-            AddMapEntry(new Color(199, 158, 59));
+            AddMapEntry(new Color(209, 113, 46));
+
+            ArchiveLights.LightTileTypes.Add(Type);
+        }
+
+        public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
+        {
+            float brightness = ArchiveLights.GetBrightness(i, j);
+            r = 0.6f * brightness;
+            g = 0.45f * brightness;
+            b = 0f;
         }
     }
 }

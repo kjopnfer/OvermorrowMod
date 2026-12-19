@@ -55,7 +55,8 @@ namespace OvermorrowMod.Common.Items.Guns
                 for (int i = 0; i < ClickZones.Count; i++)
                 {
                     var zone = ClickZones[i];
-                    bool inRange = clickPercentage >= zone.StartPercentage && clickPercentage <= zone.EndPercentage;
+                    var (start, end) = ZoneBounds(zone);
+                    bool inRange = clickPercentage >= start && clickPercentage <= end;
                     bool alreadyClicked = zone.HasClicked;
 
                     if (!alreadyClicked && inRange)

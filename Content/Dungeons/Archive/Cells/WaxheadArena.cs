@@ -13,6 +13,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public override bool IsArena => true;
 
+        public override string MapIcon => "Boss";
+
         protected override string AsepritePath => AssetDirectory.GrandArchives + "WaxheadArena.aseprite";
 
         protected override int MinibossType => ModContent.NPCType<Waxhead>();

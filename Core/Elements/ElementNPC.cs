@@ -17,6 +17,7 @@ namespace OvermorrowMod.Core.Elements
         public int Timer;
         public int Owner;
         public bool Triggered;
+        public int Cooldown;
 
         public ElementDefinition Definition => ElementDefinition.Of(Type);
 
@@ -51,8 +52,6 @@ namespace OvermorrowMod.Core.Elements
         private readonly float[] exposure = new float[ElementPoints.Count];
         private readonly uint[] exposedUntil = new uint[ElementPoints.Count];
 
-        public IReadOnlyList<ElementMeter> Meters => meters;
-
         /// <summary>
         /// Expires after the next update.
         /// </summary>
@@ -86,6 +85,8 @@ namespace OvermorrowMod.Core.Elements
                 meters.Add(meter);
             }
 
+            if (meter.Triggered && !meter.Definition.RefillsWhileTriggered) return;
+
             meter.Points += points * Main.rand.NextFloat(1f - PointVariation, 1f + PointVariation);
             meter.Owner = owner;
             meter.TicksSinceHit = 0;
@@ -112,6 +113,21 @@ namespace OvermorrowMod.Core.Elements
 
         public void Remove(ElementType type) => meters.RemoveAll(m => m.Type == type);
 
+        public override void OnHitByItem(NPC npc, Player player, Item item, NPC.HitInfo hit, int damageDone) => HitWhileTriggered(npc);
+
+        public override void OnHitByProjectile(NPC npc, Projectile projectile, NPC.HitInfo hit, int damageDone)
+        {
+            if (projectile.GetGlobalProjectile<ElementProjectile>().ProcsShock) HitWhileTriggered(npc);
+        }
+
+        private void HitWhileTriggered(NPC npc)
+        {
+            foreach (ElementMeter meter in meters)
+            {
+                if (meter.Triggered) meter.Definition.OnHitWhileTriggered(npc, meter);
+            }
+        }
+
         public override void PostAI(NPC npc)
         {
             foreach (ElementMeter meter in meters.ToArray())
@@ -122,6 +138,11 @@ namespace OvermorrowMod.Core.Elements
             }
 
             meters.RemoveAll(m => m.Points <= 0f);
+        }
+
+        public override void DrawEffects(NPC npc, ref Color drawColor)
+        {
+            foreach (ElementMeter meter in meters) meter.Definition.DrawEffects(npc, meter, ref drawColor);
         }
 
         public override void PostDraw(NPC npc, SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)

@@ -2,7 +2,7 @@ using System;
 
 namespace OvermorrowMod.Core.Elements
 {
-    public enum ElementType { Burn, Poison, Necrotic }
+    public enum ElementType { Burn, Poison, Necrotic, Shock }
 
     public readonly record struct ElementHit(ElementType Type, float Points);
 
