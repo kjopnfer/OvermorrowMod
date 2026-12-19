@@ -6,6 +6,7 @@ using OvermorrowMod.Content.Biomes;
 using OvermorrowMod.Content.Items.Archives;
 using OvermorrowMod.Content.Particles;
 using OvermorrowMod.Core.Dodging;
+using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.NPCs;
 using OvermorrowMod.Core.Particles;
 using ReLogic.Content;
@@ -135,6 +136,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             SpawnWickFlame();
             BurnPlayers();
             BurnGroundFires();
+            BlockPlayer();
         }
 
         private void Fight()
@@ -206,6 +208,48 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     onHit?.Invoke(player);
                 }
             }
+        }
+
+        private void BlockPlayer()
+        {
+            Player player = Main.LocalPlayer;
+            if (Main.dedServ || !Awake || death != null || player.dead || player.GetModPlayer<DashPlayer>().Dashing) return;
+
+            Rectangle body = BodyBlock();
+            if (!player.Hitbox.Intersects(body)) return;
+
+            int side = player.Center.X < body.Center.X ? -1 : 1;
+            if (!TryPushOut(player, body, side))
+                TryPushOut(player, body, -side);
+        }
+
+        private Rectangle BodyBlock()
+        {
+            float left = Rig.Hip.X - NPC.width / 2f;
+            float right = Rig.Hip.X + NPC.width / 2f;
+
+            (WaxheadRig.Foot back, WaxheadRig.Foot front) = Rig.BackAndFront();
+            foreach (WaxheadRig.Foot foot in new[] { back, front })
+            {
+                if (foot.InAir) continue;
+
+                left = Math.Min(left, foot.Position.X - 12);
+                right = Math.Max(right, foot.Position.X + 12);
+            }
+
+            return new Rectangle((int)left, (int)NPC.Top.Y, (int)(right - left), NPC.height);
+        }
+
+        private static bool TryPushOut(Player player, Rectangle body, int side)
+        {
+            float x = side > 0 ? body.Right : body.Left - player.width;
+            if (Collision.SolidCollision(new Vector2(x, player.position.Y), player.width, player.height)) return false;
+
+            player.position.X = x;
+            if (player.velocity.X * side < 0)
+                player.velocity.X = 0;
+
+            return true;
         }
 
         public void TrackFire(FirePuff puff, int source) => fireHitboxes.Add((puff, source));
