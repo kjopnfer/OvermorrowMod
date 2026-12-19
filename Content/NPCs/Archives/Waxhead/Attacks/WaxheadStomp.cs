@@ -73,8 +73,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
 
             int tick = (int)++OvermorrowNPC.AICounter;
-            if (tick <= 44)
-                DodgeThreats.Warn(source, StompArea(landAt), 45 - tick);
+            if (tick <= 48)
+                DodgeThreats.Warn(source, StompArea(landAt), 49 - tick);
 
             if (tick <= 34)
             {
@@ -129,8 +129,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 phase = Phase.Return;
             }
 
-            if (tick >= 45 && tick <= 52)
-                Waxhead.HitPlayers(source, StompArea(foot.Position), NPC.damage);
+            if (tick >= 49 && tick <= 52)
+                Waxhead.HitPlayers(source, StompArea(landAt), NPC.damage);
         }
 
         private Rectangle StompArea(Vector2 footAt) => new((int)footAt.X - 36, (int)footAt.Y - 24, 72, (int)(Rig.GroundAt(footAt.X) - footAt.Y) + 24);
