@@ -107,7 +107,7 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
 
         public override void OnEnter()
         {
-            LoadingScreenTooltips.Reset(TipSource.JermaQuotes);
+            LoadingScreenTooltips.Reset(TipSource.ArchiveTips);
             TitleCardManager.ShowTitleWithTimer(TitleCardText);
             base.OnEnter();
         }
@@ -115,7 +115,7 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
         public override void OnExit()
         {
             RunSave.WaitForPendingSave();
-            LoadingScreenTooltips.Reset(TipSource.JermaQuotes);
+            LoadingScreenTooltips.Reset(TipSource.ArchiveTips);
             TitleCardManager.Hide();
             base.OnExit();
         }
