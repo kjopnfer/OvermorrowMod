@@ -5,6 +5,7 @@ using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Biomes;
 using OvermorrowMod.Content.Items.Archives;
 using OvermorrowMod.Content.Particles;
+using OvermorrowMod.Content.Tiles.Archives;
 using OvermorrowMod.Core.Dodging;
 using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.NPCs;
@@ -315,12 +316,17 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
         }
 
-        public void ShakeScreen(Vector2 source, float strength) => Main.instance.CameraModifiers.Add(new PunchCameraModifier(source, Main.rand.NextVector2Unit(), strength, 30f, 14, 2000f));
+        public void ShakeScreen(Vector2 source, float strength)
+        {
+            Main.instance.CameraModifiers.Add(new PunchCameraModifier(source, Main.rand.NextVector2Unit(), strength, 30f, 14, 2000f));
+            ChandelierSway.Shake(source, strength);
+        }
 
         public void RollScreen(Vector2 source, float strength)
         {
             Main.instance.CameraModifiers.Add(new PunchCameraModifier(source, Vector2.UnitY, strength, 4.8f, 45, 1200f));
             Main.instance.CameraModifiers.Add(new PunchCameraModifier(source, Vector2.UnitX, strength * 0.3f, 7.9f, 45, 1200f));
+            ChandelierSway.Shake(source, strength);
         }
 
         private void SpawnWickFlame()
