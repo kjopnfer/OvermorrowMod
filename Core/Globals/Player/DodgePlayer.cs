@@ -1,0 +1,167 @@
+using Microsoft.Xna.Framework;
+using OvermorrowMod.Common;
+using OvermorrowMod.Core.Dodging;
+using System.Collections.Generic;
+using Terraria;
+using Terraria.ModLoader;
+
+namespace OvermorrowMod.Core.Globals
+{
+    public class DodgePlayer : ModPlayer
+    {
+        public const int EarlyWindow = 18;
+        public const int NearMiss = 32;
+        public const int Lookahead = 14;
+
+        private readonly HashSet<int> pendingThreats = [];
+        private readonly HashSet<int> earlyThreats = [];
+        private readonly HashSet<int> settledThreats = [];
+        private readonly HashSet<int> settledNPCs = [];
+
+        private int hurtImmuneTicks;
+
+        public string Result { get; private set; }
+        public uint ResultTick { get; private set; }
+
+        public Rectangle NearMissBox
+        {
+            get
+            {
+                Rectangle box = Player.Hitbox;
+                box.Inflate(NearMiss, NearMiss);
+                return box;
+            }
+        }
+
+        private bool DashImmune => Player.GetModPlayer<DashPlayer>().DodgeImmune;
+
+        private bool CanEarnCredit => DashImmune && hurtImmuneTicks == 0;
+
+        private bool IsLocal => Player.whoAmI == Main.myPlayer;
+
+        public override void OnEnterWorld()
+        {
+            pendingThreats.Clear();
+            earlyThreats.Clear();
+            settledThreats.Clear();
+            settledNPCs.Clear();
+        }
+
+        public override void PostHurt(Player.HurtInfo info) => hurtImmuneTicks = Player.immuneTime;
+
+        public override void OnHitByNPC(NPC npc, Player.HurtInfo hurtInfo) => settledNPCs.Add(npc.whoAmI);
+
+        public override void OnHitByProjectile(Projectile proj, Player.HurtInfo hurtInfo) => proj.GetGlobalProjectile<DodgeProjectile>().Settled = true;
+
+        public void DashStarted()
+        {
+            if (!IsLocal) return;
+
+            settledNPCs.Clear();
+            foreach ((int source, DodgeWarning warning) in DodgeThreats.Warnings)
+            {
+                if (settledThreats.Contains(source) || !warning.Area.Intersects(Player.Hitbox)) continue;
+
+                if (warning.TicksUntilHit <= EarlyWindow)
+                {
+                    pendingThreats.Add(source);
+                    earlyThreats.Remove(source);
+                }
+                else if (!pendingThreats.Contains(source))
+                    earlyThreats.Add(source);
+            }
+
+            foreach (Projectile projectile in Main.ActiveProjectiles)
+            {
+                if (IsThreat(projectile, out DodgeProjectile dodge) && HeadingAtPlayer(projectile)) dodge.OnCourse = true;
+            }
+        }
+
+        public void Landed(int source, Rectangle area)
+        {
+            if (Player.dead || settledThreats.Contains(source)) return;
+
+            bool pending = pendingThreats.Remove(source);
+            if (area.Intersects(Player.Hitbox))
+            {
+                settledThreats.Add(source);
+                if (CanEarnCredit) Credit("passed through");
+            }
+            else if (pending || CanEarnCredit && area.Intersects(NearMissBox))
+            {
+                settledThreats.Add(source);
+                if (hurtImmuneTicks == 0) Credit(pending ? "left the area" : "near miss");
+            }
+            else if (earlyThreats.Remove(source))
+                ShowResult("Too early");
+        }
+
+        public override void PostUpdate()
+        {
+            if (hurtImmuneTicks > 0) hurtImmuneTicks--;
+            if (!IsLocal || Player.dead) return;
+
+            foreach (Projectile projectile in Main.ActiveProjectiles)
+            {
+                if (!IsThreat(projectile, out DodgeProjectile dodge)) continue;
+
+                if (CanEarnCredit && projectile.Colliding(projectile.Hitbox, NearMissBox))
+                {
+                    dodge.Settled = true;
+                    Credit(projectile.Colliding(projectile.Hitbox, Player.Hitbox) ? "passed through" : "near miss");
+                }
+                else if (dodge.OnCourse && MovingAway(projectile))
+                {
+                    dodge.Settled = true;
+                    if (hurtImmuneTicks == 0) Credit("shot on course");
+                }
+            }
+
+            if (!CanEarnCredit) return;
+
+            foreach (NPC npc in Main.ActiveNPCs)
+            {
+                if (settledNPCs.Contains(npc.whoAmI) || !npc.Hitbox.Intersects(NearMissBox) || !Striking(npc)) continue;
+
+                settledNPCs.Add(npc.whoAmI);
+                Credit(npc.Hitbox.Intersects(Player.Hitbox) ? "passed through" : "near miss");
+            }
+        }
+
+        private static bool IsThreat(Projectile projectile, out DodgeProjectile dodge)
+        {
+            dodge = projectile.GetGlobalProjectile<DodgeProjectile>();
+            return projectile.hostile && projectile.damage > 0 && !dodge.Settled;
+        }
+
+        private bool HeadingAtPlayer(Projectile projectile)
+        {
+            for (int tick = 0; tick <= Lookahead; tick++)
+            {
+                Rectangle ahead = projectile.Hitbox;
+                ahead.Offset((projectile.velocity * tick).ToPoint());
+                if (ahead.Intersects(tick == 0 ? NearMissBox : Player.Hitbox)) return true;
+            }
+
+            return false;
+        }
+
+        private bool MovingAway(Projectile projectile) => Vector2.Dot(Player.Center - projectile.Center, projectile.velocity) < 0;
+
+        private bool Striking(NPC npc)
+        {
+            int cooldownSlot = -1;
+            return !npc.friendly && npc.damage > 0 && Targets(npc) && NPCLoader.CanHitPlayer(npc, Player, ref cooldownSlot);
+        }
+
+        private bool Targets(NPC npc) => npc.ModNPC is OvermorrowNPC overmorrow ? overmorrow.TargetingModule.Target == Player : npc.target == Player.whoAmI;
+
+        private void Credit(string reason) => ShowResult("Credit: " + reason);
+
+        private void ShowResult(string result)
+        {
+            Result = result;
+            ResultTick = Main.GameUpdateCount;
+        }
+    }
+}

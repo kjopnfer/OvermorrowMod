@@ -36,6 +36,8 @@ namespace OvermorrowMod.Core.Globals
 
         public int Charges => charges;
 
+        public bool DodgeImmune => dodgeTicksLeft > 0;
+
         /// <summary>
         /// 1 while charges are spent and the recharge hasn't started, falling to 0 as the charges refill.
         /// </summary>
@@ -51,7 +53,7 @@ namespace OvermorrowMod.Core.Globals
 
         private bool Dodged()
         {
-            if (dodgeTicksLeft == 0) return false;
+            if (!DodgeImmune) return false;
 
             Player.immune = true;
             Player.immuneTime = Math.Max(Player.immuneTime, DodgedHitImmuneTicks);
@@ -107,6 +109,7 @@ namespace OvermorrowMod.Core.Globals
             sliding = false;
             Player.timeSinceLastDashStarted = 0;
             SpawnStartDust();
+            Player.GetModPlayer<DodgePlayer>().DashStarted();
         }
 
         private bool ConsumeDoubleTap(bool pressed, Cardinal direction)
