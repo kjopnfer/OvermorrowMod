@@ -57,7 +57,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public Vector2 TargetCenter { get; private set; }
         public float TargetDistance => Math.Abs(TargetCenter.X - Rig.Hip.X);
         public bool TargetBehind => (TargetCenter.X - Rig.Hip.X) * Rig.Facing < -24;
-        public bool CanAttack => Awake && AttackCooldown <= 0 && !BackingOff && !TargetBehind && !FlameReady;
+        public bool ReadyToAttack => Awake && AttackCooldown <= 0 && !BackingOff && !FlameReady;
+        public bool CanAttack => ReadyToAttack && !TargetBehind;
         public int BackOffDistance => FlameReady ? 450 : 380;
 
         public bool TargetChasing => TargetingModule.Target is Entity target && target.velocity.X * Math.Sign(Rig.Hip.X - target.Center.X) > 1;
@@ -94,7 +95,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override List<BaseMovementState> InitializeMovementStates() => [new WaxheadWalk(this), new WaxheadTurn(this), new WaxheadBackOff(this), new WaxheadEscapeCorner(this)];
 
-        public override List<BaseAttackState> InitializeAttackStates() => [new WaxheadFlailThrow(this), new WaxheadStomp(this), new WaxheadOverheadSlam(this), new WaxheadLeap(this), new WaxheadFlamethrower(this)];
+        public override List<BaseAttackState> InitializeAttackStates() => [new WaxheadFlailThrow(this), new WaxheadStomp(this), new WaxheadOverheadSlam(this), new WaxheadLeap(this), new WaxheadFlamethrower(this), new WaxheadKick(this, backward: false), new WaxheadKick(this, backward: true)];
 
         public override void OnSpawn(IEntitySource source)
         {
@@ -169,7 +170,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             WatchCloseQuarters();
             AIStateMachine.Update(this);
 
-            if (brokenKnee != null && !Rig.Airborne && AIStateMachine.GetCurrentSubstate() is not (WaxheadStomp or WaxheadLeap))
+            if (brokenKnee != null && !Rig.Airborne && AIStateMachine.GetCurrentSubstate() is not (WaxheadStomp or WaxheadLeap or WaxheadKick))
             {
                 Vector2? looseFlail = Rig.Flail.Held ? null : Rig.Flail.Position;
                 AIStateMachine.ForceChangeState(AIStateType.Idle);

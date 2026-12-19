@@ -118,6 +118,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public float PoseLeanDegrees;
         public float PoseRise;
         public float PoseCrouch;
+        public float PoseArmSwing;
         public float FlameLean;
 
         public WaxheadGait Gait = WaxheadGait.Stalking;
@@ -209,6 +210,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             PoseLeanDegrees = 0;
             PoseRise = 0;
             PoseCrouch = 0;
+            PoseArmSwing = 0;
         }
 
         public float BodyDepthInFloor() => BodyOutline.Select(point => BodyPoint(point, false)).Max(point => point.Y - GroundAt(point.X));
@@ -536,7 +538,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         {
             const float ArmStiffness = 0.2f;
 
-            float swingAmplitude = MathHelper.ToRadians(Gait.ArmSwingDegrees) * MathHelper.Clamp(speed / 3, 0.2f, 1.6f);
+            float swingAmplitude = MathHelper.ToRadians(Gait.ArmSwingDegrees) * Math.Max(PoseArmSwing, MathHelper.Clamp(speed / 3, 0.2f, 1.6f));
             foreach (Arm arm in Arms)
             {
                 float forearmLength = arm == FlailArm ? ForearmLength : HandArmLength;
