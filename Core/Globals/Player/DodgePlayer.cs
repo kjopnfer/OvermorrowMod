@@ -73,6 +73,7 @@ namespace OvermorrowMod.Core.Globals
         private int hurtImmuneTicks;
 
         private int manaBurstTicks;
+        private float manaBurstPerTick;
         private float manaBurst;
         private bool dashFeedbackPlayed;
 
@@ -217,7 +218,8 @@ namespace OvermorrowMod.Core.Globals
 
         private void Credit(string reason)
         {
-            manaBurstTicks = 180;
+            manaBurstTicks = 30;
+            manaBurstPerTick = Player.statManaMax2 * 0.15f / manaBurstTicks;
             ShowResult("Credit: " + reason);
 
             if (dashFeedbackPlayed) return;
@@ -236,7 +238,7 @@ namespace OvermorrowMod.Core.Globals
 
             manaBurstTicks--;
             Player.manaRegenDelay = 0;
-            manaBurst += 1.4f;
+            manaBurst += manaBurstPerTick;
 
             int whole = (int)manaBurst;
             manaBurst -= whole;
