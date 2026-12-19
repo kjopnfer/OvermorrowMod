@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Misc;
+using ReLogic.Utilities;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -68,6 +69,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private static readonly Vector2 KeyBow = new(67, 110);
         private static readonly Vector2 KeyStemTip = new(0, 15);
         private const int KeyFrames = 8;
+        private static readonly SoundStyle KeySound = new($"{nameof(OvermorrowMod)}/Sounds/WaxheadKey") { IsLooped = true };
 
         private static readonly Vector2 ThighTop = new(19, 12);
         private static readonly Vector2 ThighSocket = new(21, 80);
@@ -150,6 +152,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private float speed;
         private float stepRise;
         private float keyTurn;
+        private float keySpin;
+        private SlotId keySound;
 
         public WaxheadRig(Waxhead waxhead, Vector2 floor, int facing)
         {
@@ -468,8 +472,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             UpdateArms();
             UpdateHurtboxes();
-            if (!Collapsed)
-                keyTurn += (1 - Kneel) * 0.15f;
+            TurnKey();
 
             SpreadShockwaves();
 
@@ -485,6 +488,25 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             stepRise = 0;
             TurnCrouch = 0;
+        }
+
+        private void TurnKey()
+        {
+            keySpin = Collapsed ? 0 : 1 - Kneel;
+            keyTurn += keySpin * 0.15f;
+
+            if (keySpin > 0 && !SoundEngine.TryGetActiveSound(keySound, out _))
+                keySound = SoundEngine.PlaySound(KeySound, BodyPoint(KeyBow, false), UpdateKeySound);
+        }
+
+        private bool UpdateKeySound(ActiveSound sound)
+        {
+            if (!waxhead.NPC.active || keySpin <= 0) return false;
+
+            sound.Position = BodyPoint(KeyBow, false);
+            sound.Volume = keySpin;
+            sound.Pitch = MathHelper.Lerp(-0.6f, -0.3f, keySpin);
+            return true;
         }
 
         private void UpdateHurtboxes()
