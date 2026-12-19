@@ -552,49 +552,69 @@ TooltipEntities: {
 }
 
 LoadingTips: {
-	CombatTargeting: {
-		DisplayName: Combat Targeting
-		Description: NPCs prioritize players with higher aggro. Taunts increase it; stealth or invisibility can reduce it.
+	LineOfSight: {
+		DisplayName: Line of Sight
+		Description: Enemies can only notice what they can see. Approach from behind or out of view to choose when a fight begins.
 	}
 
-	HiddenItems: {
-		DisplayName: Hidden Items
-		Description: Certain items can be obtained by clearing rooms or interacting with objects in the environment.
+	AlertIndicators: {
+		DisplayName: Alert Indicators
+		Description: A flashing mark means an enemy is close to noticing you. Back away or break line of sight before it turns hostile.
 	}
 
-	EliteEnemies: {
-		DisplayName: Elite Enemies
-		Description: Some enemies are much stronger than others. Avoiding fighting them if you cannot defeat one.
+	Dodging: {
+		DisplayName: Dodging
+		Description: Dashing through attacks allows you to dodge them. Dash through attacks rather than away to keep up the pressure.
 	}
 
-	EnemyPerception: {
-		DisplayName: Enemy Perception
-		Description: Enemies start passive and become alert when a player is nearby. Staying out of range or using stealth can avoid combat.
+	ElementalBuildup: {
+		DisplayName: Elemental Buildup
+		Description: Each trigger makes an enemy's next meter slower to fill. Try using multiple elements to defeat your enemy as quickly as possible.
 	}
 
-	Scouting: {
-		DisplayName: Scouting
-		Description: Use items that increase your range to help spot threats early and plan your approach.
+	ElementalReactions: {
+		DisplayName: Elemental Reactions
+		Description: Elements may cause an unexpected reaction when mixed together. Experiment with triggering different afflictions to defeat your enemies.
 	}
 
-	SupportEnemies: {
-		DisplayName: Support Enemies
-		Description: Prioritize taking out enemies that buff their allies in order to reduce overall enemy effectiveness.
+	Summoners: {
+		DisplayName: Summoners
+		Description: Some enemies can create an endless swarm of allies. Prioritize defeating them to prevent yourself from being overwhelmed.
 	}
 
-	Barrier: {
-		DisplayName: Barrier
-		Description: NPCs with barrier will absorb damage before their health is affected. Remove it to deal real damage.
+	CombatRooms: {
+		DisplayName: Combat Rooms
+		Description: Combat rooms seal once you commit to the fight. Enter them at your own peril.
 	}
 
-	StealthMechanics: {
-		DisplayName: Stealth Mechanics
-		Description: Stealthed enemies are difficult to spot. Detection gear or status effects can expose them.
+	TimeLimit: {
+		DisplayName: Time Limit
+		Description: Every floor has a time limit. Stay too long and you may end up drawing the attention of something sinister.
 	}
 
-	Rapiers: {
-		DisplayName: Rapiers
-		Description: Rapiers ignore enemy defense equal to twice their damage, use them to gain an advantage against heavily armored enemies
+	LockedDoors: {
+		DisplayName: Locked Doors
+		Description: Keys dropped by enemies open locked doors, where some of the best treasure lies sealed away.
+	}
+
+	Minibosses: {
+		DisplayName: Minibosses
+		Description: Minibosses are far stronger than anything else on a floor but offer the best rewards. Ensure you have plenty of time if you decide to face one.
+	}
+
+	Reloading: {
+		DisplayName: Reloading
+		Description: Reloading during the heat of combat can leave you vulnerable. Ensure you are well prepared and in a safe position to prevent being caught off guard.
+	}
+
+	Rerolls: {
+		DisplayName: Rerolls
+		Description: Not happy with your rewards? Rerolls let you trade them for a new selection. Just try not to spend them all in one place.
+	}
+
+	Rebinds: {
+		DisplayName: Rebinds
+		Description: Not satisfied with how you dash or reload? Rebind them in the controls menu for more convenience.
 	}
 }
 

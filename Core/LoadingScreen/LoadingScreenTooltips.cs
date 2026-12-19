@@ -15,15 +15,19 @@ namespace OvermorrowMod.Core.LoadingScreen
     {
         private static readonly List<string> tooltipKeys = new List<string>
         {
-            "CombatTargeting",
-            "HiddenItems",
-            "EliteEnemies",
-            "EnemyPerception",
-            "Scouting",
-            "SupportEnemies",
-            "Barrier",
-            "StealthMechanics",
-            "Rapiers"
+            "LineOfSight",
+            "AlertIndicators",
+            "Dodging",
+            "ElementalBuildup",
+            "ElementalReactions",
+            "Summoners",
+            "CombatRooms",
+            "TimeLimit",
+            "LockedDoors",
+            "Minibosses",
+            "Reloading",
+            "Rerolls",
+            "Rebinds"
         };
 
         private static readonly List<string> jermaQuotes = new List<string>
@@ -64,8 +68,9 @@ namespace OvermorrowMod.Core.LoadingScreen
             else
             {
                 string selectedKey = tooltipKeys[random.Next(tooltipKeys.Count)];
+                string title = Language.GetTextValue(LocalizationPath.LoadingTips + selectedKey + ".DisplayName");
                 string description = Language.GetTextValue(LocalizationPath.LoadingTips + selectedKey + ".Description");
-                currentTip = ("Pro tip", description);
+                currentTip = (title, description);
             }
             hasGeneratedTip = true;
         }
