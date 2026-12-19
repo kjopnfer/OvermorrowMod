@@ -50,6 +50,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private int punishChaseTicks;
 
         private WaxheadDeath death;
+        private WaxheadStagger stagger;
+        private WaxheadRig.Foot brokenKnee;
+        private readonly Dictionary<WaxheadRig.Foot, int> kneeDamage = [];
 
         public Vector2 TargetCenter { get; private set; }
         public float TargetDistance => Math.Abs(TargetCenter.X - Rig.Hip.X);
@@ -72,7 +75,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override void SafeSetDefaults()
         {
-            NPC.width = 80;
+            NPC.width = 120;
             NPC.height = 300;
             NPC.lifeMax = 2000;
             NPC.defense = 16;
@@ -125,6 +128,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
         {
             if (death != null)
                 death.Update();
+            else if (stagger != null)
+                Stagger();
             else
                 Fight();
 
@@ -163,6 +168,66 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             WatchCloseQuarters();
             AIStateMachine.Update(this);
+
+            if (brokenKnee != null && !Rig.Airborne && AIStateMachine.GetCurrentSubstate() is not (WaxheadStomp or WaxheadLeap))
+            {
+                Vector2? looseFlail = Rig.Flail.Held ? null : Rig.Flail.Position;
+                AIStateMachine.ForceChangeState(AIStateType.Idle);
+                stagger = new WaxheadStagger(this, brokenKnee, looseFlail);
+            }
+        }
+
+        private void Stagger()
+        {
+            stagger.Update();
+            if (!stagger.Finished) return;
+
+            stagger = null;
+            kneeDamage[brokenKnee] = 0;
+            brokenKnee = null;
+            AttackCooldown = Math.Max(AttackCooldown, 30);
+        }
+
+        private int KneeHealth => NPC.lifeMax / 12;
+
+        private static Rectangle KneeBox(WaxheadRig.Foot foot) => Utils.CenteredRectangle(foot.Knee, new Vector2(36));
+
+        private void StrikeKnee(Rectangle hitbox, int damage)
+        {
+            if (brokenKnee != null) return;
+
+            foreach (WaxheadRig.Foot foot in Rig.Feet)
+            {
+                if (!foot.Near || !hitbox.Intersects(KneeBox(foot))) continue;
+
+                kneeDamage[foot] = kneeDamage.GetValueOrDefault(foot) + damage;
+                if (kneeDamage[foot] >= KneeHealth)
+                    brokenKnee = foot;
+            }
+        }
+
+        private void ModifyHit(bool fromBehind, ref NPC.HitModifiers modifiers)
+        {
+            if (fromBehind)
+                modifiers.FinalDamage *= 1.25f;
+            if (stagger != null)
+                modifiers.FinalDamage *= 1.5f;
+        }
+
+        public override void ModifyHitByProjectile(Projectile projectile, ref NPC.HitModifiers modifiers) => ModifyHit(projectile.velocity.X * Rig.Facing > 0, ref modifiers);
+
+        public override void ModifyHitByItem(Player player, Item item, ref NPC.HitModifiers modifiers) => ModifyHit((player.Center.X - Rig.Hip.X) * Rig.Facing < 0, ref modifiers);
+
+        public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
+        {
+            StrikeKnee(projectile.Hitbox, damageDone);
+            base.OnHitByProjectile(projectile, hit, damageDone);
+        }
+
+        public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone)
+        {
+            StrikeKnee(MeleeHitbox.Of(player), damageDone);
+            base.OnHitByItem(player, item, hit, damageDone);
         }
 
         private void WatchCloseQuarters()
@@ -349,6 +414,13 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public Color WickColor => Color.Lerp(Color.DarkOrange, new Color(255, 230, 150), wickHeat);
         public Color WickEndColor => Color.Lerp(Color.Red, Color.Orange, wickHeat);
 
+        public void SpawnSmoke(Vector2 position, Vector2 velocity, float size)
+        {
+            Texture2D[] smoke = [ModContent.Request<Texture2D>(AssetDirectory.Textures + "smoke_0" + Main.rand.Next(1, 9)).Value];
+            var gas = new Gas(smoke, Main.rand.NextFloat(60, 100)) { driftsUpward = true, driftRate = 0.01f, customAlpha = 0.5f, scaleRate = 0.001f };
+            ParticleManager.CreateParticleDirect(gas, position, velocity, new Color(90, 80, 80), 1f, size / 300, 0, ParticleDrawLayer.BehindProjectiles);
+        }
+
         public void SpawnFlame(Vector2 position, Vector2 velocity, float scale)
         {
             Texture2D flameTexture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "flame_0" + Main.rand.Next(1, 4), AssetRequestMode.ImmediateLoad).Value;
@@ -360,7 +432,20 @@ namespace OvermorrowMod.Content.NPCs.Archives
         {
             Rig.Draw(spriteBatch);
             DrawHalo(spriteBatch);
+            if (Awake && death == null)
+                DrawKneeBars();
+
             return false;
+        }
+
+        private void DrawKneeBars()
+        {
+            foreach (WaxheadRig.Foot foot in Rig.Feet)
+            {
+                int damage = kneeDamage.GetValueOrDefault(foot);
+                if (damage > 0)
+                    Main.instance.DrawHealthBar(foot.Knee.X, foot.Knee.Y + 20, KneeHealth - damage, KneeHealth, foot.Near ? 1f : 0.4f, 0.8f);
+            }
         }
 
         private void DrawHalo(SpriteBatch spriteBatch)

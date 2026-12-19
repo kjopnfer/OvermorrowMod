@@ -125,6 +125,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public Arm FlailArm => Arms[0];
         public IReadOnlyList<Foot> Feet => feet;
         public bool Stepping => swing != null;
+        public float KneelingFootX => Hip.X - Facing * KneelFootBehind;
 
         private readonly Waxhead waxhead;
         private readonly Foot[] feet;
@@ -192,6 +193,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
             local.X *= (TurnScale <= 0 ? 1 : -1) * Math.Max(0.6f, Math.Abs(TurnScale));
             return Hip + local.RotatedBy(Rotation);
         }
+
+        public void StopStepping() => swing = null;
 
         public void Collapse()
         {
