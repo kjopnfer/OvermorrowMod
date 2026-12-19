@@ -329,6 +329,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 {
                     player.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), damage, Math.Sign(player.Center.X - area.Center.X));
                     onHit?.Invoke(player);
+                    ResetFrustration();
                 }
             }
         }
