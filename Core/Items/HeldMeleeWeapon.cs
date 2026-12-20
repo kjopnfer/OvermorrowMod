@@ -77,6 +77,7 @@ namespace OvermorrowMod.Core.Items
         protected Vector2 cursor;
         private Pose lastFrontPose;
         private Pose lastBackPose;
+        private float idleElevation;
         protected int restTicks;
 
         protected Vector2 strikePoint;
@@ -167,7 +168,7 @@ namespace OvermorrowMod.Core.Items
             if (Slowed) melee.SlowedTicks = 2;
             if (swinging && swing.Kind is Kind.Rush or Kind.Spin) melee.CounterImmuneTicks = Math.Max(melee.CounterImmuneTicks, 2);
 
-            if (!swinging && !charging) AimAt(cursor, 80f);
+            if (!swinging && !charging) IdleAim();
             Owner.ChangeDir(direction);
 
             Pose pose = CurrentPose();
@@ -415,6 +416,20 @@ namespace OvermorrowMod.Core.Items
             float maxRadians = MathHelper.ToRadians(maxDegrees);
             float angle = MathHelper.Clamp(MathF.Atan2(toTarget.Y, Math.Abs(toTarget.X)), -maxRadians, maxRadians);
             aim = direction > 0 ? angle : MathHelper.Pi - angle;
+        }
+
+        private void IdleAim()
+        {
+            float follow = 0.2f;
+            float swayDegrees = 2f;
+            float swaySpeed = 0.04f;
+
+            AimAt(cursor, 80f);
+            float target = direction > 0 ? aim : MathHelper.Pi - aim;
+            idleElevation += (target - idleElevation) * follow;
+
+            float elevation = idleElevation + MathHelper.ToRadians(swayDegrees) * MathF.Sin(Main.GameUpdateCount * swaySpeed);
+            aim = direction > 0 ? elevation : MathHelper.Pi - elevation;
         }
 
         protected static float Phi(Swing swing, float t)

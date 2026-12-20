@@ -81,26 +81,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Texture = "circle_03",
         };
 
-        private static readonly ParticleSpec Mote = new()
-        {
-            Count = 1,
-            Shape = EmitShape.Ring,
-            ShapeRadius = 22f,
-            SpeedMin = -1.8f,
-            SpeedMax = -1.8f,
-            Orientation = ParticleOrientation.Fixed,
-            LifetimeMin = 12,
-            LifetimeMax = 12,
-            StartScaleMin = 0.04f,
-            StartScaleMax = 0.04f,
-            EndScale = 0.015f,
-            AlphaFadeInFrac = 0.3f,
-            AlphaFadeOutFrac = 0.2f,
-            StartColor = new Color(188, 216, 255),
-            EndColor = new Color(188, 216, 255),
-            Texture = "star_05",
-        };
-
         private static readonly ParticleSpec Grit = new()
         {
             Count = 1,
@@ -159,16 +139,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             ParticleEmitter.EmitWorld(HitRing with { StartScaleMin = 0.03f, StartScaleMax = 0.03f, EndScale = 0.2f, LifetimeMin = 12, LifetimeMax = 12, StartColor = PaleSteel, EndColor = PaleSteel }, at);
         }
 
-        private void ChargeMotes()
-        {
-            Color color = chargeTicks >= chargeNeeded ? Color.White : Mote.StartColor;
-            foreach (Hands hand in new[] { Hands.Front, Hands.Back })
-            {
-                if (Holds(hand))
-                    ParticleEmitter.EmitWorld(Mote with { StartColor = color, EndColor = color }, BladePoint(CurrentPose(hand), 1f, hand));
-            }
-        }
-
         private void SlideDust() => ParticleEmitter.EmitWorld(Grit with { Angle = side > 0 ? -160f : -20f }, Owner.Bottom - new Vector2(side * 6f, 1f));
 
         protected override void DrawWeapon(Color lightColor)
@@ -215,9 +185,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private void DrawStab()
         {
-            float stabWidth = 22f;
+            float stabWidth = 30f;
             float behindHand = 4f;
-            float pastBlade = 24f;
             float bulge = 3f;
 
             float drawn = MathHelper.Clamp((timer - swing.Windup) / swing.Strike, 0f, 1f);
@@ -225,9 +194,18 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             stabTrail ??= new CrescentSlash(SlashColor, stabWidth);
             float fade = MathHelper.Clamp((timer - swing.Windup - swing.Strike) / swing.Settle, 0f, 1f);
-            float halfLength = (behindHand + BladeLength + pastBlade) / 2f;
-            Vector2 center = ShoulderOf(swing.Hands) + aim.ToRotationVector2() * (halfLength - behindHand);
-            stabTrail.Draw(new SlashPath(center, halfLength, bulge, aim, MathHelper.Pi, MathHelper.Lerp(MathHelper.Pi, 0f, EasingUtils.EaseOutQuart(drawn))), drawn, fade);
+
+            foreach (Hands hand in new[] { Hands.Back, Hands.Front })
+            {
+                if (!swing.Hands.HasFlag(hand)) continue;
+
+                float angle = Held(Elevation + StabTilt(hand), 0f).Offset.ToRotation();
+                Vector2 start = ShoulderOf(hand) - angle.ToRotationVector2() * behindHand;
+                Vector2 tip = KnifePoint(CurrentPose(hand), 1f, hand);
+                float halfLength = Vector2.Distance(start, tip) / 2f;
+                Vector2 center = (start + tip) / 2f;
+                stabTrail.Draw(new SlashPath(center, halfLength, bulge, angle, MathHelper.Pi, MathHelper.Lerp(MathHelper.Pi, 0f, EasingUtils.EaseOutQuart(drawn))), drawn, fade);
+            }
         }
 
         private IEnumerable<DrawData> KnifeDraws(Hands hand)
@@ -253,7 +231,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Vector2 position;
             Vector2 origin;
             bool flipped;
-            float scale = 1f;
+            float scale = ScaleOf(hand);
             if (swinging && swing.Kind == Kind.Arc && swing.Hands.HasFlag(hand))
             {
                 float gripOut = 10f;
@@ -268,7 +246,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 flipped = direction < 0;
                 position = Hand(pose, hand);
                 origin = GripPoint;
-                scale = pose.Offset.Length();
+                scale *= pose.Offset.Length();
             }
 
             if (flipped) origin.Y = texture.Height - origin.Y;
@@ -300,19 +278,19 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (Owner.GetModPlayer<DodgePlayer>().CounterTicks > 0)
             {
                 float travel = (Main.GameUpdateCount + stagger) % 30 / 30f;
-                DrawGlint(BladePoint(pose, 0.2f + 0.8f * travel, hand), 18f * MathF.Sin(travel * MathHelper.Pi), Gold);
+                DrawGlint(KnifePoint(pose, 0.2f + 0.8f * travel, hand), 18f * MathF.Sin(travel * MathHelper.Pi), Gold);
             }
             else if (openingCooldown == 0 && hand == Hands.Front && Main.GameUpdateCount % 60 < 12)
             {
                 float travel = Main.GameUpdateCount % 60 / 12f;
-                DrawGlint(BladePoint(pose, 0.2f + 0.8f * travel, hand), 14f * MathF.Sin(travel * MathHelper.Pi), PaleSteel);
+                DrawGlint(KnifePoint(pose, 0.2f + 0.8f * travel, hand), 14f * MathF.Sin(travel * MathHelper.Pi), PaleSteel);
             }
 
             if (charging)
             {
                 float progress = Math.Min(1f, chargeTicks / (float)chargeNeeded);
                 float pulse = chargeTicks >= chargeNeeded ? MathF.Sin(Main.GameUpdateCount * 0.4f) * 3f : 0f;
-                DrawGlint(BladePoint(pose, 1f, hand), 6f + 14f * progress + pulse, Steel * (0.5f + 0.5f * progress));
+                DrawGlint(KnifePoint(pose, 1f, hand), 6f + 14f * progress + pulse, Steel * (0.5f + 0.5f * progress));
             }
         }
 

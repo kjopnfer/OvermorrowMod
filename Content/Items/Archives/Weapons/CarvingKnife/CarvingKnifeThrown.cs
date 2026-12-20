@@ -4,6 +4,7 @@ using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Buffs;
 using OvermorrowMod.Core.Items;
+using OvermorrowMod.Core.Items.Accessories;
 using System;
 using System.IO;
 using Terraria;
@@ -75,7 +76,16 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             return false;
         }
 
-        public static void RecallAll(Player player)
+        public override void Load() => AccessoryKeywords.OnFocus += RecallOnMeleeFocus;
+
+        public override void Unload() => AccessoryKeywords.OnFocus -= RecallOnMeleeFocus;
+
+        private static void RecallOnMeleeFocus(Player player, Projectile source)
+        {
+            if (source.ModProjectile is HeldMeleeWeapon) RecallAll(player);
+        }
+
+        private static void RecallAll(Player player)
         {
             foreach (Projectile projectile in Main.ActiveProjectiles)
             {
