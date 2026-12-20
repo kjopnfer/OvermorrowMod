@@ -147,7 +147,13 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Rig.Update();
 
             NPC.velocity = Vector2.Zero;
-            NPC.Bottom = new Vector2(Rig.Hip.X, Math.Min(Rig.GroundAt(Rig.Hip.X), Rig.Hip.Y + Rig.Gait.HipHeight));
+            Rectangle bounds = Rig.Hurtboxes[0];
+            foreach (Rectangle hurtbox in Rig.Hurtboxes)
+                bounds = Rectangle.Union(bounds, hurtbox);
+
+            NPC.position = bounds.TopLeft();
+            NPC.width = bounds.Width;
+            NPC.height = bounds.Height;
             NPC.direction = NPC.spriteDirection = Rig.Facing;
 
             SpawnWickFlame();
@@ -343,12 +349,23 @@ namespace OvermorrowMod.Content.NPCs.Archives
             if (Main.dedServ || !Awake || death != null || player.dead || player.GetModPlayer<DashPlayer>().Dashing) return;
 
             float bottom = Math.Min(Rig.GroundAt(Rig.Hip.X), Rig.Hip.Y + Rig.Gait.HipHeight);
-            Rectangle body = new((int)Rig.Hip.X - BodyWidth / 2, (int)bottom - BodyHeight, BodyWidth, BodyHeight);
-            if (!player.Hitbox.Intersects(body)) return;
+            PushOut(player, new Rectangle((int)Rig.Hip.X - BodyWidth / 2, (int)bottom - BodyHeight, BodyWidth, BodyHeight));
 
-            int side = player.Center.X < body.Center.X ? -1 : 1;
-            if (!TryPushOut(player, body, side))
-                TryPushOut(player, body, -side);
+            const int FootBlockHeight = 24;
+            foreach (WaxheadRig.Foot foot in Rig.Feet)
+            {
+                if (!foot.InAir)
+                    PushOut(player, new Rectangle((int)foot.Position.X - 12, (int)foot.Ground - FootBlockHeight, 24, FootBlockHeight));
+            }
+        }
+
+        private static void PushOut(Player player, Rectangle block)
+        {
+            if (!player.Hitbox.Intersects(block)) return;
+
+            int side = player.Center.X < block.Center.X ? -1 : 1;
+            if (!TryPushOut(player, block, side))
+                TryPushOut(player, block, -side);
         }
 
         private static bool TryPushOut(Player player, Rectangle block, int side)

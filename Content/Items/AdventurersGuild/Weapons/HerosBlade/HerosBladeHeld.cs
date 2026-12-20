@@ -130,7 +130,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
                 cursor = Main.MouseWorld;
 
             bool dashing = Owner.GetModPlayer<DashPlayer>().Dashing;
-            if (dashing && !wasDashing && (swinging || charging)) End();
+            if (dashing && !wasDashing && swinging && timer <= swing.Windup) End();
             wasDashing = dashing;
 
             UpdateInput();
@@ -174,7 +174,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
                 else queuedTicks--;
             }
 
-            if (holding && !charging && CanChain && queuedTicks == 0 && !wasDashing)
+            if (holding && !charging && CanChain && queuedTicks == 0)
                 StartCharge();
             else if (charging && !holding)
                 ReleaseCharge();
@@ -524,7 +524,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
                 Vector2 along = pose.Offset.SafeNormalize(Vector2.UnitX) * Math.Max(pose.Offset.Length(), 0.75f) * BladeLength;
 
                 float unused = 0f;
-                if (!Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(), hand, hand + along, 14f, ref unused))
+                if (!Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(), hand, hand + along, 24f, ref unused))
                     continue;
 
                 float closest = MathHelper.Clamp(Vector2.Dot(targetHitbox.Center.ToVector2() - hand, along) / along.LengthSquared(), 0f, 1f);
