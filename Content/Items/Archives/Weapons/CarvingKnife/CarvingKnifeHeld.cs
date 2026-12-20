@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Core.Effects.Slash;
 using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.Items;
 using OvermorrowMod.Core.NPCs;
@@ -8,6 +9,7 @@ using System;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
+using Terraria.Graphics.CameraModifiers;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.Archives.Weapons
@@ -28,14 +30,41 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override string Texture => AssetDirectory.ArchiveItems + "CarvingKnife";
 
-        private static readonly Swing Cut = new(Kind.Arc, Tilt: 8, Squash: 0.45f, From: -80, To: 55, Windback: 14, Overshoot: 8, Windup: 2, Strike: 3, Settle: 3, Recover: 5, Damage: 0.875f, Shake: 0.8f);
-        private static readonly Swing BackCut = Cut with { Tilt = -6, From = 60, To = -75, Hands = Hands.Back };
-        private static readonly Swing LowCut = Cut with { Tilt = 22, Squash = 0.4f, From = -55, To = 75, Windback = 12 };
-        private static readonly Swing CrossSlash = new(Kind.Arc, Tilt: 0, Squash: 0.5f, From: -95, To: 70, Windback: 20, Overshoot: 12, Windup: 5, Strike: 4, Settle: 6, Recover: 14, Damage: 3f, Shake: 4f, Lunge: 7f, Heavy: true, Focus: true, Hands: Hands.Both);
-        private static readonly Swing Toss = new(Kind.Thrust, Tilt: 0, Squash: 1f, From: 0, To: 0, Windback: 0, Overshoot: 0, Windup: 3, Strike: 2, Settle: 3, Recover: 3, Damage: 0f, Shake: 0f);
+        private readonly record struct Slash(Vector2 Offset, float RadiusX, float RadiusY, float Tilt, float From, float To, int Life)
+        {
+            private const float WindupShare = 0.25f;
+            private const float DrawShare = 0.35f;
+            private const float HoldShare = 0.15f;
+
+            public int Motion => Math.Sign(To - From);
+
+            public float Windup(float t) => Math.Min(1f, t / (Life * WindupShare));
+
+            public float Drawn(float t) => MathHelper.Clamp((t / Life - WindupShare) / DrawShare, 0f, 1f);
+
+            public float Fade(float t) => MathHelper.Clamp((t / Life - WindupShare - DrawShare - HoldShare) / (1f - WindupShare - DrawShare - HoldShare), 0f, 1f);
+
+            public bool Cutting(float t) => t / Life > WindupShare && t / Life <= WindupShare + DrawShare + HoldShare;
+
+            public float Crossing(float t)
+            {
+                float start = WindupShare + DrawShare / 2f;
+                return (t / Life - start) / (1f - start);
+            }
+        }
+
+        private static readonly Swing Rising = new(Kind.Arc, Tilt: 0, Squash: 1f, From: 180, To: -90, Windback: 0, Overshoot: 0, Windup: 5, Strike: 8, Settle: 12, Recover: 0, Damage: 1.25f, Shake: 0.8f, Hands: Hands.Both);
+        private static readonly Swing Falling = Rising with { From = -90, To = 180 };
+        private static readonly Swing CrossSlash = new(Kind.Arc, Tilt: 0, Squash: 1f, From: -90, To: 180, Windback: 0, Overshoot: 0, Windup: 5, Strike: 8, Settle: 9, Recover: 0, Damage: 3f, Shake: 4f, Lunge: 7f, Heavy: true, Focus: true, Hands: Hands.Both);
+        private static readonly Swing Jab = new(Kind.Thrust, Tilt: 0, Squash: 1f, From: 0, To: 0, Windback: 0, Overshoot: 0, Windup: 3, Strike: 3, Settle: 4, Recover: 6, Damage: 0.9f, Shake: 1f, Lunge: 2f);
+        private static readonly Swing BackJab = Jab with { Hands = Hands.Back };
+        private static readonly Swing FrontToss = new(Kind.Thrust, Tilt: 0, Squash: 1f, From: 0, To: 0, Windback: 0, Overshoot: 0, Windup: 26, Strike: 2, Settle: 6, Recover: 6, Damage: 0f, Shake: 0f);
+        private static readonly Swing BackToss = FrontToss with { Hands = Hands.Back };
         private static readonly Swing Counter = new(Kind.Rush, Tilt: 0, Squash: 1f, From: 0, To: 0, Windback: 0, Overshoot: 0, Windup: 0, Strike: 999, Settle: 0, Recover: 0, Damage: 0f, Shake: 0f);
 
-        private static readonly Swing[] Cuts = [Cut, BackCut, LowCut];
+        private static readonly Swing[] Moves = [Rising, Falling, Jab, BackJab];
+
+        private const float SlashWidth = 35f;
 
         private const float AimLimit = 80f;
 
@@ -51,6 +80,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private bool backstab;
         private bool leaning;
 
+        private Slash frontSlash;
+        private Slash backSlash;
+
         private NPC counterTarget;
         private Phase phase;
         private int phaseTicks;
@@ -64,7 +96,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         protected override Vector2 Tip => TipPoint;
 
-        protected override Swing[] Combo => Cuts;
+        protected override Swing[] Combo => Moves;
 
         protected override bool UsesBackArm => true;
 
@@ -72,13 +104,17 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         protected override bool Armed => Holds(Hands.Front) || Holds(Hands.Back);
 
-        protected override bool Slowed => charging || (swinging && swing.Focus);
+        protected override bool Slowed => charging || (swinging && swing.Focus) || (Tossing && timer <= swing.Windup);
+
+        private bool Tossing => swinging && (swing == FrontToss || swing == BackToss);
+
+        private bool Stabbing => swinging && swing.Kind == Kind.Thrust && !Tossing;
 
         private bool Countering => swinging && swing.Kind == Kind.Rush;
 
         public bool CanThrow => Armed && !charging && CanChain && !Owner.GetModPlayer<DashPlayer>().Dashing;
 
-        public void Throw() => Begin(Toss with { Hands = Holds(Hands.Back) ? Hands.Back : Hands.Front });
+        public void Throw() => Begin(Holds(Hands.Back) ? BackToss : FrontToss);
 
         public Vector2 GripOf(bool back)
         {
@@ -95,6 +131,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (!Projectile.active) return;
 
             if (Countering) Owner.velocity.X = counterVelocity;
+            if (Tossing && timer <= swing.Windup) AimAt(cursor, AimLimit);
             if (openingCooldown > 0 && --openingCooldown == 0) flashTicks = 12;
         }
 
@@ -116,8 +153,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             leaning = sliding;
         }
-
-        protected override Swing Vary(Swing swing) => swing with { Tilt = swing.Tilt + Main.rand.NextFloat(-6f, 6f), From = swing.From + Main.rand.NextFloat(-8f, 8f), To = swing.To + Main.rand.NextFloat(-8f, 8f) };
 
         protected override void AimSwing(Swing next)
         {
@@ -157,20 +192,107 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             base.StrikeStarted();
 
-            if (swing.Kind == Kind.Thrust)
-                Launch();
-            else if (swing.Kind == Kind.Arc)
+            if (swing.Focus) CarvingKnifeThrown.RecallAll(Owner);
+            if (swing.Kind == Kind.Arc)
                 SoundEngine.PlaySound(SwingSound with { Pitch = swing.Heavy ? -0.3f : 0.35f }, Owner.Center);
+            else if (Stabbing)
+                SoundEngine.PlaySound(SwingSound with { Pitch = 0.6f }, Owner.Center);
+        }
+
+        protected override void StrikeEnded()
+        {
+            if (Tossing) Launch();
+        }
+
+        protected override void Began()
+        {
+            if (swing.Kind != Kind.Arc) return;
+
+            int life = swing.Windup + swing.Strike + swing.Settle + swing.Recover;
+            Slash main;
+            Slash offhand;
+
+            if (swing.Focus)
+            {
+                float crossRadius = 40f;
+                main = new Slash(Vector2.Zero, crossRadius, 20f, 0f, swing.From, swing.To, life);
+                offhand = new Slash(Vector2.Zero, crossRadius, 45f, 0f, swing.To, swing.From, life);
+            }
+            else
+            {
+                int offhandLag = 3;
+                float offhandTilt = 45f;
+                main = new Slash(Vector2.Zero, Main.rand.NextFromList(40f, 45f), Main.rand.NextFromList(20f, 25f, 30f, 35f, 40f), 0f, swing.From, swing.To, life - offhandLag);
+                offhand = new Slash(new Vector2(0f, -5f), main.RadiusX * 0.7f, main.RadiusY * 0.9f, offhandTilt, swing.From, swing.To, life);
+            }
+
+            frontSlash = main;
+            backSlash = swing.Hands == Hands.Both ? offhand : main;
+        }
+
+        private Slash SlashOf(Hands hand) => hand == Hands.Back ? backSlash : frontSlash;
+
+        private SlashPath PathOf(Slash slash, float t)
+        {
+            float from = MathHelper.ToRadians(slash.From) * direction;
+            float to = MathHelper.ToRadians(slash.To) * direction;
+            float drawn = EasingUtils.EaseOutQuint(slash.Drawn(t));
+            Vector2 center = Owner.MountedCenter + new Vector2(0f, Owner.gfxOffY) + new Vector2(slash.Offset.X, slash.Offset.Y * direction).RotatedBy(aim);
+            return new SlashPath(center, slash.RadiusX, slash.RadiusY, aim + MathHelper.ToRadians(slash.Tilt) * direction, from, MathHelper.Lerp(from, to, drawn));
+        }
+
+        public override bool? CanHitNPC(NPC target)
+        {
+            if (!swinging || Tossing || Countering) return false;
+
+            return swing.Kind == Kind.Arc ? null : base.CanHitNPC(target);
+        }
+
+        public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
+        {
+            if (swing.Kind != Kind.Arc) return base.Colliding(projHitbox, targetHitbox);
+
+            foreach (Hands hand in new[] { Hands.Front, Hands.Back })
+            {
+                if (swing.Hands.HasFlag(hand) && SlashHits(SlashOf(hand), targetHitbox)) return true;
+            }
+
+            return false;
+        }
+
+        private bool SlashHits(Slash slash, Rectangle targetHitbox)
+        {
+            if (!slash.Cutting(timer)) return false;
+
+            SlashPath path = PathOf(slash, timer);
+            int samples = 30;
+            for (int i = 0; i <= samples; i++)
+            {
+                float k = i / (float)samples;
+                Vector2 point = path.GetPointAt(k);
+                Rectangle segment = new((int)(point.X - SlashWidth / 2f), (int)(point.Y - SlashWidth / 2f), (int)SlashWidth, (int)SlashWidth);
+                if (!segment.Intersects(targetHitbox)) continue;
+
+                strikePoint = point;
+                strikeTangent = (path.GetDirectionAt(k) * Math.Sign(path.EndAngle - path.StartAngle)).ToRotation();
+                return true;
+            }
+
+            return false;
         }
 
         private void Launch()
         {
-            SoundEngine.PlaySound(ThrowSound, Owner.Center);
-            if (Projectile.owner != Main.myPlayer) return;
-
-            float speed = 11f;
+            float speed = 12f;
             Hands hand = swing.Hands;
             Vector2 from = BladePoint(CurrentPose(hand), 0.6f, hand);
+
+            SoundEngine.PlaySound(ThrowSound with { Pitch = -0.2f, Volume = 0.8f }, Owner.Center);
+            SoundEngine.PlaySound(SwingSound with { Pitch = 0.7f }, Owner.Center);
+            LaunchFlash(from);
+            if (Projectile.owner != Main.myPlayer) return;
+
+            Main.instance.CameraModifiers.Add(new PunchCameraModifier(Owner.Center, aim.ToRotationVector2(), 3f, 10f, 8, 600f));
             Item item = Owner.HeldItem;
             Projectile.NewProjectile(Projectile.GetSource_FromThis(), from, aim.ToRotationVector2() * speed, ModContent.ProjectileType<CarvingKnifeThrown>(), Owner.GetWeaponDamage(item), Owner.GetWeaponKnockback(item), Owner.whoAmI, hand == Hands.Back ? 1f : 0f);
         }
@@ -197,7 +319,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             LandHit(target, pause, swing.Shake + (backstab ? 1.5f : 0f));
 
             if (backstab && !swing.Heavy) TryLock(target);
-            if (swing.Focus) CarvingKnifeThrown.RecallAll(Owner);
 
             ImpactEffects(strikePoint, strikeTangent, swing.Heavy);
             if (backstab || swing.Focus) Ring(strikePoint);
@@ -216,13 +337,14 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             if (target == null)
             {
-                if (Armed) Begin(Cut);
+                if (Armed) Begin(Rising);
                 return;
             }
 
             counterTarget = target;
             side = target.Center.X >= Owner.Center.X ? 1 : -1;
-            kicking = target.noGravity || !RoomPast(target);
+            kicking = Airborne(target) || !RoomPast(target);
+            Owner.GetModPlayer<DashPlayer>().EndDash();
             phase = kicking ? Phase.Rush : Phase.Slide;
             phaseTicks = 0;
             counterVelocity = 0f;
@@ -234,6 +356,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             SoundEngine.PlaySound(CounterSound, Owner.Center);
             Begin(Counter);
         }
+
+        private static bool Airborne(NPC target) => !Collision.SolidCollision(target.BottomLeft, target.width, 16, acceptTopSurfaces: true);
 
         private bool RoomPast(NPC target)
         {
@@ -390,11 +514,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             return new Pose(new Vector2(MathF.Cos(blade) * direction, MathF.Sin(blade)), reach, armDegrees - bladeDegrees);
         }
 
-        private Pose Guard(Hands hand) => hand == Hands.Front ? Held(Elevation, Elevation) : Held(Elevation - 8f, Elevation + 50f);
+        private Pose Guard(Hands hand) => hand == Hands.Front ? Held(Elevation - 25f, Elevation + 20f) : Held(Elevation + 15f, Elevation + 60f);
 
         private Pose Cocked(Hands hand) => hand == Hands.Front ? Held(Elevation - 150f, Elevation - 125f) : Held(Elevation - 135f, Elevation - 105f);
-
-        private Pose Extended(Hands hand) => Held(Elevation + (hand == Hands.Front ? -3f : 3f), Elevation, 2f);
 
         protected override Pose RestPose(Hands hand) => Guard(hand);
 
@@ -410,29 +532,60 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             if (swing.Kind == Kind.Rush) return CounterPose(hand);
             if (!swing.Hands.HasFlag(hand)) return Guard(hand);
+            if (Tossing) return ThrowPose(swing, t, hand);
 
-            return swing.Kind == Kind.Thrust ? ThrowPose(swing, t, hand) : ArcPose(swing, t, hand);
+            return swing.Kind == Kind.Thrust ? StabPose(swing, t, hand) : SlashPose(SlashOf(hand), t, hand);
         }
 
-        private Pose ArcPose(Swing swing, float t, Hands hand)
+        private Pose SlashPose(Slash slash, float t, Hands hand)
         {
-            Swing arc = ArcFor(swing, hand);
-            Vector2 plane = PlaneOffset(arc, Phi(arc, t), aim);
-            float depth = plane.Length();
-            return new Pose(plane / depth * MathHelper.Lerp(0.75f, 1f, depth), (depth - 1f) * 6f, 0f);
+            float pullBack = 92f;
+
+            float windup = slash.Windup(t);
+            SlashPath path = PathOf(slash, t);
+            float arm = LocalDegrees(path.GetPointAt(1f) - path.Center) + slash.Motion * pullBack * (1f - EasingUtils.EaseInOutQuad(windup));
+            return Blend(LastPose(hand), Held(arm, arm), EasingUtils.EaseOutCubic(windup));
         }
 
         private Pose ThrowPose(Swing swing, float t, Hands hand)
         {
+            float drawnBack = 130f;
+            float coiled = 142f;
+            float released = 10f;
+            float followThrough = -50f;
+            float drawShare = 0.6f;
+
+            float back;
             if (t < swing.Windup)
-                return Blend(Guard(hand), Cocked(hand), EasingUtils.EaseOutCubic(t / swing.Windup));
+            {
+                float windup = t / swing.Windup;
+                back = windup < drawShare ? MathHelper.Lerp(0f, drawnBack, EasingUtils.EaseOutCubic(windup / drawShare)) : MathHelper.Lerp(drawnBack, coiled, (windup - drawShare) / (1f - drawShare));
+                back += MathF.Sin(Main.GameUpdateCount * 1.9f) * 1.5f * windup;
+            }
+            else if (t < swing.Windup + swing.Strike)
+                back = MathHelper.Lerp(coiled, released, EasingUtils.EaseInCubic((t - swing.Windup) / swing.Strike));
+            else
+                back = MathHelper.Lerp(released, followThrough, EasingUtils.EaseOutCubic(Math.Min(1f, (t - swing.Windup - swing.Strike) / swing.Settle)));
+
+            Pose thrown = Held(Elevation - back, Elevation - back);
+            return t < swing.Windup ? Blend(LastPose(hand), thrown, EasingUtils.EaseOutCubic(Math.Min(1f, t / (swing.Windup * drawShare)))) : thrown;
+        }
+
+        private Pose StabPose(Swing swing, float t, Hands hand)
+        {
+            float drawBack = -4f;
+            float reach = 4f;
+            float elbowCocked = 35f;
+
+            Pose chambered = Held(Elevation, Elevation + elbowCocked, drawBack);
+            Pose extended = Held(Elevation, Elevation, reach);
+            if (t < swing.Windup) return Blend(LastPose(hand), chambered, EasingUtils.EaseOutCubic(t / swing.Windup));
 
             t -= swing.Windup;
-            if (t < swing.Strike)
-                return Blend(Cocked(hand), Extended(hand), EasingUtils.EaseOutQuart(t / swing.Strike));
+            if (t < swing.Strike) return Blend(chambered, extended, EasingUtils.EaseOutQuart(t / swing.Strike));
 
             t -= swing.Strike;
-            return Blend(Extended(hand), Guard(hand), EasingUtils.EaseOutCubic(Math.Min(1f, t / swing.Settle)));
+            return Blend(extended, Guard(hand), EasingUtils.EaseInOutQuad(Math.Min(1f, t / (swing.Settle + swing.Recover))));
         }
 
         private Pose CounterPose(Hands hand)
@@ -451,32 +604,41 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             };
         }
 
-        private float StabDegrees(Hands hand)
-        {
-            Vector2 point = StabPoint + new Vector2(0f, hand == Hands.Back ? 6f : 0f);
-            return LocalDegrees(point - ShoulderOf(hand));
-        }
+        private Vector2 StabPointOf(Hands hand) => StabPoint + new Vector2(0f, hand == Hands.Back ? 6f : 0f);
+
+        private float StabDegrees(Hands hand) => LocalDegrees(StabPointOf(hand) - ShoulderOf(hand));
 
         private Pose Raised(Hands hand)
         {
-            float arm = kicking ? 172f : hand == Hands.Front ? -103f : -96f;
-            return Held(StabDegrees(hand), arm);
+            if (kicking) return Held(StabDegrees(hand), 172f);
+
+            float hangingBlade = 80f;
+            return Held(hangingBlade, hand == Hands.Front ? -110f : -100f);
         }
 
         private Pose Buried(Hands hand)
         {
-            float blade = StabDegrees(hand);
-            float depth = 7f;
-            float armLength = 10f;
-            float reach = Vector2.Distance(ShoulderOf(hand), StabPoint) + depth - armLength - BladeLength;
-            return Held(blade, blade, MathHelper.Clamp(reach, -10f, 16f));
+            if (kicking)
+            {
+                float blade = StabDegrees(hand);
+                float depth = 7f;
+                float armLength = 10f;
+                float reach = Vector2.Distance(ShoulderOf(hand), StabPoint) + depth - armLength - BladeLength;
+                return Held(blade, blade, MathHelper.Clamp(reach, -10f, 16f));
+            }
+
+            float lift = 30f;
+            Vector2 target = StabPointOf(hand);
+            float arm = LocalDegrees(target - new Vector2(0f, lift) - ShoulderOf(hand));
+            Vector2 grip = Hand(Held(arm, arm), hand);
+            return Held(LocalDegrees(target - grip), arm);
         }
 
         private Pose Ripped(Hands hand)
         {
             if (kicking) return Held(-70f, -117f);
 
-            return hand == Hands.Front ? Held(-50f, -54f) : Held(50f, 53f);
+            return hand == Hands.Front ? Held(40f, -50f) : Held(130f, 55f);
         }
     }
 }

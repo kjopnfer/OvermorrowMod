@@ -166,7 +166,7 @@ namespace OvermorrowMod.Core.Globals
             if (rechargeTicksLeft > 0) rechargeTicksLeft = Math.Max(1, rechargeTicksLeft - ticks);
         }
 
-        private void EndDash()
+        public void EndDash()
         {
             dashTicksLeft = 0;
             sliding = false;

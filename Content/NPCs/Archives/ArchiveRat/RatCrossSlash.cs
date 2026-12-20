@@ -1,7 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
-using OvermorrowMod.Common.Items.Daggers;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.Effects.Slash;
 using System;
@@ -31,8 +30,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private SlashPath MainPath => CurrentPath(MainRadiusY, forward: Direction == -1);
         private SlashPath OffhandPath => CurrentPath(OffhandRadiusY, forward: Direction == 1);
 
-        private SlashRenderer mainSlash;
-        private SlashRenderer offhandSlash;
+        private CrescentSlash mainSlash;
+        private CrescentSlash offhandSlash;
 
         public override void SetDefaults()
         {
@@ -91,13 +90,13 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override bool PreDraw(ref Color lightColor)
         {
-            mainSlash ??= CreateRenderer();
-            offhandSlash ??= CreateRenderer();
+            mainSlash ??= new CrescentSlash(SlashColor, SlashWidth);
+            offhandSlash ??= new CrescentSlash(SlashColor, SlashWidth);
 
             float drawProgress = Math.Min(Elapsed / (float)DrawTicks, 1f);
             float fade = Math.Clamp((Elapsed - DrawTicks - HoldTicks) / (float)FadeTicks, 0f, 1f);
-            DrawSlash(mainSlash, MainPath, drawProgress, fade);
-            DrawSlash(offhandSlash, OffhandPath, drawProgress, fade);
+            mainSlash.Draw(MainPath, drawProgress, fade);
+            offhandSlash.Draw(OffhandPath, drawProgress, fade);
 
             float crossProgress = (Elapsed - DrawTicks / 2f) / (LifeTicks - DrawTicks / 2f);
             Main.spriteBatch.Reload(BlendState.Additive);
@@ -105,20 +104,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Main.spriteBatch.Reload(BlendState.AlphaBlend);
 
             return false;
-        }
-
-        private static SlashRenderer CreateRenderer()
-        {
-            var renderer = new SlashRenderer(default, SlashWidth, segments: 40);
-            HeldDagger.AddDaggerSlashLayers(renderer, SlashColor);
-            return renderer;
-        }
-
-        private static void DrawSlash(SlashRenderer renderer, SlashPath path, float drawProgress, float fade)
-        {
-            renderer.Path = path;
-            HeldDagger.UpdateDaggerSlashLayers(renderer, drawProgress, fade);
-            renderer.Draw(Main.spriteBatch);
         }
     }
 }

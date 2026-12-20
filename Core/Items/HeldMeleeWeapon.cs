@@ -92,7 +92,7 @@ namespace OvermorrowMod.Core.Items
 
         protected abstract Swing[] Combo { get; }
 
-        protected abstract TrailStyle Trail { get; }
+        protected virtual TrailStyle? Trail => null;
 
         protected float BladeLength => (Tip - Grip).Length();
 
@@ -257,6 +257,7 @@ namespace OvermorrowMod.Core.Items
 
         protected void Begin(Swing next)
         {
+            StorePoses();
             swing = FitHands(next);
             swinging = true;
             comboSwing = false;
@@ -270,32 +271,35 @@ namespace OvermorrowMod.Core.Items
 
             Projectile.damage = (int)(Owner.GetWeaponDamage(Owner.HeldItem) * next.Damage);
             Projectile.knockBack = Owner.GetWeaponKnockback(Owner.HeldItem);
+            Began();
         }
+
+        protected virtual void Began() { }
 
         private Swing FitHands(Swing next)
         {
-            bool front = Holds(Hands.Front);
-            bool back = Holds(Hands.Back);
-            Hands held = (front ? Hands.Front : 0) | (back ? Hands.Back : 0);
-
-            if ((next.Hands & held) == next.Hands) return next;
-            if (next.Hands == Hands.Both && front) return next with { Hands = Hands.Front };
+            Hands held = (Holds(Hands.Front) ? Hands.Front : 0) | (Holds(Hands.Back) ? Hands.Back : 0);
+            Hands kept = next.Hands & held;
+            if (kept != 0) return next with { Hands = kept };
 
             return Mirrored(next) with { Hands = held };
         }
 
         private static Swing Mirrored(Swing swing) => swing with { From = -swing.From, To = -swing.To, Tilt = -swing.Tilt };
 
-        protected static Swing ArcFor(Swing swing, Hands hand) => swing.Hands == Hands.Both && hand == Hands.Back ? Mirrored(swing) : swing;
-
         private IEnumerable<Hands> SwingHands => EachHand.Where(hand => swing.Hands.HasFlag(hand));
 
         protected abstract void AimSwing(Swing next);
 
-        protected void End()
+        private void StorePoses()
         {
             lastFrontPose = CurrentPose();
             if (UsesBackArm) lastBackPose = CurrentPose(Hands.Back);
+        }
+
+        protected void End()
+        {
+            StorePoses();
             swinging = false;
             charging = false;
             restTicks = 0;
@@ -356,7 +360,7 @@ namespace OvermorrowMod.Core.Items
 
         protected virtual void StrikeEnded()
         {
-            if (swing.Kind is not (Kind.Arc or Kind.Thrust) || swing.Damage == 0f) return;
+            if (Trail == null || swing.Kind is not (Kind.Arc or Kind.Thrust) || swing.Damage == 0f) return;
 
             foreach (Hands hand in SwingHands)
                 afterimages.Add(SampleTrail(swing.Windup, swing.Windup + swing.Strike, 18, hand, whole: true));
@@ -454,7 +458,8 @@ namespace OvermorrowMod.Core.Items
 
         protected Pose Blend(Pose from, Pose to, float k)
         {
-            float rotation = MathHelper.Lerp(LocalAngle(from.Offset), LocalAngle(to.Offset), k);
+            float start = LocalAngle(from.Offset);
+            float rotation = start + MathHelper.WrapAngle(LocalAngle(to.Offset) - start) * k;
             float length = MathHelper.Lerp(from.Offset.Length(), to.Offset.Length(), k);
             Vector2 local = rotation.ToRotationVector2() * length;
             return new Pose(new Vector2(local.X * direction, local.Y), MathHelper.Lerp(from.Reach, to.Reach, k), MathHelper.Lerp(from.Wrist, to.Wrist, k));
@@ -560,7 +565,7 @@ namespace OvermorrowMod.Core.Items
 
         private Afterimage SampleTrail(float from, float to, int segments, Hands hand, bool whole)
         {
-            TrailStyle style = Trail;
+            TrailStyle style = Trail.Value;
             Vector2[] inner = new Vector2[segments + 1];
             Vector2[] outer = new Vector2[segments + 1];
             float edge = 1.02f * swing.Reach;
@@ -594,7 +599,7 @@ namespace OvermorrowMod.Core.Items
                 DrawRibbon(afterimage.Inner, afterimage.Outer, afterimage.Style, 0.8f * afterimage.Life / 12f);
 
             bool trailing = swinging && timer > swing.Windup && timer < swing.Windup + swing.Strike + swing.Settle;
-            if (!trailing || swing.Kind == Kind.Rush || swing.Damage == 0f) return;
+            if (!trailing || Trail == null || swing.Kind == Kind.Rush || swing.Damage == 0f) return;
 
             int lag = swing.Kind == Kind.Spin ? 7 : 4;
             float tail = Math.Max(swing.Windup, timer - lag);

@@ -1,12 +1,14 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
+using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Buffs;
 using OvermorrowMod.Core.Items;
 using System;
 using System.IO;
 using Terraria;
 using Terraria.Audio;
+using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -25,11 +27,15 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override string Texture => AssetDirectory.ArchiveItems + "CarvingKnife";
 
+        private const int FlightUpdates = 3;
+
         private static readonly SoundStyle RipSound = new("OvermorrowMod/Sounds/DaggerSlash") { Volume = 0.5f, Pitch = -0.4f };
 
         private int timer;
         private int bleedsLeft;
         private Vector2 stuckOffset;
+        private int facing = 1;
+        private Vector2 launchedFrom;
 
         private Player Owner => Main.player[Projectile.owner];
 
@@ -44,6 +50,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             {
                 Projectile.ai[1] = (float)value;
                 Projectile.tileCollide = value == State.Flying;
+                Projectile.extraUpdates = value == State.Flying ? FlightUpdates : 0;
                 Projectile.netUpdate = true;
                 timer = 0;
             }
@@ -89,7 +96,10 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Projectile.usesLocalNPCImmunity = true;
             Projectile.localNPCHitCooldown = -1;
             Projectile.timeLeft = 2;
+            Projectile.extraUpdates = FlightUpdates;
         }
+
+        public override void OnSpawn(IEntitySource source) => launchedFrom = Projectile.Center;
 
         public override void AI()
         {
@@ -121,11 +131,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private void Fly()
         {
-            int floatTicks = 8;
-            float gravity = 0.25f;
+            int floatUpdates = 24;
+            float gravity = 0.08f;
 
-            if (timer > floatTicks) Projectile.velocity.Y += gravity;
+            if (timer > floatUpdates) Projectile.velocity.Y += gravity;
             Projectile.rotation = Projectile.velocity.ToRotation();
+            if (Projectile.velocity.X != 0f) facing = Math.Sign(Projectile.velocity.X);
         }
 
         private void Bleed()
@@ -243,9 +254,24 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Texture2D texture = TextureAssets.Projectile[Type].Value;
             Vector2 grip = CarvingKnifeHeld.GripPoint;
             Vector2 tip = CarvingKnifeHeld.TipPoint;
-            float spriteAngle = (tip - grip).ToRotation();
+            SpriteEffects flip = SpriteEffects.None;
+            if (facing < 0)
+            {
+                grip.X = texture.Width - grip.X;
+                tip.X = texture.Width - tip.X;
+                flip = SpriteEffects.FlipHorizontally;
+            }
 
-            Main.EntitySpriteDraw(texture, Projectile.Center - Main.screenPosition, null, lightColor, Projectile.rotation - spriteAngle, Vector2.Lerp(grip, tip, 0.6f), 1f, SpriteEffects.None);
+            if (CurrentState == State.Flying)
+            {
+                float streakLength = 140f;
+                Vector2 tail = Projectile.Center - Projectile.velocity.SafeNormalize(Vector2.Zero) * Math.Min(streakLength, Vector2.Distance(launchedFrom, Projectile.Center));
+                DrawUtils.DrawStreak(Main.spriteBatch, tail, Projectile.Center, 7f, (Color.LightBlue * 0.6f) with { A = 0 });
+                DrawUtils.DrawStreak(Main.spriteBatch, tail, Projectile.Center, 2f, Color.White with { A = 0 });
+            }
+
+            float spriteAngle = (tip - grip).ToRotation();
+            Main.EntitySpriteDraw(texture, Projectile.Center - Main.screenPosition, null, lightColor, Projectile.rotation - spriteAngle, Vector2.Lerp(grip, tip, 0.6f), 1f, flip);
             return false;
         }
     }

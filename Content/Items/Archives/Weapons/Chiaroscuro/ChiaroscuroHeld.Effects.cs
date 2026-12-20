@@ -163,7 +163,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private Color Accent => Dark ? Violet : Warm;
 
-        protected override TrailStyle Trail
+        protected override TrailStyle? Trail
         {
             get
             {

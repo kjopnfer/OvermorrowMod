@@ -2,11 +2,13 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Core.Effects.Slash;
 using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.Particles.Modular;
 using System;
 using System.Collections.Generic;
 using Terraria;
+using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ModLoader;
 
@@ -20,7 +22,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         }
 
         private static readonly Color Steel = new(214, 232, 255);
-        private static readonly Color SteelGlow = new(120, 170, 255);
+        private static readonly Color SlashColor = Color.LightBlue;
         private static readonly Color PaleSteel = new(238, 246, 255);
         private static readonly Color Gold = new(255, 209, 102);
 
@@ -123,7 +125,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private readonly List<Wound> wounds = [];
 
-        protected override TrailStyle Trail => new(0.45f, Steel, Color.White, BlendState.Additive, SteelGlow, Tapered: true);
+        private CrescentSlash frontTrail;
+        private CrescentSlash backTrail;
+        private CrescentSlash stabTrail;
 
         protected override void UpdateEffects()
         {
@@ -139,12 +143,18 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             ParticleEmitter.EmitWorld(heavy ? Burst with { EndScale = 0.22f } : Burst, at);
         }
 
+        private void LaunchFlash(Vector2 at)
+        {
+            ParticleEmitter.EmitWorld(Sparks with { Count = 8, SpeedMax = 10f, Angle = MathHelper.ToDegrees(aim) }, at);
+            ParticleEmitter.EmitWorld(Burst with { EndScale = 0.16f }, at);
+        }
+
         private static void Ring(Vector2 at) => ParticleEmitter.EmitWorld(HitRing, at);
 
         private void CrossCuts(Vector2 at)
         {
             foreach (float rotation in new[] { MathHelper.PiOver4, -MathHelper.PiOver4 })
-                wounds.Add(new Wound(at, rotation, 56f, 5f, 12));
+                wounds.Add(new Wound(at, aim + rotation, 56f, 5f, 12));
 
             ParticleEmitter.EmitWorld(HitRing with { StartScaleMin = 0.03f, StartScaleMax = 0.03f, EndScale = 0.2f, LifetimeMin = 12, LifetimeMax = 12, StartColor = PaleSteel, EndColor = PaleSteel }, at);
         }
@@ -165,11 +175,106 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             DrawWounds();
 
+            if (swinging && swing.Kind == Kind.Arc) DrawSlashes();
+            else if (Stabbing) DrawStab();
+
+            RestartBatch(BlendState.AlphaBlend, SamplerState.PointClamp, Main.GameViewMatrix.TransformationMatrix);
+            if (Holds(Hands.Front))
+            {
+                foreach (DrawData data in KnifeDraws(Hands.Front)) data.Draw(Main.spriteBatch);
+            }
+
+            RestartBatch(BlendState.Additive, Main.DefaultSamplerState, Main.GameViewMatrix.TransformationMatrix);
             foreach (Hands hand in new[] { Hands.Back, Hands.Front })
             {
-                if (Holds(hand))
-                    DrawKnife(CurrentPose(hand), hand, lightColor);
+                if (Holds(hand)) DrawGlints(hand);
             }
+        }
+
+        internal IEnumerable<DrawData> BackKnifeDraws() => Holds(Hands.Back) ? KnifeDraws(Hands.Back) : [];
+
+        private void DrawSlashes()
+        {
+            frontTrail ??= new CrescentSlash(SlashColor, SlashWidth);
+            backTrail ??= new CrescentSlash(SlashColor, SlashWidth);
+
+            foreach (Hands hand in new[] { Hands.Back, Hands.Front })
+            {
+                Slash slash = SlashOf(hand);
+                if (swing.Hands.HasFlag(hand) && slash.Drawn(timer) > 0f)
+                    (hand == Hands.Back ? backTrail : frontTrail).Draw(PathOf(slash, timer), slash.Drawn(timer), slash.Fade(timer));
+            }
+
+            if (swing.Focus && swing.Hands == Hands.Both)
+            {
+                float crossDistance = 50f;
+                RestartBatch(BlendState.Additive, Main.DefaultSamplerState, Main.GameViewMatrix.TransformationMatrix);
+                DrawUtils.DrawCrossGlint(Main.spriteBatch, Owner.MountedCenter + aim.ToRotationVector2() * crossDistance, Color.White, frontSlash.Crossing(timer), aim + MathHelper.PiOver4);
+            }
+        }
+
+        private void DrawStab()
+        {
+            float stabWidth = 22f;
+            float behindHand = 4f;
+            float pastBlade = 24f;
+            float bulge = 3f;
+
+            float drawn = MathHelper.Clamp((timer - swing.Windup) / swing.Strike, 0f, 1f);
+            if (drawn <= 0f) return;
+
+            stabTrail ??= new CrescentSlash(SlashColor, stabWidth);
+            float fade = MathHelper.Clamp((timer - swing.Windup - swing.Strike) / swing.Settle, 0f, 1f);
+            float halfLength = (behindHand + BladeLength + pastBlade) / 2f;
+            Vector2 center = ShoulderOf(swing.Hands) + aim.ToRotationVector2() * (halfLength - behindHand);
+            stabTrail.Draw(new SlashPath(center, halfLength, bulge, aim, MathHelper.Pi, MathHelper.Lerp(MathHelper.Pi, 0f, EasingUtils.EaseOutQuart(drawn))), drawn, fade);
+        }
+
+        private IEnumerable<DrawData> KnifeDraws(Hands hand)
+        {
+            DrawData knife = KnifeData(hand);
+            yield return knife;
+
+            float charge = charging && chargeTicks < chargeNeeded ? 0.4f * chargeTicks / chargeNeeded : 0f;
+            float glow = Math.Max(flashTicks / 12f, charge);
+            if (glow > 0f) yield return knife with { color = (Color.White * glow) with { A = 0 } };
+
+            if (Owner.GetModPlayer<DodgePlayer>().CounterTicks > 0)
+                yield return knife with { color = (Gold * (0.35f + 0.25f * MathF.Sin(Main.GameUpdateCount * 0.5f))) with { A = 0 } };
+        }
+
+        private DrawData KnifeData(Hands hand)
+        {
+            Texture2D texture = TextureAssets.Projectile[Type].Value;
+            Pose pose = CurrentPose(hand);
+            float angle = pose.Offset.ToRotation();
+            float spriteAngle = (TipPoint - GripPoint).ToRotation();
+
+            Vector2 position;
+            Vector2 origin;
+            bool flipped;
+            float scale = 1f;
+            if (swinging && swing.Kind == Kind.Arc && swing.Hands.HasFlag(hand))
+            {
+                float gripOut = 10f;
+                float tipOut = 55f;
+
+                flipped = SlashOf(hand).Motion * direction < 0;
+                position = Owner.Center + new Vector2(0f, Owner.gfxOffY) + angle.ToRotationVector2() * (flipped ? tipOut : gripOut);
+                origin = flipped ? TipPoint : GripPoint;
+            }
+            else
+            {
+                flipped = direction < 0;
+                position = Hand(pose, hand);
+                origin = GripPoint;
+                scale = pose.Offset.Length();
+            }
+
+            if (flipped) origin.Y = texture.Height - origin.Y;
+
+            Color light = Lighting.GetColor(position.ToTileCoordinates());
+            return new DrawData(texture, position - Main.screenPosition, null, light, flipped ? angle + spriteAngle : angle - spriteAngle, origin, scale, flipped ? SpriteEffects.FlipVertically : SpriteEffects.None) { ignorePlayerRotation = true };
         }
 
         private void DrawWounds()
@@ -188,27 +293,11 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             }
         }
 
-        private void DrawKnife(Pose pose, Hands hand, Color lightColor)
+        private void DrawGlints(Hands hand)
         {
-            Texture2D texture = TextureAssets.Projectile[Type].Value;
-            SpriteBatch spriteBatch = Main.spriteBatch;
-            Matrix transform = BladeTransform(pose, hand);
-
-            RestartBatch(BlendState.AlphaBlend, SamplerState.PointClamp, transform);
-            spriteBatch.Draw(texture, Vector2.Zero, lightColor);
-
-            bool counterReady = Owner.GetModPlayer<DodgePlayer>().CounterTicks > 0;
-            float charge = charging && chargeTicks < chargeNeeded ? 0.4f * chargeTicks / chargeNeeded : 0f;
-            float glow = Math.Max(flashTicks / 12f, charge);
-
-            RestartBatch(BlendState.Additive, SamplerState.PointClamp, transform);
-            if (glow > 0f) spriteBatch.Draw(texture, Vector2.Zero, Color.White * glow);
-            if (counterReady) spriteBatch.Draw(texture, Vector2.Zero, Gold * (0.35f + 0.25f * MathF.Sin(Main.GameUpdateCount * 0.5f)));
-
-            RestartBatch(BlendState.Additive, Main.DefaultSamplerState, Main.GameViewMatrix.TransformationMatrix);
-
+            Pose pose = CurrentPose(hand);
             int stagger = hand == Hands.Back ? 15 : 0;
-            if (counterReady)
+            if (Owner.GetModPlayer<DodgePlayer>().CounterTicks > 0)
             {
                 float travel = (Main.GameUpdateCount + stagger) % 30 / 30f;
                 DrawGlint(BladePoint(pose, 0.2f + 0.8f * travel, hand), 18f * MathF.Sin(travel * MathHelper.Pi), Gold);

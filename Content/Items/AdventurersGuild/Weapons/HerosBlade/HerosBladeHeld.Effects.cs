@@ -89,7 +89,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
 
         private readonly List<Cut> cuts = [];
 
-        protected override TrailStyle Trail => new(swing.Kind == Kind.Thrust ? 0.55f : 0.4f, swing.Heavy ? HeavyTrail : LightTrail, Color.White, BlendState.Additive);
+        protected override TrailStyle? Trail => new(swing.Kind == Kind.Thrust ? 0.55f : 0.4f, swing.Heavy ? HeavyTrail : LightTrail, Color.White, BlendState.Additive);
 
         protected override void UpdateEffects()
         {
