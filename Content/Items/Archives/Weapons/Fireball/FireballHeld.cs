@@ -264,7 +264,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private void Feed()
         {
-            float fireballsPerSecond = 2.5f;
+            float fireballsPerSecond = 1.5f;
             float tilesPerFireball = 3f;
 
             float moved = Vector2.Distance(Owner.position, Owner.oldPosition);
@@ -371,7 +371,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private bool PayMana(float fireballs)
         {
-            float manaPerFireball = 2.5f;
+            float manaPerFireball = 8f;
 
             if (Projectile.owner != Main.myPlayer || fireballs <= 0f)
                 return true;

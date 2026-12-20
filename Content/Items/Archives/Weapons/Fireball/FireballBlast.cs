@@ -75,7 +75,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         public static void Spawn(IEntitySource source, Vector2 center, float charge, float ballRadius, int weaponDamage, float knockback, int owner)
         {
             float fullness = charge / FireballFlame.MaxCharge;
-            int damage = Math.Max(1, (int)(weaponDamage * MathHelper.Lerp(0.125f, 8.5f, fullness * fullness)));
+            int damage = Math.Max(1, (int)(weaponDamage * MathHelper.Lerp(0.25f, 16f, MathF.Pow(fullness, 1.5f))));
             Projectile.NewProjectile(source, center, Vector2.Zero, ModContent.ProjectileType<FireballBlast>(), damage, knockback, owner, charge, ballRadius);
         }
 
