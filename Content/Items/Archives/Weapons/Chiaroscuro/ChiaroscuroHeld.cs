@@ -26,10 +26,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private static readonly Swing Lance = Jab with { Windup = 6, Strike = 4, Settle = 8, Recover = 14, Damage = 4f, Shake = 5f, Lunge = 8f, Reach = 1.5f, Heavy = true, Focus = true };
         private static readonly Swing Riposte = new(Kind.Rush, Tilt: 0, Squash: 1f, From: 0, To: 0, Windback: 0, Overshoot: 0, Windup: 1, Strike: 18, Settle: 0, Recover: 0, Damage: 1f, Shake: 1.5f, Reach: 1.05f);
         private static readonly Swing Approach = Riposte with { Strike = 10, Damage = 0f, Shake = 0f };
+        private static readonly Swing TwinThrust = Riposte with { Shake = 3f, Heavy = true };
         private static readonly Swing StormArc = new(Kind.Arc, Tilt: 0, Squash: 0.7f, From: -70, To: 40, Windback: 0, Overshoot: 0, Windup: 0, Strike: 2, Settle: 1, Recover: 0, Damage: 0.4f, Shake: 0.8f);
 
         private static readonly Swing[] ComboMoves = [Jab, HighJab, Flick, Lunge];
         private static readonly Swing[] StormArcs = [StormArc, StormArc with { From = 60, To = -50 }, StormArc with { From = -30, To = 80 }, StormArc with { From = 70, To = -60 }, StormArc with { From = -80, To = 20 }, StormArc with { From = 40, To = -40 }];
+        private static readonly Swing[] TwinStormArcs = [StormArcs[0] with { Settle = 2 }, StormArcs[1] with { Settle = 2 }, StormArcs[2] with { Settle = 2 }, StormArcs[3] with { Settle = 2 }];
 
         private const float FocusAimLimit = 89f;
 
@@ -49,6 +51,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private Vector2 riposteStart;
         private bool riposteLanded;
         private int stormArc = -1;
+        private bool twinStorm;
 
         private NPC burstTarget;
         private int burstTicks;
@@ -76,7 +79,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             base.AI();
             if (!Projectile.active) return;
 
-            if (!swinging) stormArc = -1;
+            if (!swinging)
+            {
+                stormArc = -1;
+                twinStorm = false;
+            }
+
             if (stormArc >= 0)
             {
                 MeleePlayer melee = Owner.GetModPlayer<MeleePlayer>();
@@ -101,15 +109,31 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             }
 
             SoundEngine.PlaySound(CounterSound, Owner.Center);
-            if (Dark && Vanish(target)) return;
-
             riposteTarget = target;
+            twinStorm = Dark;
+
             int side = target.Center.X >= Owner.Center.X ? 1 : -1;
             if (StormGap(side) > 0f)
                 Begin(Approach);
             else
                 StartStorm();
+
+            if (twinStorm) ActivateTwinStorm();
         }
+
+        private void ActivateTwinStorm()
+        {
+            int activationFreeze = 4;
+            hitPause = activationFreeze;
+            flashTicks = 12;
+            Owner.velocity.X = 0f;
+
+            ChiaroscuroEcho.SetMirror(Owner, riposteTarget, replace: true);
+            EmitSmokePuff(Owner.Center);
+            EmitSmokePuff(new Vector2(2f * riposteTarget.Center.X - Owner.Center.X, Owner.Center.Y));
+        }
+
+        private Swing[] ActiveStormArcs => twinStorm ? TwinStormArcs : StormArcs;
 
         private float StormGap(int side)
         {
@@ -123,7 +147,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private void StartStorm()
         {
             stormArc = 0;
-            Begin(StormArcs[0]);
+            Begin(ActiveStormArcs[0]);
         }
 
         private void ContinueStorm()
@@ -135,42 +159,16 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 return;
             }
 
-            if (stormArc < StormArcs.Length)
+            if (stormArc < ActiveStormArcs.Length)
             {
-                Begin(StormArcs[stormArc]);
+                Begin(ActiveStormArcs[stormArc]);
                 return;
             }
 
             stormArc = -1;
             riposteStart = Owner.Center;
             riposteLanded = false;
-            Begin(Riposte);
-        }
-
-        private bool Vanish(NPC target)
-        {
-            int side = target.Center.X >= Owner.Center.X ? 1 : -1;
-            float farEdge = side > 0 ? target.Hitbox.Right : target.Hitbox.Left;
-            float overshoot = 16f;
-            Vector2 destination = new(farEdge + side * overshoot - Owner.width / 2f, Owner.position.Y);
-            if (Collision.SolidCollision(destination, Owner.width, Owner.height)) return false;
-
-            Vector2 from = Owner.Center;
-            Owner.position = destination;
-            Owner.velocity.X = 0f;
-            Owner.GetModPlayer<MeleePlayer>().CounterImmuneTicks = 20;
-
-            float y = Shoulder.Y;
-            float cross = 20f;
-            float centerX = target.Center.X;
-            AddSlit(new Vector2(from.X, y), new Vector2(Owner.Center.X, y));
-            AddSlit(new Vector2(centerX - cross, y - cross), new Vector2(centerX + cross, y + cross));
-            AddSlit(new Vector2(centerX - cross, y + cross), new Vector2(centerX + cross, y - cross));
-            QueueBurst(target, 4.5f, side);
-
-            EmitSmokePuff(from);
-            EmitSmokePuff(Owner.Center);
-            return true;
+            Begin(twinStorm ? TwinThrust : Riposte);
         }
 
         protected override Swing Vary(Swing swing)
@@ -312,18 +310,31 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             AddSlit(new Vector2(riposteStart.X, shoulderY), new Vector2(Owner.Center.X, shoulderY));
 
             if (riposteLanded && riposteTarget.active)
+            {
+                if (swing == TwinThrust) CrossTarget();
                 QueueBurst(riposteTarget, 3f, direction);
+            }
 
             Owner.velocity.X *= 0.2f;
             End();
         }
 
+        private void CrossTarget()
+        {
+            float half = Math.Clamp(riposteTarget.Size.Length() / 2f, 40f, 80f);
+            foreach (float degrees in new[] { 40f, -40f })
+            {
+                Vector2 across = MathHelper.ToRadians(degrees).ToRotationVector2() * half;
+                AddSlit(riposteTarget.Center - across, riposteTarget.Center + across);
+            }
+        }
+
         private void RecordFrame()
         {
             Pose pose = CurrentPose();
-            BladeStrike? strike = InStrikeWindow ? new BladeStrike(moveId, swing.Damage, swing.Heavy, swing.Reach) : null;
-            bool flurry = swinging && (swing == FlurryJab || swing == Lance);
-            Shadow.Record(new BladeFrame(Main.GameUpdateCount, Hand(pose), pose.Offset, direction, strike, flurry, MiragePose.Capture(Owner)));
+            BladeStrike? strike = InStrikeWindow && swing.Damage > 0f ? new BladeStrike(moveId, swing.Damage, swing.Heavy, swing.Reach) : null;
+            FrameKind kind = !swinging ? FrameKind.Normal : twinStorm && (swing.Kind == Kind.Rush || stormArc >= 0) ? FrameKind.TwinStorm : swing == FlurryJab || swing == Lance ? FrameKind.Flurry : FrameKind.Normal;
+            Shadow.Record(new BladeFrame(Main.GameUpdateCount, Hand(pose), pose.Offset, direction, strike, kind, MiragePose.Capture(Owner)));
         }
 
         private void QueueBurst(NPC target, float damage, int hitDirection)

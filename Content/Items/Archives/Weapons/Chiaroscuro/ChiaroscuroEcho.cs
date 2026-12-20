@@ -73,11 +73,11 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 Projectile.NewProjectile(source, player.Center, Vector2.Zero, type, 0, 0f, player.whoAmI, index);
         }
 
-        public static void SetMirror(Player player, NPC target)
+        public static void SetMirror(Player player, NPC target, bool replace = false)
         {
             foreach (Projectile projectile in Main.ActiveProjectiles)
             {
-                if (projectile.owner == player.whoAmI && projectile.ModProjectile is ChiaroscuroEcho { Index: 1 } echo && echo.mirrorTarget == null)
+                if (projectile.owner == player.whoAmI && projectile.ModProjectile is ChiaroscuroEcho { Index: 1 } echo && (echo.mirrorTarget == null || replace))
                 {
                     echo.mirrorTarget = target;
                     echo.mirrorIdleTicks = 0;
@@ -110,7 +110,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             UpdateMirror();
 
-            if (Projectile.owner == Main.myPlayer && Shadow.FrameAt(Lag) is BladeFrame frame && !frame.Flurry && frame.Strike is BladeStrike strike)
+            if (Projectile.owner == Main.myPlayer && Shadow.FrameAt(Lag) is BladeFrame frame && frame.Kind == FrameKind.Normal && frame.Strike is BladeStrike strike)
                 ReplayStrike(frame.Hand, frame.Offset, frame.Direction, strike, echoStrikes);
         }
 
@@ -118,15 +118,14 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             if (mirrorTarget == null) return;
 
-            BladeFrame? latest = Shadow.FrameAt(1);
-            mirrorIdleTicks = latest?.Flurry == true ? 0 : mirrorIdleTicks + 1;
+            mirrorIdleTicks = Shadow.FrameAt(1) is BladeFrame latest && Mirrored(latest.Kind) ? 0 : mirrorIdleTicks + 1;
             if (!mirrorTarget.active || mirrorIdleTicks > 10)
             {
                 mirrorTarget = null;
                 return;
             }
 
-            if (Projectile.owner == Main.myPlayer && latest is BladeFrame frame && frame.Flurry && frame.Strike is BladeStrike strike)
+            if (Projectile.owner == Main.myPlayer && MirrorFrame() is BladeFrame frame && frame.Strike is BladeStrike strike)
             {
                 NPC hit = ReplayStrike(Mirror(frame.Hand), MirrorOffset(frame.Offset), -frame.Direction, strike, mirrorStrikes);
                 if (hit != null && strike.Heavy)
@@ -136,6 +135,15 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                     crossAngle = frame.Offset.ToRotation();
                 }
             }
+        }
+
+        private static bool Mirrored(FrameKind kind) => kind is FrameKind.Flurry or FrameKind.TwinStorm;
+
+        private BladeFrame? MirrorFrame()
+        {
+            int twinStormLag = 3;
+            if (Shadow.FrameAt(1) is BladeFrame latest && latest.Kind == FrameKind.Flurry) return latest;
+            return Shadow.FrameAt(twinStormLag) is BladeFrame lagged && lagged.Kind == FrameKind.TwinStorm ? lagged : null;
         }
 
         private Vector2 Mirror(Vector2 point) => new(2f * mirrorTarget.Center.X - point.X, point.Y);
@@ -181,12 +189,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             if (Shadow.FrameAt(Lag) is BladeFrame frame)
             {
-                float alpha = (Index == 1 ? 0.8f : 0.6f) * fade * (1f - FlurryShare(Lag));
+                float alpha = (Index == 1 ? 0.8f : 0.6f) * fade * (1f - ShareOf(Lag, kind => kind != FrameKind.Normal));
                 ChiaroscuroHeld.DrawDarkRapier(frame.Hand, frame.Offset.ToRotation(), frame.Offset.Length(), frame.Direction, alpha);
             }
 
-            if (mirrorTarget != null && Shadow.FrameAt(1) is BladeFrame latest)
-                DrawMirror(latest, fade * FlurryShare(4));
+            if (mirrorTarget != null && MirrorFrame() is BladeFrame mirrorFrame)
+                DrawMirror(mirrorFrame, fade * ShareOf(4, Mirrored));
 
             if (crossTicks > 0)
                 DrawCross(crossTicks / (float)CrossTicks);
@@ -195,16 +203,16 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             return false;
         }
 
-        private float FlurryShare(int centerLag)
+        private float ShareOf(int centerLag, Func<FrameKind, bool> match)
         {
             int window = 3;
-            int flurryFrames = 0;
+            int matching = 0;
             for (int lag = centerLag - window; lag <= centerLag + window; lag++)
             {
-                if (Shadow.FrameAt(lag)?.Flurry == true) flurryFrames++;
+                if (Shadow.FrameAt(lag) is BladeFrame frame && match(frame.Kind)) matching++;
             }
 
-            return flurryFrames / (2f * window + 1f);
+            return matching / (2f * window + 1f);
         }
 
         private void DrawMirror(BladeFrame frame, float alpha)

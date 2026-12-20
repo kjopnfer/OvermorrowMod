@@ -22,9 +22,11 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             public int Life = MaxLife;
         }
 
-        private record class Slit(Vector2 From, Vector2 To, Color Color)
+        private record class Slit(Vector2 From, Vector2 To, bool Dark)
         {
             public int Age;
+
+            public Color Color => Dark ? Violet : Warm;
         }
 
         private record class Pin(NPC Target, Vector2 Offset)
@@ -222,7 +224,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private static void EmitSmokePuff(Vector2 at) => ParticleEmitter.EmitWorld(Smoke with { Count = 10, Shape = EmitShape.Circle, ShapeRadius = 12f, DirectionMode = EmitDirection.OutwardFromShape, SpeedMax = 1.5f, LifetimeMin = 26, LifetimeMax = 26 }, at);
 
-        private void AddSlit(Vector2 from, Vector2 to) => slits.Add(new Slit(from, to, Accent));
+        private void AddSlit(Vector2 from, Vector2 to) => slits.Add(new Slit(from, to, Dark));
 
         private void AddPin(NPC target) => pins.Add(new Pin(target, strikePoint - target.position));
 
@@ -359,18 +361,63 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private void DrawSlits()
         {
+            bool anyDark = slits.Exists(slit => slit.Dark);
+            if (anyDark)
+            {
+                RestartBatch(BlendState.AlphaBlend, Main.DefaultSamplerState, Main.GameViewMatrix.TransformationMatrix);
+                foreach (Slit slit in slits)
+                {
+                    if (slit.Dark)
+                        DrawCut(slit, slit.Age < SlitFuse ? 10f : 34f * SlitBrightness(slit) + 8f, Ink * Math.Min(0.85f, 0.45f + SlitBrightness(slit)));
+                }
+
+                RestartBatch(BlendState.Additive, Main.DefaultSamplerState, Main.GameViewMatrix.TransformationMatrix);
+            }
+
             foreach (Slit slit in slits)
             {
                 if (slit.Age < SlitFuse)
                 {
-                    DrawUtils.DrawStreak(Main.spriteBatch, slit.From, slit.To, 1f, slit.Color * (0.55f + 0.35f * MathF.Sin(slit.Age * 0.9f)));
+                    DrawCut(slit, slit.Dark ? 4f : 1f, slit.Color * (0.55f + 0.35f * MathF.Sin(slit.Age * 0.9f)));
                     continue;
                 }
 
                 float fade = SlitBrightness(slit);
-                DrawUtils.DrawStreak(Main.spriteBatch, slit.From, slit.To, 7f * fade + 1f, slit.Color * fade);
-                DrawUtils.DrawStreak(Main.spriteBatch, slit.From, slit.To, 1.5f, Color.White * fade);
+                if (slit.Dark)
+                {
+                    DrawCut(slit, 24f * fade + 4f, Violet * fade);
+                    DrawCut(slit, 12f * fade + 3f, PaleViolet * fade);
+                    continue;
+                }
+
+                DrawCut(slit, 7f * fade + 1f, slit.Color * fade);
+                DrawCut(slit, 1.5f, Color.White * fade);
             }
+
+            if (!anyDark)
+                return;
+
+            RestartBatch(BlendState.AlphaBlend, Main.DefaultSamplerState, Main.GameViewMatrix.TransformationMatrix);
+            foreach (Slit slit in slits)
+            {
+                if (slit.Dark)
+                    DrawCut(slit, slit.Age < SlitFuse ? 2.5f : 8f * SlitBrightness(slit) + 2.5f, Color.Black * Math.Min(1f, 0.6f + SlitBrightness(slit)));
+            }
+
+            RestartBatch(BlendState.Additive, Main.DefaultSamplerState, Main.GameViewMatrix.TransformationMatrix);
+        }
+
+        private static void DrawCut(Slit slit, float width, Color color)
+        {
+            if (!slit.Dark)
+            {
+                DrawUtils.DrawStreak(Main.spriteBatch, slit.From, slit.To, width, color);
+                return;
+            }
+
+            Vector2 middle = (slit.From + slit.To) / 2f;
+            DrawUtils.DrawStreak(Main.spriteBatch, slit.From, middle, width, color);
+            DrawUtils.DrawStreak(Main.spriteBatch, slit.To, middle, width, color);
         }
 
         private void DrawPins()

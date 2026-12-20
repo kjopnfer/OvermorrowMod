@@ -74,12 +74,12 @@ namespace OvermorrowMod.Core.Globals
 
         public override void PostUpdateEquips()
         {
-            if (RunState.InRun) Player.dashType = 0;
+            if (RunState.SubworldRulesActive(Player)) Player.dashType = 0;
         }
 
         public override void SetControls()
         {
-            if (!RunState.InRun) return;
+            if (!RunState.SubworldRulesActive(Player)) return;
 
             bool pressed = DashKeyBound ? OvermorrowKeybinds.DashKey.JustPressed : PlayerInput.Triggers.JustPressed.SmartSelect;
             if (!DashKeyBound) Player.controlTorch = false;
@@ -95,7 +95,7 @@ namespace OvermorrowMod.Core.Globals
 
         public override void PreUpdateMovement()
         {
-            if (!RunState.InRun) return;
+            if (!RunState.SubworldRulesActive(Player)) return;
 
             if (bufferTicksLeft > 0)
             {
@@ -109,7 +109,7 @@ namespace OvermorrowMod.Core.Globals
 
         public override void PostUpdate()
         {
-            if (RunState.InRun) Player.AddBuff(ModContent.BuffType<DashBuff>(), 2);
+            if (RunState.SubworldRulesActive(Player)) Player.AddBuff(ModContent.BuffType<DashBuff>(), 2);
 
             if (dodgeTicksLeft > 0) dodgeTicksLeft--;
 

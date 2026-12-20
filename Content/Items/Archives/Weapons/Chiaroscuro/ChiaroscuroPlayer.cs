@@ -13,7 +13,14 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 {
     public readonly record struct BladeStrike(int MoveId, float Damage, bool Heavy, float Reach);
 
-    public readonly record struct BladeFrame(uint Tick, Vector2 Hand, Vector2 Offset, int Direction, BladeStrike? Strike, bool Flurry, MiragePose Body);
+    public enum FrameKind
+    {
+        Normal,
+        Flurry,
+        TwinStorm
+    }
+
+    public readonly record struct BladeFrame(uint Tick, Vector2 Hand, Vector2 Offset, int Direction, BladeStrike? Strike, FrameKind Kind, MiragePose Body);
 
     public class ChiaroscuroPlayer : ModPlayer
     {

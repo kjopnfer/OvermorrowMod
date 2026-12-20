@@ -724,6 +724,11 @@ Keywords: {
 }
 
 Items: {
+	TrainingDummyItem: {
+		DisplayName: Practice Stupid
+		Tooltip: Fires bolts to practice counters on
+	}
+
 	Spellshot: {
 		DisplayName: Spellshot
 		Tooltip: "{Keyword:Reload}: Converts the last bullet in your magazine to an <Projectile:Arcane Shot>"
@@ -1500,7 +1505,7 @@ ArmorSets: {
 
 NPCs: {
 	ArchiveRat.DisplayName: Rat Rogue
-	TrainingDummy.DisplayName: Training Dummy
+	TrainingDummy.DisplayName: Practice Stupid
 	RatWizard.DisplayName: Rat Wizard
 	WaxBearer.DisplayName: Wax Bearer
 	BridgeCollision.DisplayName: Bridge Collision
@@ -1574,6 +1579,7 @@ Bestiary: {
 }
 
 Projectiles: {
+	TrainingDummyBolt.DisplayName: Training Bolt
 	MirageEcho.DisplayName: Mirage
 	PlacedBearTrap.DisplayName: Bear Trap
 	SnackMushroom.DisplayName: Mushroom
