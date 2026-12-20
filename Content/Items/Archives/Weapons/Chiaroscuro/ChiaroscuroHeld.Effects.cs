@@ -188,7 +188,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private void TipFlare()
         {
-            Pose extended = PoseAt(swing, swing.Windup + swing.Strike);
+            Pose extended = PoseAt(swing, swing.Windup + swing.Strike, Hands.Front);
             Vector2 tip = BladePoint(extended, 1f);
             bool focus = swing.Focus;
 

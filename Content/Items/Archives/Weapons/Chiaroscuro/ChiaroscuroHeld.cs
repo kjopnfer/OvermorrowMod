@@ -397,7 +397,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             return best;
         }
 
-        protected override Pose PoseAt(Swing swing, float t)
+        protected override Pose PoseAt(Swing swing, float t, Hands hand)
         {
             Vector2 forward = aim.ToRotationVector2();
 
@@ -440,12 +440,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             return new Pose(forward * length, reach, 0f);
         }
 
-        protected override Pose ChargePose()
+        protected override Pose ChargePose(Hands hand)
         {
             float k = EasingUtils.EaseOutCubic(Math.Min(1f, chargeTicks / 8f));
             float tremble = chargeTicks >= chargeNeeded ? MathF.Sin(Main.GameUpdateCount * 1.7f) * 1.2f : MathF.Sin(Main.GameUpdateCount * 2.3f) * 2.8f * chargeTicks / chargeNeeded;
             Pose guard = new((aim + MathHelper.ToRadians(tremble)).ToRotationVector2() * 0.95f, MathHelper.Lerp(8f, -6f, k), 0f);
-            return Blend(lastPose, guard, EasingUtils.EaseOutCubic(Math.Min(1f, chargeTicks / 6f)));
+            return Blend(LastPose(hand), guard, EasingUtils.EaseOutCubic(Math.Min(1f, chargeTicks / 6f)));
         }
 
         public override bool? CanHitNPC(NPC target) => swing == Approach ? false : base.CanHitNPC(target);
@@ -461,7 +461,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private float EntryAlongBlade(Rectangle targetHitbox)
         {
-            Pose extended = PoseAt(swing, swing.Windup + swing.Strike);
+            Pose extended = PoseAt(swing, swing.Windup + swing.Strike, Hands.Front);
             targetHitbox.Inflate(3, 3);
 
             for (float along = 0f; along <= swing.Reach; along += 0.05f)

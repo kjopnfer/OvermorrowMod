@@ -129,7 +129,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
             aim = AimFromPitch(StancePitch(focus, Pitch));
         }
 
-        protected override Pose PoseAt(Swing swing, float t)
+        protected override Pose PoseAt(Swing swing, float t, Hands hand)
         {
             Vector2 forward = aim.ToRotationVector2();
 
@@ -168,7 +168,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
             return new Pose(PlaneOffset(swing, Phi(swing, t), aim), 0f, swing.Kind == Kind.Spin ? 0f : 90f);
         }
 
-        protected override Pose ChargePose()
+        protected override Pose ChargePose(Hands hand)
         {
             float progress = Math.Min(1f, chargeTicks / (float)chargeNeeded);
             float tremble = chargeTicks >= chargeNeeded ? MathF.Sin(Main.GameUpdateCount * 1.7f) * 1.2f : MathF.Sin(Main.GameUpdateCount * 2.3f) * 2.5f * progress;
@@ -176,7 +176,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
             Pose slamGuard = CockedPose(FocusSlam, lift);
             Pose uppercutGuard = CockedPose(FocusUppercut, lift);
             Pose cocked = Blend(slamGuard, uppercutGuard, uppercutStance);
-            return Blend(lastPose, cocked, EasingUtils.EaseOutCubic(Math.Min(1f, chargeTicks / 6f)));
+            return Blend(LastPose(hand), cocked, EasingUtils.EaseOutCubic(Math.Min(1f, chargeTicks / 6f)));
         }
 
         private Pose CockedPose(Swing focus, float lift) => new(PlaneOffset(focus, focus.From + Math.Sign(focus.To - focus.From) * lift, AimFromPitch(StancePitch(focus, Pitch))), 0f, 90f);

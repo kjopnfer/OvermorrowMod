@@ -7,6 +7,7 @@ using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.Items.Accessories;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Terraria;
 using Terraria.Audio;
 using Terraria.Graphics.CameraModifiers;
@@ -25,11 +26,21 @@ namespace OvermorrowMod.Core.Items
             Spin,
         }
 
-        protected readonly record struct Swing(Kind Kind, float Tilt, float Squash, float From, float To, float Windback, float Overshoot, int Windup, int Strike, int Settle, int Recover, float Damage, float Shake, float Lunge = 0f, float Reach = 1f, bool Heavy = false, bool Focus = false);
+        [Flags]
+        protected enum Hands
+        {
+            Front = 1,
+            Back = 2,
+            Both = Front | Back,
+        }
+
+        private static readonly Hands[] EachHand = [Hands.Front, Hands.Back];
+
+        protected readonly record struct Swing(Kind Kind, float Tilt, float Squash, float From, float To, float Windback, float Overshoot, int Windup, int Strike, int Settle, int Recover, float Damage, float Shake, float Lunge = 0f, float Reach = 1f, bool Heavy = false, bool Focus = false, Hands Hands = Hands.Front);
 
         protected readonly record struct Pose(Vector2 Offset, float Reach, float Wrist);
 
-        protected readonly record struct TrailStyle(float Inner, Color Body, Color Edge, BlendState BodyBlend);
+        protected readonly record struct TrailStyle(float Inner, Color Body, Color Edge, BlendState BodyBlend, Color Glow = default, bool Tapered = false);
 
         private record class Afterimage(Vector2[] Inner, Vector2[] Outer, TrailStyle Style)
         {
@@ -64,7 +75,8 @@ namespace OvermorrowMod.Core.Items
         protected int direction = 1;
         protected float aim;
         protected Vector2 cursor;
-        protected Pose lastPose;
+        private Pose lastFrontPose;
+        private Pose lastBackPose;
         protected int restTicks;
 
         protected Vector2 strikePoint;
@@ -83,6 +95,12 @@ namespace OvermorrowMod.Core.Items
         protected abstract TrailStyle Trail { get; }
 
         protected float BladeLength => (Tip - Grip).Length();
+
+        protected virtual bool UsesBackArm => false;
+
+        protected virtual bool Holds(Hands hand) => hand == Hands.Front;
+
+        protected virtual bool Armed => true;
 
         public bool CanQueue => queuedTicks == 0;
 
@@ -156,6 +174,12 @@ namespace OvermorrowMod.Core.Items
             Owner.SetCompositeArmFront(true, ArmStretch(pose), ArmRotation(pose) - MathHelper.PiOver2);
             Projectile.Center = Hand(pose);
 
+            if (UsesBackArm)
+            {
+                Pose back = CurrentPose(Hands.Back);
+                Owner.SetCompositeArmBack(true, ArmStretch(back), ArmRotation(back) - MathHelper.PiOver2);
+            }
+
             UpdateEffects();
         }
 
@@ -170,7 +194,7 @@ namespace OvermorrowMod.Core.Items
             {
                 if (!charging && CanChain)
                 {
-                    bool focusAgain = holding && swing.Focus && (swinging || ticksSinceSwing <= 24) && Owner.GetModPlayer<DodgePlayer>().CounterTicks == 0;
+                    bool focusAgain = holding && Armed && swing.Focus && (swinging || ticksSinceSwing <= 24) && Owner.GetModPlayer<DodgePlayer>().CounterTicks == 0;
                     if (focusAgain && heldTicks < 8) return;
 
                     queuedTicks = 0;
@@ -180,13 +204,13 @@ namespace OvermorrowMod.Core.Items
                 else queuedTicks--;
             }
 
-            if (holding && !charging && CanChain && queuedTicks == 0)
+            if (holding && !charging && CanChain && queuedTicks == 0 && Armed)
                 StartCharge();
             else if (charging && !holding)
                 ReleaseCharge();
         }
 
-        private bool CanChain => !swinging || timer >= swing.Windup + swing.Strike + swing.Settle;
+        protected bool CanChain => !swinging || timer >= swing.Windup + swing.Strike + swing.Settle;
 
         private void BeginNext()
         {
@@ -199,6 +223,8 @@ namespace OvermorrowMod.Core.Items
                 return;
             }
 
+            if (!Armed || TakeOpening()) return;
+
             if (!swinging && ticksSinceSwing > 24) comboIndex = 0;
 
             Begin(Vary(Combo[comboIndex]));
@@ -207,6 +233,8 @@ namespace OvermorrowMod.Core.Items
         }
 
         protected abstract void BeginCounter(NPC target);
+
+        protected virtual bool TakeOpening() => false;
 
         private NPC FindCounterTarget(DodgePlayer dodge)
         {
@@ -229,7 +257,7 @@ namespace OvermorrowMod.Core.Items
 
         protected void Begin(Swing next)
         {
-            swing = next;
+            swing = FitHands(next);
             swinging = true;
             comboSwing = false;
             landedThisSwing = false;
@@ -244,11 +272,30 @@ namespace OvermorrowMod.Core.Items
             Projectile.knockBack = Owner.GetWeaponKnockback(Owner.HeldItem);
         }
 
+        private Swing FitHands(Swing next)
+        {
+            bool front = Holds(Hands.Front);
+            bool back = Holds(Hands.Back);
+            Hands held = (front ? Hands.Front : 0) | (back ? Hands.Back : 0);
+
+            if ((next.Hands & held) == next.Hands) return next;
+            if (next.Hands == Hands.Both && front) return next with { Hands = Hands.Front };
+
+            return Mirrored(next) with { Hands = held };
+        }
+
+        protected static Swing Mirrored(Swing swing) => swing with { From = -swing.From, To = -swing.To, Tilt = -swing.Tilt };
+
+        protected static Swing ArcFor(Swing swing, Hands hand) => swing.Hands == Hands.Both && hand == Hands.Back ? Mirrored(swing) : swing;
+
+        private IEnumerable<Hands> SwingHands => EachHand.Where(hand => swing.Hands.HasFlag(hand));
+
         protected abstract void AimSwing(Swing next);
 
         protected void End()
         {
-            lastPose = CurrentPose();
+            lastFrontPose = CurrentPose();
+            if (UsesBackArm) lastBackPose = CurrentPose(Hands.Back);
             swinging = false;
             charging = false;
             restTicks = 0;
@@ -309,8 +356,10 @@ namespace OvermorrowMod.Core.Items
 
         protected virtual void StrikeEnded()
         {
-            if (swing.Kind is Kind.Arc or Kind.Thrust)
-                afterimages.Add(SampleTrail(swing.Windup, swing.Windup + swing.Strike, 18));
+            if (swing.Kind is not (Kind.Arc or Kind.Thrust) || swing.Damage == 0f) return;
+
+            foreach (Hands hand in SwingHands)
+                afterimages.Add(SampleTrail(swing.Windup, swing.Windup + swing.Strike, 18, hand, whole: true));
         }
 
         protected virtual void Finished() => End();
@@ -387,18 +436,20 @@ namespace OvermorrowMod.Core.Items
             return new Vector2(local.X, local.Y * direction).RotatedBy(aim);
         }
 
-        protected abstract Pose PoseAt(Swing swing, float t);
+        protected abstract Pose PoseAt(Swing swing, float t, Hands hand);
 
-        protected abstract Pose ChargePose();
+        protected abstract Pose ChargePose(Hands hand);
 
-        protected virtual Pose RestPose() => new(aim.ToRotationVector2(), 0f, 90f);
+        protected virtual Pose RestPose(Hands hand) => new(aim.ToRotationVector2(), 0f, 90f);
 
-        protected Pose CurrentPose()
+        protected Pose LastPose(Hands hand) => hand == Hands.Back ? lastBackPose : lastFrontPose;
+
+        protected Pose CurrentPose(Hands hand = Hands.Front)
         {
-            if (swinging) return PoseAt(swing, timer);
-            if (charging) return ChargePose();
+            if (swinging) return PoseAt(swing, timer, hand);
+            if (charging) return ChargePose(hand);
 
-            return Blend(lastPose, RestPose(), EasingUtils.EaseOutCubic(restTicks / 10f));
+            return Blend(LastPose(hand), RestPose(hand), EasingUtils.EaseOutCubic(restTicks / 10f));
         }
 
         protected Pose Blend(Pose from, Pose to, float k)
@@ -409,7 +460,7 @@ namespace OvermorrowMod.Core.Items
             return new Pose(new Vector2(local.X * direction, local.Y), MathHelper.Lerp(from.Reach, to.Reach, k), MathHelper.Lerp(from.Wrist, to.Wrist, k));
         }
 
-        private float LocalAngle(Vector2 offset) => MathF.Atan2(offset.Y, offset.X * direction);
+        protected float LocalAngle(Vector2 offset) => MathF.Atan2(offset.Y, offset.X * direction);
 
         private static Player.CompositeArmStretchAmount ArmStretch(Pose pose)
         {
@@ -420,7 +471,11 @@ namespace OvermorrowMod.Core.Items
             return Player.CompositeArmStretchAmount.None;
         }
 
-        protected Vector2 Shoulder => (Owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, 0f) + Owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, MathHelper.Pi)) / 2f;
+        protected Vector2 Shoulder => ShoulderOf(Hands.Front);
+
+        protected Vector2 ShoulderOf(Hands hand) => (ArmEnd(Player.CompositeArmStretchAmount.Full, 0f, hand) + ArmEnd(Player.CompositeArmStretchAmount.Full, MathHelper.Pi, hand)) / 2f;
+
+        private Vector2 ArmEnd(Player.CompositeArmStretchAmount stretch, float rotation, Hands hand) => hand == Hands.Back ? Owner.GetBackHandPosition(stretch, rotation) : Owner.GetFrontHandPosition(stretch, rotation);
 
         private float ArmRotation(Pose pose)
         {
@@ -429,16 +484,17 @@ namespace OvermorrowMod.Core.Items
             return MathF.Atan2(MathF.Sin(arm), MathF.Cos(arm) * direction);
         }
 
-        protected Vector2 Hand(Pose pose)
+        protected Vector2 Hand(Pose pose, Hands hand = Hands.Front)
         {
             float armRotation = ArmRotation(pose) - MathHelper.PiOver2;
             float stretch = Utils.GetLerpValue(0.3f, 1f, pose.Offset.Length(), true);
-            Vector2 hand = Vector2.Lerp(Owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.None, armRotation), Owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, armRotation), stretch);
+            Vector2 arm = Vector2.Lerp(ArmEnd(Player.CompositeArmStretchAmount.None, armRotation, hand), ArmEnd(Player.CompositeArmStretchAmount.Full, armRotation, hand), stretch);
             Vector2 reach = pose.Offset.SafeNormalize(Vector2.Zero) * pose.Reach;
-            return hand + reach + new Vector2(0f, Owner.gfxOffY);
+            Vector2 leaned = arm.RotatedBy(Owner.fullRotation, Owner.position + Owner.fullRotationOrigin);
+            return leaned + reach + new Vector2(0f, Owner.gfxOffY);
         }
 
-        protected Vector2 BladePoint(Pose pose, float along) => Hand(pose) + pose.Offset * BladeLength * along;
+        protected Vector2 BladePoint(Pose pose, float along, Hands hand = Hands.Front) => Hand(pose, hand) + pose.Offset * BladeLength * along;
 
         protected bool InStrikeWindow => swinging && timer > swing.Windup && previousTimer < swing.Windup + swing.Strike;
 
@@ -458,16 +514,19 @@ namespace OvermorrowMod.Core.Items
             for (int i = 1; i <= steps; i++)
             {
                 float t = MathHelper.Lerp(previousTimer, timer, i / (float)steps);
-                Pose pose = PoseAt(swing, t);
-                Vector2 hand = Hand(pose);
-                Vector2 along = HitLine(pose.Offset, BladeLength, swing.Reach);
-                if (!LineHits(targetHitbox, hand, along, swing.Heavy))
-                    continue;
+                foreach (Hands hand in SwingHands)
+                {
+                    Pose pose = PoseAt(swing, t, hand);
+                    Vector2 grip = Hand(pose, hand);
+                    Vector2 along = HitLine(pose.Offset, BladeLength, swing.Reach);
+                    if (!LineHits(targetHitbox, grip, along, swing.Heavy))
+                        continue;
 
-                float closest = MathHelper.Clamp(Vector2.Dot(targetHitbox.Center.ToVector2() - hand, along) / along.LengthSquared(), 0f, 1f);
-                strikePoint = hand + along * closest;
-                strikeTangent = (strikePoint - BladePoint(PoseAt(swing, t - 0.3f), closest)).ToRotation();
-                return true;
+                    float closest = MathHelper.Clamp(Vector2.Dot(targetHitbox.Center.ToVector2() - grip, along) / along.LengthSquared(), 0f, 1f);
+                    strikePoint = grip + along * closest;
+                    strikeTangent = (strikePoint - BladePoint(PoseAt(swing, t - 0.3f, hand), closest, hand)).ToRotation();
+                    return true;
+                }
             }
 
             return false;
@@ -499,17 +558,20 @@ namespace OvermorrowMod.Core.Items
             afterimages.RemoveAll(afterimage => afterimage.Life <= 0);
         }
 
-        private Afterimage SampleTrail(float from, float to, int segments)
+        private Afterimage SampleTrail(float from, float to, int segments, Hands hand, bool whole)
         {
             TrailStyle style = Trail;
             Vector2[] inner = new Vector2[segments + 1];
             Vector2[] outer = new Vector2[segments + 1];
+            float edge = 1.02f * swing.Reach;
 
             for (int i = 0; i <= segments; i++)
             {
-                Pose pose = PoseAt(swing, MathHelper.Lerp(from, to, i / (float)segments));
-                inner[i] = BladePoint(pose, style.Inner);
-                outer[i] = BladePoint(pose, 1.02f * swing.Reach);
+                float k = i / (float)segments;
+                Pose pose = PoseAt(swing, MathHelper.Lerp(from, to, k), hand);
+                float taper = !style.Tapered ? 1f : whole ? MathF.Pow(MathF.Sin(MathHelper.Pi * k), 0.7f) : MathF.Pow(k, 0.6f);
+                inner[i] = BladePoint(pose, MathHelper.Lerp(edge, style.Inner, taper), hand);
+                outer[i] = BladePoint(pose, edge, hand);
             }
 
             return new Afterimage(inner, outer, style);
@@ -532,13 +594,15 @@ namespace OvermorrowMod.Core.Items
                 DrawRibbon(afterimage.Inner, afterimage.Outer, afterimage.Style, 0.8f * afterimage.Life / 12f);
 
             bool trailing = swinging && timer > swing.Windup && timer < swing.Windup + swing.Strike + swing.Settle;
-            if (!trailing || swing.Kind == Kind.Rush) return;
+            if (!trailing || swing.Kind == Kind.Rush || swing.Damage == 0f) return;
 
             int lag = swing.Kind == Kind.Spin ? 7 : 4;
             float tail = Math.Max(swing.Windup, timer - lag);
-            if (timer - tail > 0.2f)
+            if (timer - tail <= 0.2f) return;
+
+            foreach (Hands hand in SwingHands)
             {
-                Afterimage live = SampleTrail(tail, timer, swing.Kind == Kind.Spin ? 24 : 14);
+                Afterimage live = SampleTrail(tail, timer, swing.Kind == Kind.Spin ? 24 : 14, hand, whole: false);
                 DrawRibbon(live.Inner, live.Outer, live.Style, 1f);
             }
         }
@@ -547,6 +611,14 @@ namespace OvermorrowMod.Core.Items
         {
             Texture2D body = ModContent.Request<Texture2D>(AssetDirectory.SlashTrails + "Blurred").Value;
             Texture2D edge = ModContent.Request<Texture2D>(AssetDirectory.SlashTrails + "Edge").Value;
+
+            if (style.Glow != default)
+            {
+                float spread = 0.4f;
+                Vector2[] glowInner = inner.Select((point, i) => Vector2.Lerp(point, outer[i], -spread)).ToArray();
+                Vector2[] glowOuter = inner.Select((point, i) => Vector2.Lerp(point, outer[i], 1f + spread)).ToArray();
+                PrimitiveRenderer.Draw(Main.spriteBatch, RibbonVertices(glowInner, glowOuter, style.Glow, 0.35f * alpha, headAtU: 1f), body, BlendState.Additive);
+            }
 
             PrimitiveRenderer.Draw(Main.spriteBatch, RibbonVertices(inner, outer, style.Body, alpha, headAtU: 1f), body, style.BodyBlend);
             PrimitiveRenderer.Draw(Main.spriteBatch, RibbonVertices(inner, outer, style.Edge, alpha, headAtU: 0f), edge, BlendState.Additive);
@@ -577,11 +649,11 @@ namespace OvermorrowMod.Core.Items
             return vertices;
         }
 
-        protected Matrix BladeTransform(Pose pose)
+        protected Matrix BladeTransform(Pose pose, Hands hand = Hands.Front)
         {
-            Vector2 hand = Hand(pose) - Main.screenPosition;
+            Vector2 grip = Hand(pose, hand) - Main.screenPosition;
             float spriteAngle = (Tip - Grip).ToRotation();
-            return Matrix.CreateTranslation(-Grip.X, -Grip.Y, 0f) * Matrix.CreateRotationZ(-spriteAngle) * Matrix.CreateScale(pose.Offset.Length(), direction, 1f) * Matrix.CreateRotationZ(pose.Offset.ToRotation()) * Matrix.CreateTranslation(hand.X, hand.Y, 0f) * Main.GameViewMatrix.TransformationMatrix;
+            return Matrix.CreateTranslation(-Grip.X, -Grip.Y, 0f) * Matrix.CreateRotationZ(-spriteAngle) * Matrix.CreateScale(pose.Offset.Length(), direction, 1f) * Matrix.CreateRotationZ(pose.Offset.ToRotation()) * Matrix.CreateTranslation(grip.X, grip.Y, 0f) * Main.GameViewMatrix.TransformationMatrix;
         }
 
         protected static void RestartBatch(BlendState blend, SamplerState sampler, Matrix transform)
