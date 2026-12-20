@@ -29,7 +29,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;
         public override bool CanBeStunned => false;
 
-        private const int BodyWidth = 120;
         private const int BodyHeight = 300;
 
         public WaxheadRig Rig { get; private set; }
@@ -80,7 +79,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override void SafeSetDefaults()
         {
-            NPC.width = BodyWidth;
+            NPC.width = 120;
             NPC.height = BodyHeight;
             NPC.lifeMax = 2000;
             NPC.defense = 16;
@@ -349,16 +348,13 @@ namespace OvermorrowMod.Content.NPCs.Archives
             if (Main.dedServ || !Awake || death != null || player.dead || player.GetModPlayer<DashPlayer>().Dashing) return;
 
             float bottom = Math.Min(Rig.GroundAt(Rig.Hip.X), Rig.Hip.Y + Rig.Gait.HipHeight);
-            PushOut(player, new Rectangle((int)Rig.Hip.X - BodyWidth / 2, (int)bottom - BodyHeight, BodyWidth, BodyHeight));
+            PushOut(player, new Rectangle((int)Rig.BodyLeft, (int)bottom - BodyHeight, (int)(Rig.BodyRight - Rig.BodyLeft), BodyHeight));
 
             const int FootBlockHeight = 24;
-            WaxheadRig.Foot backFoot = Rig.BackAndFront().back;
-            bool flamethrowing = AIStateMachine.GetCurrentSubstate() is WaxheadFlamethrower;
             foreach (WaxheadRig.Foot foot in Rig.Feet)
             {
-                if (foot.InAir || (flamethrowing && foot == backFoot)) continue;
-
-                PushOut(player, new Rectangle((int)foot.Position.X - 12, (int)foot.Ground - FootBlockHeight, 24, FootBlockHeight));
+                if (!foot.InAir)
+                    PushOut(player, new Rectangle((int)foot.Position.X - 12, (int)foot.Ground - FootBlockHeight, 24, FootBlockHeight));
             }
         }
 

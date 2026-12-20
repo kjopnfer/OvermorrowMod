@@ -184,6 +184,8 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
 
         private bool FocusAttack => swing == FocusSlam || swing == FocusUppercut;
 
+        private float HitReach => swing.Heavy ? 1.3f : 1f;
+
         private void BeginNext()
         {
             DodgePlayer dodge = Owner.GetModPlayer<DodgePlayer>();
@@ -521,10 +523,10 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
                 float t = MathHelper.Lerp(previousTimer, timer, i / (float)steps);
                 Pose pose = PoseAt(swing, t);
                 Vector2 hand = Hand(pose);
-                Vector2 along = pose.Offset.SafeNormalize(Vector2.UnitX) * Math.Max(pose.Offset.Length(), 0.75f) * BladeLength;
+                Vector2 along = pose.Offset.SafeNormalize(Vector2.UnitX) * Math.Max(pose.Offset.Length(), 0.75f) * BladeLength * HitReach;
 
                 float unused = 0f;
-                if (!Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(), hand, hand + along, 24f, ref unused))
+                if (!Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(), hand, hand + along, swing.Heavy ? 36f : 24f, ref unused))
                     continue;
 
                 float closest = MathHelper.Clamp(Vector2.Dot(targetHitbox.Center.ToVector2() - hand, along) / along.LengthSquared(), 0f, 1f);

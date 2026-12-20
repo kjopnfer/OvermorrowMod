@@ -226,6 +226,10 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public float BodyDepthInFloor() => BodyOutline.Select(point => BodyPoint(point, false)).Max(point => point.Y - GroundAt(point.X));
 
+        public float BodyLeft => BodyOutline.Min(point => BodyPoint(point, false).X);
+
+        public float BodyRight => BodyOutline.Max(point => BodyPoint(point, false).X);
+
         public void SwapSides()
         {
             Facing = -Facing;

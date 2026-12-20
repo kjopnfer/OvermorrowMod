@@ -132,7 +132,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
             {
                 Pose pose = PoseAt(swing, MathHelper.Lerp(from, to, i / (float)segments));
                 inner[i] = BladePoint(pose, innerAlong);
-                outer[i] = BladePoint(pose, 1.02f);
+                outer[i] = BladePoint(pose, 1.02f * HitReach);
             }
 
             return new Afterimage(inner, outer, swing.Heavy);
