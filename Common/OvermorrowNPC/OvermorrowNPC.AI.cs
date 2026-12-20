@@ -65,6 +65,8 @@ namespace OvermorrowMod.Common
             AIStateMachine?.ForceChangeState(AIStateType.Stunned);
         }
 
+        public virtual void HeavyStagger(int ticks, int hitDirection) => Stun(ticks);
+
         /// <summary>
         /// Y of the collider surface supporting this NPC, or null when unsupported.
         /// </summary>

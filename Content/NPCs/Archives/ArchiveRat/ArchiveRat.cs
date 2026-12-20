@@ -246,6 +246,13 @@ namespace OvermorrowMod.Content.NPCs.Archives
             if (IsStunned) BeginStagger(hitDirection);
         }
 
+        public override void HeavyStagger(int ticks, int hitDirection)
+        {
+            staggerImmuneUntil = 0;
+            Stun(ticks);
+            BeginStagger(hitDirection);
+        }
+
         private void BeginStagger(int hitDirection)
         {
             staggerDirection = hitDirection;

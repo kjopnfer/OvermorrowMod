@@ -7,6 +7,7 @@ using OvermorrowMod.Core.NPCs;
 using System;
 using Terraria;
 using Terraria.Audio;
+using Terraria.DataStructures;
 using Terraria.Graphics.CameraModifiers;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -49,6 +50,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
         private static readonly float BladeLength = (Tip - Grip).Length();
 
         private static readonly SoundStyle SwingSound = new("OvermorrowMod/Sounds/DaggerSlash") { Volume = 0.6f, PitchVariance = 0.15f, MaxInstances = 3 };
+        private static readonly SoundStyle UnsheathSound = new("OvermorrowMod/Sounds/SwordUnsheath") { Volume = 0.6f };
         private static readonly SoundStyle CounterSound = new("OvermorrowMod/Sounds/CrossSlash") { Volume = 0.6f };
 
         private Player Owner => Main.player[Projectile.owner];
@@ -71,6 +73,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
         private int chargeTicks;
         private int chargeNeeded;
         private int flashTicks;
+        private bool uppercutChosen;
         private float uppercutStance;
 
         private int comboHits;
@@ -115,6 +118,8 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
             Projectile.usesLocalNPCImmunity = true;
             Projectile.localNPCHitCooldown = -1;
         }
+
+        public override void OnSpawn(IEntitySource source) => SoundEngine.PlaySound(UnsheathSound, Owner.Center);
 
         public override void AI()
         {
@@ -348,7 +353,6 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
             charging = true;
             chargeTicks = 0;
             chargeNeeded = Math.Max(12, 48 - 8 * comboHits);
-            uppercutStance = 0f;
         }
 
         private void UpdateCharge()
@@ -356,7 +360,19 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
             if (!charging) return;
 
             AimAt(cursor, 70f);
-            uppercutStance = MathHelper.Lerp(uppercutStance, AimLowered ? 1f : 0f, 0.25f);
+
+            float band = MathHelper.ToRadians(15f);
+            if (chargeTicks == 0)
+            {
+                uppercutChosen = Pitch > 0f;
+                uppercutStance = uppercutChosen ? 1f : 0f;
+            }
+            else if (Pitch > band)
+                uppercutChosen = true;
+            else if (Pitch < -band)
+                uppercutChosen = false;
+
+            uppercutStance = MathHelper.Lerp(uppercutStance, uppercutChosen ? 1f : 0f, 0.25f);
             chargeTicks++;
             if (chargeTicks == chargeNeeded)
             {
@@ -374,7 +390,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
             if (!full) return;
 
             comboHits = 0;
-            Swing focus = AimLowered ? FocusUppercut : FocusSlam;
+            Swing focus = uppercutChosen ? FocusUppercut : FocusSlam;
             Begin(focus);
             aim = AimFromPitch(StancePitch(focus, Pitch));
         }
@@ -470,7 +486,6 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
 
         private float AimFromPitch(float pitch) => direction > 0 ? pitch : MathHelper.Pi - pitch;
 
-        private bool AimLowered => MathF.Sin(aim) > 0f;
 
         private Pose RestPose() => new(aim.ToRotationVector2(), 0f, 90f);
 
@@ -563,7 +578,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
             Main.instance.CameraModifiers.Add(new PunchCameraModifier(strikePoint, Main.rand.NextVector2Unit(), swing.Shake, 12f, swing.Heavy ? 14 : 8, 600f));
 
             if (swing.Heavy && target.ModNPC is OvermorrowNPC overmorrow)
-                overmorrow.Stun(45);
+                overmorrow.HeavyStagger(45, direction);
 
             if (swing == FocusUppercut && target.knockBackResist > 0f && !EnemyTiers.IsMinibossOrBoss(target))
             {
