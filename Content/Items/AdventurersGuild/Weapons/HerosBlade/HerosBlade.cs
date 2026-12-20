@@ -33,17 +33,13 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
             Item.shoot = ModContent.ProjectileType<HerosBladeHeld>();
         }
 
-        public override void HoldItem(Player player)
-        {
-            if (player.whoAmI == Main.myPlayer && player.ownedProjectileCounts[Item.shoot] == 0)
-                Projectile.NewProjectile(player.GetSource_ItemUse(Item), player.Center, Vector2.Zero, Item.shoot, 0, 0f, player.whoAmI);
-        }
+        public override void HoldItem(Player player) => HeldMeleeWeapon.Hold(player, Item);
 
-        public override bool CanUseItem(Player player) => HerosBladeHeld.FindHeldBy(player)?.CanQueue == true;
+        public override bool CanUseItem(Player player) => HeldMeleeWeapon.FindHeldBy(player)?.CanQueue == true;
 
         public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
         {
-            HerosBladeHeld.FindHeldBy(player)?.Queue();
+            HeldMeleeWeapon.FindHeldBy(player)?.Queue();
             return false;
         }
     }
