@@ -29,6 +29,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;
         public override bool CanBeStunned => false;
 
+        private const int BodyWidth = 120;
+        private const int BodyHeight = 300;
+
         public WaxheadRig Rig { get; private set; }
         public bool Awake;
         public float FlameScale;
@@ -77,8 +80,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override void SafeSetDefaults()
         {
-            NPC.width = 120;
-            NPC.height = 300;
+            NPC.width = BodyWidth;
+            NPC.height = BodyHeight;
             NPC.lifeMax = 2000;
             NPC.defense = 16;
             NPC.damage = 30;
@@ -339,7 +342,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Player player = Main.LocalPlayer;
             if (Main.dedServ || !Awake || death != null || player.dead || player.GetModPlayer<DashPlayer>().Dashing) return;
 
-            Rectangle body = BodyBlock();
+            float bottom = Math.Min(Rig.GroundAt(Rig.Hip.X), Rig.Hip.Y + Rig.Gait.HipHeight);
+            Rectangle body = new((int)Rig.Hip.X - BodyWidth / 2, (int)bottom - BodyHeight, BodyWidth, BodyHeight);
             if (!player.Hitbox.Intersects(body)) return;
 
             int side = player.Center.X < body.Center.X ? -1 : 1;
@@ -347,26 +351,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 TryPushOut(player, body, -side);
         }
 
-        private Rectangle BodyBlock()
+        private static bool TryPushOut(Player player, Rectangle block, int side)
         {
-            float left = Rig.Hip.X - NPC.width / 2f;
-            float right = Rig.Hip.X + NPC.width / 2f;
-
-            (WaxheadRig.Foot back, WaxheadRig.Foot front) = Rig.BackAndFront();
-            foreach (WaxheadRig.Foot foot in new[] { back, front })
-            {
-                if (foot.InAir) continue;
-
-                left = Math.Min(left, foot.Position.X - 12);
-                right = Math.Max(right, foot.Position.X + 12);
-            }
-
-            return new Rectangle((int)left, (int)NPC.Top.Y, (int)(right - left), NPC.height);
-        }
-
-        private static bool TryPushOut(Player player, Rectangle body, int side)
-        {
-            float x = side > 0 ? body.Right : body.Left - player.width;
+            float x = side > 0 ? block.Right : block.Left - player.width;
             if (Collision.SolidCollision(new Vector2(x, player.position.Y), player.width, player.height)) return false;
 
             player.position.X = x;

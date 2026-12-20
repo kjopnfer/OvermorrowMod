@@ -49,7 +49,6 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
 
         private static readonly SoundStyle SwingSound = new("OvermorrowMod/Sounds/DaggerSlash") { Volume = 0.6f, PitchVariance = 0.15f, MaxInstances = 3 };
         private static readonly SoundStyle CounterSound = new("OvermorrowMod/Sounds/CrossSlash") { Volume = 0.6f };
-        private static readonly SoundStyle HeavyHitSound = new("OvermorrowMod/Sounds/MetalSlam") { Volume = 0.5f, PitchVariance = 0.1f };
 
         private Player Owner => Main.player[Projectile.owner];
 
@@ -553,11 +552,8 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
 
             Main.instance.CameraModifiers.Add(new PunchCameraModifier(strikePoint, Main.rand.NextVector2Unit(), swing.Shake, 12f, swing.Heavy ? 14 : 8, 600f));
 
-            if (swing.Heavy)
-            {
-                SoundEngine.PlaySound(HeavyHitSound, strikePoint);
-                if (target.ModNPC is OvermorrowNPC overmorrow) overmorrow.Stun(45);
-            }
+            if (swing.Heavy && target.ModNPC is OvermorrowNPC overmorrow)
+                overmorrow.Stun(45);
 
             ImpactEffects(target);
         }
