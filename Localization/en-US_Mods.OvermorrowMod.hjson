@@ -1060,6 +1060,7 @@ Items: {
 	HerosBlade: {
 		DisplayName: Hero's Blade
 		Tooltip: ""
+		Flavor: Forged long ago for a battle it'd never see. Its destiny now lies with you.
 	}
 
 	Fireball: {

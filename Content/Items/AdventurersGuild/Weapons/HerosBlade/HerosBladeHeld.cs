@@ -3,6 +3,7 @@ using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.Items.Accessories;
+using OvermorrowMod.Core.NPCs;
 using System;
 using Terraria;
 using Terraria.Audio;
@@ -355,7 +356,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
             if (!charging) return;
 
             AimAt(cursor, 70f);
-            uppercutStance = MathHelper.Lerp(uppercutStance, AimRaised ? 1f : 0f, 0.25f);
+            uppercutStance = MathHelper.Lerp(uppercutStance, AimLowered ? 1f : 0f, 0.25f);
             chargeTicks++;
             if (chargeTicks == chargeNeeded)
             {
@@ -373,7 +374,9 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
             if (!full) return;
 
             comboHits = 0;
-            Begin(AimRaised ? FocusUppercut : FocusSlam);
+            Swing focus = AimLowered ? FocusUppercut : FocusSlam;
+            Begin(focus);
+            aim = AimFromPitch(StancePitch(focus, Pitch));
         }
 
         private void AimAt(Vector2 target, float maxDegrees)
@@ -453,16 +456,21 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
             float progress = Math.Min(1f, chargeTicks / (float)chargeNeeded);
             float tremble = chargeTicks >= chargeNeeded ? MathF.Sin(Main.GameUpdateCount * 1.7f) * 1.2f : MathF.Sin(Main.GameUpdateCount * 2.3f) * 2.5f * progress;
             float lift = 25f * (1f - EasingUtils.EaseOutCubic(Math.Min(1f, chargeTicks / 10f))) + tremble;
-            float pitch = MathF.Asin(MathF.Sin(aim));
-            Pose slamGuard = CockedPose(FocusSlam, lift, Math.Max(pitch, MathHelper.ToRadians(-30f)));
-            Pose uppercutGuard = CockedPose(FocusUppercut, lift, Math.Min(pitch, MathHelper.ToRadians(30f)));
+            Pose slamGuard = CockedPose(FocusSlam, lift);
+            Pose uppercutGuard = CockedPose(FocusUppercut, lift);
             Pose cocked = Blend(slamGuard, uppercutGuard, uppercutStance);
             return Blend(lastPose, cocked, EasingUtils.EaseOutCubic(Math.Min(1f, chargeTicks / 6f)));
         }
 
-        private Pose CockedPose(Swing focus, float lift, float pitch) => new(PlaneOffset(focus, focus.From + Math.Sign(focus.To - focus.From) * lift, direction > 0 ? pitch : MathHelper.Pi - pitch), 0f, 90f);
+        private Pose CockedPose(Swing focus, float lift) => new(PlaneOffset(focus, focus.From + Math.Sign(focus.To - focus.From) * lift, AimFromPitch(StancePitch(focus, Pitch))), 0f, 90f);
 
-        private bool AimRaised => MathF.Sin(aim) < -0.5f;
+        private static float StancePitch(Swing focus, float pitch) => focus == FocusSlam ? Math.Max(pitch, MathHelper.ToRadians(-30f)) : Math.Min(pitch, MathHelper.ToRadians(30f));
+
+        private float Pitch => MathF.Asin(MathF.Sin(aim));
+
+        private float AimFromPitch(float pitch) => direction > 0 ? pitch : MathHelper.Pi - pitch;
+
+        private bool AimLowered => MathF.Sin(aim) > 0f;
 
         private Pose RestPose() => new(aim.ToRotationVector2(), 0f, 90f);
 
@@ -556,6 +564,13 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
 
             if (swing.Heavy && target.ModNPC is OvermorrowNPC overmorrow)
                 overmorrow.Stun(45);
+
+            if (swing == FocusUppercut && target.knockBackResist > 0f && !EnemyTiers.IsMinibossOrBoss(target))
+            {
+                float launch = Projectile.knockBack * 1.5f * MathHelper.Lerp(0.5f, 1f, target.knockBackResist);
+                target.velocity.Y = Math.Min(target.velocity.Y, -launch);
+                target.netUpdate = true;
+            }
 
             ImpactEffects(target);
         }

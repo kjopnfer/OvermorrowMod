@@ -20,7 +20,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
             Item.width = 66;
             Item.height = 66;
             Item.damage = 16;
-            Item.knockBack = 4f;
+            Item.knockBack = 5f;
             Item.useTime = 8;
             Item.useAnimation = 8;
             Item.useStyle = ItemUseStyleID.HiddenAnimation;

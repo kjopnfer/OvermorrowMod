@@ -351,10 +351,13 @@ namespace OvermorrowMod.Content.NPCs.Archives
             PushOut(player, new Rectangle((int)Rig.BodyLeft, (int)bottom - BodyHeight, (int)(Rig.BodyRight - Rig.BodyLeft), BodyHeight));
 
             const int FootBlockHeight = 24;
+            WaxheadRig.Foot backFoot = Rig.BackAndFront().back;
+            bool flamethrowing = AIStateMachine.GetCurrentSubstate() is WaxheadFlamethrower;
             foreach (WaxheadRig.Foot foot in Rig.Feet)
             {
-                if (!foot.InAir)
-                    PushOut(player, new Rectangle((int)foot.Position.X - 12, (int)foot.Ground - FootBlockHeight, 24, FootBlockHeight));
+                if (foot.InAir || (flamethrowing && foot == backFoot)) continue;
+
+                PushOut(player, new Rectangle((int)foot.Position.X - 12, (int)foot.Ground - FootBlockHeight, 24, FootBlockHeight));
             }
         }
 
