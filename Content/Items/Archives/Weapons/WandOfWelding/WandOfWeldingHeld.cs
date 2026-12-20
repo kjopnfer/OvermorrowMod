@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.Elements;
+using OvermorrowMod.Core.Items;
 using System;
 using System.Collections.Generic;
 using Terraria;
@@ -36,6 +37,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private Vector2 cursor;
         private float aim;
+        private float restAim;
         private Phase phase;
         private int timer;
         private int useTicks;
@@ -165,6 +167,14 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             Vector2 toCursor = cursor - Shoulder;
             float facingAim = MathF.Atan2(-toCursor.Y, toCursor.X * Owner.direction);
+            if (phase == Phase.Rest)
+            {
+                restAim += (facingAim - restAim) * IdleSway.Follow;
+                facingAim = restAim + IdleSway.Radians;
+            }
+            else
+                restAim = facingAim;
+
             float facingAngle = Math.Min(facingAim + lift + tremble, highest);
             aim = MathF.Atan2(-MathF.Sin(facingAngle), Owner.direction * MathF.Cos(facingAngle));
         }

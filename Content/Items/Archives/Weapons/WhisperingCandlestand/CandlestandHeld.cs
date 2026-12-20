@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Core.Items;
 using System;
 using Terraria;
 using Terraria.GameContent;
@@ -129,8 +130,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (step == Step.Rest)
             {
                 Face(CursorSide);
-                restAngle += (AimAngle() - restAngle) * 0.2f;
-                angle = restAngle + MathF.Sin(Main.GameUpdateCount * 0.04f) * 2f;
+                restAngle += (AimAngle() - restAngle) * IdleSway.Follow;
+                angle = restAngle + IdleSway.Degrees;
                 return;
             }
 

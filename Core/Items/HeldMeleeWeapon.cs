@@ -420,15 +420,11 @@ namespace OvermorrowMod.Core.Items
 
         private void IdleAim()
         {
-            float follow = 0.2f;
-            float swayDegrees = 2f;
-            float swaySpeed = 0.04f;
-
             AimAt(cursor, 80f);
             float target = direction > 0 ? aim : MathHelper.Pi - aim;
-            idleElevation += (target - idleElevation) * follow;
+            idleElevation += (target - idleElevation) * IdleSway.Follow;
 
-            float elevation = idleElevation + MathHelper.ToRadians(swayDegrees) * MathF.Sin(Main.GameUpdateCount * swaySpeed);
+            float elevation = idleElevation + IdleSway.Radians;
             aim = direction > 0 ? elevation : MathHelper.Pi - elevation;
         }
 

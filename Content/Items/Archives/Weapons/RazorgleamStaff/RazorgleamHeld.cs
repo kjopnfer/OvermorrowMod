@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Core.Items;
 using System;
 using Terraria;
 using Terraria.Audio;
@@ -44,6 +45,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private Vector2 cursor;
 
         private float angle;
+        private float restAngle;
         private float stateStartAngle;
         private float windupAngle;
         private int direction = 1;
@@ -109,7 +111,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             {
                 case State.Rest:
                     Face(CursorSide);
-                    angle += (AimAngle() - angle) * 0.25f;
+                    restAngle += (AimAngle() - restAngle) * IdleSway.Follow;
+                    angle = restAngle + IdleSway.Degrees;
                     break;
 
                 case State.Form:
@@ -128,6 +131,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                     UpdateSling();
                     break;
             }
+
+            if (state != State.Rest)
+                restAngle = angle;
 
             Owner.ChangeDir(direction);
             Owner.SetCompositeArmFront(true, Stretch, ArmRotation);
