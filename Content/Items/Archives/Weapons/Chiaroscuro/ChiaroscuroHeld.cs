@@ -500,7 +500,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             get
             {
-                if (swing.Focus || swing.Kind == Kind.Rush) return 1f / 3f;
+                if (swing.Focus || swing.Kind == Kind.Rush) return 0.1f;
                 if (swing == FlurryJab || stormArc >= 0) return 0.03f;
                 return tipHit ? 0.11f : 0.05f;
             }
