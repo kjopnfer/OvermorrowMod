@@ -284,7 +284,7 @@ namespace OvermorrowMod.Core.Items
             return Mirrored(next) with { Hands = held };
         }
 
-        protected static Swing Mirrored(Swing swing) => swing with { From = -swing.From, To = -swing.To, Tilt = -swing.Tilt };
+        private static Swing Mirrored(Swing swing) => swing with { From = -swing.From, To = -swing.To, Tilt = -swing.Tilt };
 
         protected static Swing ArcFor(Swing swing, Hands hand) => swing.Hands == Hands.Both && hand == Hands.Back ? Mirrored(swing) : swing;
 

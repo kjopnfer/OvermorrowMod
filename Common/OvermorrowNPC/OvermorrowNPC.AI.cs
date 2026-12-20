@@ -53,6 +53,17 @@ namespace OvermorrowMod.Common
 
         public void StartRetreatCooldown() => retreatReadyTick = Main.GameUpdateCount + RetreatCooldownTicks;
 
+        private const int RelockDelayTicks = 90;
+        private uint lockReadyTick;
+
+        public bool LockReady => Main.GameUpdateCount >= lockReadyTick;
+
+        public void Lock(int ticks)
+        {
+            Stun(ticks);
+            lockReadyTick = Main.GameUpdateCount + (uint)ticks + RelockDelayTicks;
+        }
+
         public bool IsStunned => AIStateMachine?.GetCurrentState() is StunnedState;
 
         public void Stun(int ticks)

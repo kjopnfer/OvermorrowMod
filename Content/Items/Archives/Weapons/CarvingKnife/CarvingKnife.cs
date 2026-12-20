@@ -1,85 +1,61 @@
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
-using OvermorrowMod.Common.Items.Daggers;
-using OvermorrowMod.Content.Particles;
+using OvermorrowMod.Core.Interfaces;
+using OvermorrowMod.Core.Items;
 using OvermorrowMod.Core.Loot;
-using OvermorrowMod.Core.Particles;
 using Terraria;
-using Terraria.Audio;
+using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.Archives.Weapons
 {
-    public class CarvingKnife : ModDagger<CarvingKnifeSlash, CarvingKnifeThrown>
+    public class CarvingKnife : ModItem, IWeaponClassification
     {
-        public override string Texture => AssetDirectory.ArchiveItems + "CarvingKnife";
+        public override string Texture => AssetDirectory.ArchiveItems + Name;
 
-        protected override int MaxComboCount => 3;
-        protected override bool HasCrossSlash => true;
-        protected override int MaxThrownDaggers => 2;
+        public WeaponType WeaponType => WeaponType.Dagger;
 
-        public override void SafeSetDefaults()
+        public override void SetDefaults()
         {
+            Item.width = 30;
+            Item.height = 34;
             Item.damage = 8;
-            Item.knockBack = 2;
-            Item.useAnimation = 8;
+            Item.knockBack = 2f;
             Item.useTime = 8;
-            Item.rare = LootRarityItem.RarityType(Rarity.Rare);
-            Item.shootSpeed = 10f;
+            Item.useAnimation = 8;
+            Item.useStyle = ItemUseStyleID.HiddenAnimation;
+            Item.noMelee = true;
+            Item.noUseGraphic = true;
+            Item.DamageType = DamageClass.Melee;
+            Item.rare = LootRarityItem.RarityType(Rarity.Common);
+            Item.value = Item.sellPrice(gold: 1);
+
+            Item.shoot = ModContent.ProjectileType<CarvingKnifeHeld>();
         }
-    }
 
-    public class CarvingKnifeSlash : HeldDagger
-    {
-        protected override Color BaseSlashColor => Color.LightBlue;
+        public override void HoldItem(Player player) => HeldMeleeWeapon.Hold(player, Item);
 
-        protected override string GetDaggerTexture()
+        public override bool AltFunctionUse(Player player) => true;
+
+        public override bool CanUseItem(Player player)
         {
-            return AssetDirectory.ArchiveItems + "CarvingKnife";
+            HeldMeleeWeapon held = HeldMeleeWeapon.FindHeldBy(player);
+            if (player.altFunctionUse == 2)
+                return held is CarvingKnifeHeld knife && knife.CanThrow;
+
+            return held?.CanQueue == true;
         }
-    }
 
-    public class CarvingKnifeThrown : ThrownDagger
-    {
-        public override string Texture => AssetDirectory.ArchiveItems + "CarvingKnife";
-
-        public override Color IdleColor => Color.White;
-        public override Color TrailColor => Color.White;
-        public override bool CanImpale => true;
-        public override SoundStyle? HitSound => SoundID.Dig;
-
-        protected override float BaseBackTime => 15f;
-        protected override float BaseForwardTime => 4f;
-        protected override float BaseHoldTime => 4f;
-
-        protected override void CreateThrownHitEffects(Vector2 strikePoint)
+        public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
         {
-            Texture2D sparkTexture = ModContent.Request<Texture2D>(AssetDirectory.Textures + "trace_01").Value;
+            HeldMeleeWeapon held = HeldMeleeWeapon.FindHeldBy(player);
+            if (player.altFunctionUse == 2)
+                (held as CarvingKnifeHeld)?.Throw();
+            else
+                held?.Queue();
 
-            Vector2 knifeDirection = Vector2.Normalize(Projectile.velocity);
-            Vector2 oppositeDirection = -knifeDirection;
-            float baseAngle = oppositeDirection.ToRotation();
-            float spreadAngle = MathHelper.ToRadians(135);
-
-            for (int i = 0; i < 8; i++)
-            {
-                float randomScale = Main.rand.NextFloat(0.1f, 0.25f);
-                float randomAngleOffset = Main.rand.NextFloat(-spreadAngle * 0.5f, spreadAngle * 0.5f);
-                float finalAngle = baseAngle + randomAngleOffset;
-
-                Vector2 particleDirection = new Vector2((float)System.Math.Cos(finalAngle), (float)System.Math.Sin(finalAngle));
-                Vector2 particleVelocity = particleDirection * Main.rand.Next(3, 9);
-
-                var lightSpark = new Spark(sparkTexture, maxTime: 20, true, 0f)
-                {
-                    endColor = TrailColor,
-                    rotationOffset = MathHelper.PiOver2
-                };
-
-                ParticleManager.CreateParticleDirect(lightSpark, strikePoint, particleVelocity, TrailColor, 1f, randomScale, 0f, ParticleDrawLayer.BehindProjectiles, useAdditiveBlending: true);
-            }
+            return false;
         }
     }
 }

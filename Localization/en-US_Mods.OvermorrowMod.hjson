@@ -306,6 +306,11 @@ Buffs: {
 		Description: Your shadows follow your blade
 	}
 
+	Bleeding: {
+		DisplayName: Bleeding
+		Description: A knife is still in the wound
+	}
+
 	BlackEchoes: {
 		DisplayName: Black Echoes
 		Description: Mods.OvermorrowMod.Buffs.BlackEchoes.Description
@@ -1249,17 +1254,10 @@ Items: {
 		DisplayName: Carving Knife
 		Tooltip:
 			'''
-			{Keyword:Secondary}:
-			• Throw the knife towards the cursor
-			• Retrieving the knife after a {Keyword:Strike} grants <Buff:Invisibility> for 4 seconds
-			While under <Buff:Invisibility>, gain 15% increased movement speed
+			Right click to throw daggers
+			Strikes from behind deal increased damage
 			'''
 		Flavor: Let's cut to the cheese.
-	}
-
-	CarvingKnifeNew: {
-		DisplayName: Carving Knife
-		Tooltip: ""
 	}
 
 	LockedSlot: {
@@ -1630,17 +1628,12 @@ Projectiles: {
 	TaintedAthame.DisplayName: Tainted Athame
 	HammerSwing.DisplayName: Hammer Swing
 	WandOrb.DisplayName: Fae Orb
-	CarvingKnife_Held.DisplayName: Carving Knife_ Held
-	CarvingKnife_Thrown.DisplayName: Carving Knife_ Thrown
 	CurvedDiagonalSlash.DisplayName: Curved Diagonal Slash
 	AnimatedRing.DisplayName: Animated Ring
 	PrimitiveRing.DisplayName: Primitive Ring
 	ChainBall.DisplayName: Chain Ball
-	TestSlashProjectile.DisplayName: Test Slash Projectile
-	CarvingKnifeThrownNew.DisplayName: Carving Knife Thrown New
 	CarvingKnifeThrown.DisplayName: Carving Knife Thrown
-	CarvingKnifeSlashNew.DisplayName: Carving Knife Slash New
-	CarvingKnifeSlash.DisplayName: Carving Knife Slash
+	CarvingKnifeHeld.DisplayName: Carving Knife
 	DisplayItem.DisplayName: Display Item
 	SpawnTelegraph.DisplayName: Spawn Telegraph
 	RestLight.DisplayName: Rest Light
