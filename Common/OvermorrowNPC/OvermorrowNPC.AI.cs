@@ -67,6 +67,8 @@ namespace OvermorrowMod.Common
 
         public virtual void HeavyStagger(int ticks, int hitDirection) => Stun(ticks);
 
+        public virtual void Flinch(int ticks, int hitDirection) { }
+
         /// <summary>
         /// Y of the collider surface supporting this NPC, or null when unsupported.
         /// </summary>

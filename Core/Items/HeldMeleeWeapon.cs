@@ -575,6 +575,14 @@ namespace OvermorrowMod.Core.Items
             return Matrix.CreateTranslation(-Grip.X, -Grip.Y, 0f) * Matrix.CreateRotationZ(-spriteAngle) * Matrix.CreateScale(pose.Offset.Length(), direction, 1f) * Matrix.CreateRotationZ(pose.Offset.ToRotation()) * Matrix.CreateTranslation(hand.X, hand.Y, 0f) * Main.GameViewMatrix.TransformationMatrix;
         }
 
+        protected static void DrawStreak(Vector2 from, Vector2 to, float width, Color color)
+        {
+            Texture2D streak = ModContent.Request<Texture2D>(AssetDirectory.Textures + "trace_01").Value;
+            Vector2 visibleStreak = new(64f, 335f);
+            Vector2 scale = new(width / visibleStreak.X, Vector2.Distance(from, to) / visibleStreak.Y);
+            Main.spriteBatch.Draw(streak, (from + to) / 2f - Main.screenPosition, null, color, (to - from).ToRotation() + MathHelper.PiOver2, streak.Size() / 2f, scale, SpriteEffects.None, 0f);
+        }
+
         protected static void RestartBatch(BlendState blend, SamplerState sampler, Matrix transform)
         {
             Main.spriteBatch.End();

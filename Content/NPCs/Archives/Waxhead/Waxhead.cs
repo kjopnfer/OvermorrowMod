@@ -345,7 +345,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private void BlockPlayer()
         {
             Player player = Main.LocalPlayer;
-            if (Main.dedServ || !Awake || death != null || player.dead || player.GetModPlayer<DashPlayer>().Dashing) return;
+            if (Main.dedServ || !Awake || death != null || player.dead || player.GetModPlayer<DashPlayer>().Dashing || player.GetModPlayer<MeleePlayer>().PassThroughTicks > 0) return;
 
             float bottom = Math.Min(Rig.GroundAt(Rig.Hip.X), Rig.Hip.Y + Rig.Gait.HipHeight);
             PushOut(player, new Rectangle((int)Rig.BodyLeft, (int)bottom - BodyHeight, (int)(Rig.BodyRight - Rig.BodyLeft), BodyHeight));

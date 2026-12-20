@@ -119,16 +119,14 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
         {
             if (cuts.Count == 0) return;
 
-            Texture2D streak = ModContent.Request<Texture2D>(AssetDirectory.Textures + "trace_01").Value;
-            Vector2 visibleStreak = new(64f, 335f);
             RestartBatch(BlendState.Additive, Main.DefaultSamplerState, Main.GameViewMatrix.TransformationMatrix);
 
             foreach (Cut cut in cuts)
             {
                 float fade = cut.Life / (float)cut.MaxLife;
                 float length = cut.Length * (0.5f + 0.5f * Math.Min(1f, (1f - fade) * 3f));
-                Vector2 scale = new(cut.Width * fade / visibleStreak.X, length / visibleStreak.Y);
-                Main.spriteBatch.Draw(streak, cut.Position - Main.screenPosition, null, Color.White * fade, cut.Rotation + MathHelper.PiOver2, streak.Size() / 2f, scale, SpriteEffects.None, 0f);
+                Vector2 half = cut.Rotation.ToRotationVector2() * length / 2f;
+                DrawStreak(cut.Position - half, cut.Position + half, cut.Width * fade, Color.White * fade);
             }
         }
 

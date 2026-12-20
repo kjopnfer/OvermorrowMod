@@ -7,6 +7,7 @@ namespace OvermorrowMod.Core.Globals
     {
         public int SlowedTicks;
         public int CounterImmuneTicks;
+        public int PassThroughTicks;
 
         public override bool CanBeHitByNPC(NPC npc, ref int cooldownSlot) => CounterImmuneTicks == 0 || DashPlayer.IgnoresDodges(npc);
 
@@ -25,6 +26,7 @@ namespace OvermorrowMod.Core.Globals
         {
             if (SlowedTicks > 0) SlowedTicks--;
             if (CounterImmuneTicks > 0) CounterImmuneTicks--;
+            if (PassThroughTicks > 0) PassThroughTicks--;
         }
     }
 }
