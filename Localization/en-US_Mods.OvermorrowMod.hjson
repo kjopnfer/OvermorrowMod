@@ -424,9 +424,8 @@ TooltipEntities: {
 		DisplayName: Shadow Form
 
 		Description: {
-			Line0: • Two shadow blades repeat your attacks at half damage
-			Line1: • During a Focus flurry, a shadow mirrors you from the far side of the target
-			Line2: • Counters vanish you behind the target
+			Line0: • While in Shadow Form, attacks against enemies are repeated at half damage
+			Line1: • During a Focus strike, a shadow mirrors your attacks
 		}
 	}
 
@@ -958,7 +957,7 @@ Items: {
 		Tooltip:
 			'''
 			{Keyword:Strike}: Gain Shadow points to fill up a bar.
-			At maximum Shadow points, [Right Click] to enter <Buff:Shadow Form>.
+			At maximum Shadow points, [c/808080:[Right Click][c/808080:]] to enter <Buff:Shadow Form>.
 			'''
 		Flavor: Light reveals form. Shadow gives it meaning.
 	}

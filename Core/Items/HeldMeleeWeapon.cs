@@ -301,7 +301,7 @@ namespace OvermorrowMod.Core.Items
         protected virtual void StrikeStarted()
         {
             if (swing.Lunge > 0f && Owner.velocity.Y == 0f)
-                Owner.velocity.X += direction * swing.Lunge;
+                Owner.velocity.X += swing.Lunge * MathF.Cos(aim);
 
             if (swing.Focus)
                 AccessoryKeywords.TriggerFocus(Owner, Projectile);

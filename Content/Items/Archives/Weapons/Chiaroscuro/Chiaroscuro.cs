@@ -22,7 +22,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             string GetText(string key) => Language.GetTextValue(LocalizationPath.TooltipEntities + "ShadowForm." + key);
 
-            string[] lines = [GetText("Description.Line0"), GetText("Description.Line1"), GetText("Description.Line2")];
+            string[] lines = [GetText("Description.Line0"), GetText("Description.Line1")];
             Texture2D icon = ModContent.Request<Texture2D>(AssetDirectory.Tooltips + "Default").Value;
             return [new BuffTooltip(icon, GetText("DisplayName"), lines, ChiaroscuroPlayer.ShadowFormTicks / 60f, BuffTooltipType.Buff)];
         }

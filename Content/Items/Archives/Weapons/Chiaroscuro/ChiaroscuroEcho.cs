@@ -211,14 +211,17 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             if (alpha <= 0f) return;
 
+            float flicker = 0.85f + 0.15f * MathF.Sin(Main.GameUpdateCount * 0.3f);
+            float ghost = 0.4f * alpha * flicker;
+
             MiragePose body = frame.Body;
             Vector2 position = new(2f * mirrorTarget.Center.X - body.Position.X - Owner.width, body.Position.Y);
             MiragePose mirrored = body with { Position = position, Direction = -body.Direction, FullRotation = -body.FullRotation, FrontArm = body.FrontArm with { rotation = -body.FrontArm.rotation }, BackArm = body.BackArm with { rotation = -body.BackArm.rotation } };
 
-            DrawFigure(mirrored, alpha);
+            DrawFigure(mirrored, ghost);
 
             Vector2 offset = MirrorOffset(frame.Offset);
-            ChiaroscuroHeld.DrawDarkRapier(Mirror(frame.Hand), offset.ToRotation(), offset.Length(), -frame.Direction, alpha);
+            ChiaroscuroHeld.DrawDarkRapier(Mirror(frame.Hand), offset.ToRotation(), offset.Length(), -frame.Direction, ghost);
         }
 
         private void DrawCross(float fade)
@@ -232,16 +235,15 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             }
         }
 
-        private void DrawFigure(MiragePose pose, float alpha)
+        private void DrawFigure(MiragePose pose, float opacity)
         {
             figure ??= MiragePose.Snapshot(Owner);
             pose.ApplyTo(figure);
 
-            float flicker = 0.85f + 0.15f * MathF.Sin(Main.GameUpdateCount * 0.3f);
             foreach (Vector2 offset in RimOffsets)
-                DrawFigureCopy(offset, Glow * (0.3f * alpha * flicker));
+                DrawFigureCopy(offset, Glow * (0.75f * opacity));
 
-            DrawFigureCopy(Vector2.Zero, Ghost * (0.4f * alpha * flicker));
+            DrawFigureCopy(Vector2.Zero, Ghost * opacity);
         }
 
         private void DrawFigureCopy(Vector2 offset, Color color)
