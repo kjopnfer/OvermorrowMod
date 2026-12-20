@@ -1,15 +1,9 @@
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
-using OvermorrowMod.Common;
-using OvermorrowMod.Common.Particles;
-using OvermorrowMod.Content.Particles;
-using OvermorrowMod.Core.Particles;
 using System;
 using System.Linq;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.NPCs.Archives
 {
@@ -77,7 +71,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             Vector2 wick = Rig.BodyPoint(WaxheadRig.WickTip, false);
             for (int i = 0; i < 18; i++)
-                Smoke(wick + Main.rand.NextVector2Square(-4, 4), new Vector2(Main.rand.NextFloat(-0.8f, 0.8f), -Main.rand.NextFloat(0.4f, 1.6f)), 28);
+                waxhead.SpawnSmoke(wick + Main.rand.NextVector2Square(-4, 4), new Vector2(Main.rand.NextFloat(-0.8f, 0.8f), -Main.rand.NextFloat(0.4f, 1.6f)), 28);
 
             for (int i = 0; i < 10; i++)
                 waxhead.SpawnFlame(wick + Main.rand.NextVector2Square(-3, 3), new Vector2(Main.rand.NextFloat(-1.2f, 1.2f), -Main.rand.NextFloat(1.6f)), 0.05f);
@@ -89,7 +83,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Rig.TurnScale += (Rig.Facing - Rig.TurnScale) * 0.2f;
 
             if (Main.rand.NextFloat() < 0.5f * (1 - ++age / 360f))
-                Smoke(Rig.BodyPoint(WaxheadRig.WickTip, false) - Vector2.UnitY * 4, new Vector2(Main.rand.NextFloat(-0.25f, 0.25f), -Main.rand.NextFloat(0.3f, 0.7f)), 20);
+                waxhead.SpawnSmoke(Rig.BodyPoint(WaxheadRig.WickTip, false) - Vector2.UnitY * 4, new Vector2(Main.rand.NextFloat(-0.25f, 0.25f), -Main.rand.NextFloat(0.3f, 0.7f)), 20);
 
             FlailBall flail = Rig.Flail;
             if (!flail.Held)
@@ -193,7 +187,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 Rig.SetOnGround(foot);
             }
 
-            Rig.Impact(kneeX, 48, 12);
+            Rig.Impact(kneeX, 48, 12, SoundID.DD2_OgreGroundPound);
             waxhead.ShakeScreen(Rig.Hip, 6);
             foreach (WaxheadRig.Arm arm in Rig.Arms)
                 arm.Swing -= Rig.Facing * 0.05f;
@@ -271,7 +265,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private void Crash(Vector2 wick)
         {
-            Rig.Impact(wick.X, 96, 24);
+            Rig.Impact(wick.X, 96, 24, SoundID.DD2_OgreGroundPound);
             waxhead.ShakeScreen(wick, 12);
 
             for (int i = 0; i <= 6; i++)
@@ -323,7 +317,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Vector2[] joints = [Rig.Hip, .. Rig.Arms.Select(arm => arm.Shoulder), .. Rig.Feet.Select(foot => foot.Knee)];
             foreach (Vector2 joint in joints)
             {
-                Smoke(joint, new Vector2(Main.rand.NextFloat(-0.5f, 0.5f), -Main.rand.NextFloat(0.3f, 1f)), 36);
+                waxhead.SpawnSmoke(joint, new Vector2(Main.rand.NextFloat(-0.5f, 0.5f), -Main.rand.NextFloat(0.3f, 1f)), 36);
                 for (int i = 0; i < 3; i++)
                     Spark(joint, new Vector2(Main.rand.NextFloat(-2, 2), -Main.rand.NextFloat(1, 3)));
             }
@@ -335,13 +329,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private static void Spark(Vector2 position, Vector2 velocity)
         {
             Dust.NewDustPerfect(position, DustID.Torch, velocity, Scale: 1.2f);
-        }
-
-        private static void Smoke(Vector2 position, Vector2 velocity, float size)
-        {
-            Texture2D[] smoke = [ModContent.Request<Texture2D>(AssetDirectory.Textures + "smoke_0" + Main.rand.Next(1, 9)).Value];
-            var gas = new Gas(smoke, Main.rand.NextFloat(60, 100)) { driftsUpward = true, driftRate = 0.01f, customAlpha = 0.5f, scaleRate = 0.001f };
-            ParticleManager.CreateParticleDirect(gas, position, velocity, new Color(90, 80, 80), 1f, size / 300, 0, ParticleDrawLayer.BehindProjectiles);
         }
     }
 }

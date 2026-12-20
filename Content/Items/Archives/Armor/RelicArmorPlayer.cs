@@ -1,13 +1,16 @@
 using Microsoft.Xna.Framework;
+using OvermorrowMod.Common.Input;
 using OvermorrowMod.Content.Projectiles.Archives;
 using System;
+using System.Linq;
 using Terraria;
+using Terraria.GameInput;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.Archives.Armor
 {
     /// <summary>
-    /// Double-tapping down launches the oldest orbiting <see cref="RelicBolt"/> for damage equal to current defense.
+    /// The launch key (double-tap down while unbound) launches the oldest orbiting <see cref="RelicBolt"/> for damage equal to current defense.
     /// </summary>
     public class RelicArmorPlayer : ModPlayer
     {
@@ -19,6 +22,8 @@ namespace OvermorrowMod.Content.Items.Archives.Armor
 
         private bool prevDown;
         private int doubleTapWindow;
+
+        public static string LaunchKeyName => OvermorrowKeybinds.RelicLaunchKey.GetAssignedKeys().FirstOrDefault();
 
         public override void ResetEffects() => relicArmorEquipped = false;
 
@@ -40,9 +45,14 @@ namespace OvermorrowMod.Content.Items.Archives.Armor
             Projectile.NewProjectile(Player.GetSource_Misc("RelicArmor"), Player.Center, Vector2.Zero, ModContent.ProjectileType<RelicBolt>(), 0, 0f, Player.whoAmI);
         }
 
+        public override void ProcessTriggers(TriggersSet triggersSet)
+        {
+            if (OvermorrowKeybinds.RelicLaunchKey.JustPressed) LaunchOldestEnergy();
+        }
+
         public override void PostUpdate()
         {
-            if (Player.whoAmI != Main.myPlayer) return;
+            if (Player.whoAmI != Main.myPlayer || LaunchKeyName != null) return;
 
             bool down = Player.controlDown;
             if (down && !prevDown)

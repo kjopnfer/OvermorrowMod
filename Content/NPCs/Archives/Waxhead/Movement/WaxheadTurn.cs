@@ -24,6 +24,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
             OvermorrowNPC.AICounter = 0;
             Waxhead.PickGait();
             turningFrom = Rig.Facing;
+
+            if (Waxhead.TargetDistance <= WaxheadKick.Reach)
+                Waxhead.Frustration++;
         }
 
         public override void Exit() { }

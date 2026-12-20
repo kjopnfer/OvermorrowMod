@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Core.Dodging;
 using OvermorrowMod.Core.NPCs;
 using System;
 using Terraria;
@@ -9,7 +10,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 {
     public class WaxheadStomp : BaseAttackState
     {
-        public override int Weight => 1;
+        public override int Weight => Waxhead.Weigh(this, 50);
 
         private Waxhead Waxhead => (Waxhead)OvermorrowNPC;
         private WaxheadRig Rig => Waxhead.Rig;
@@ -24,6 +25,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private Phase phase;
         private WaxheadRig.Foot foot;
+        private int source;
 
         private Vector2 liftFrom;
         private Vector2 raisedTo;
@@ -41,8 +43,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
         {
             IsFinished = false;
             Waxhead.AttackCooldown = 100;
-            Waxhead.Stomps++;
+            Waxhead.Frustration++;
             Waxhead.LastAttack = this;
+            source = DodgeThreats.NewSource();
 
             phase = Phase.Approach;
             Prepare();
@@ -70,6 +73,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
 
             int tick = (int)++OvermorrowNPC.AICounter;
+            if (tick <= 48)
+                DodgeThreats.Warn(source, StompArea(landAt), 49 - tick);
+
             if (tick <= 34)
             {
                 float shift = MathHelper.SmoothStep(0, 1, Math.Min(1f, tick / 14f));
@@ -103,10 +109,10 @@ namespace OvermorrowMod.Content.NPCs.Archives
                         arm.Length -= 12;
                 }
             }
-            else if (tick <= 79)
+            else if (tick <= 67)
             {
                 int sinceSlam = tick - 49;
-                Rig.PoseLeanDegrees = MathHelper.Lerp(10, 0, MathHelper.SmoothStep(0, 1, sinceSlam / 30f));
+                Rig.PoseLeanDegrees = MathHelper.Lerp(10, 0, MathHelper.SmoothStep(0, 1, sinceSlam / 18f));
             }
             else
             {
@@ -123,13 +129,11 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 phase = Phase.Return;
             }
 
-            if (tick >= 45 && tick <= 52)
-            {
-                float ground = Rig.GroundAt(foot.Position.X);
-                Rectangle stompArea = new((int)foot.Position.X - 36, (int)foot.Position.Y - 24, 72, (int)(ground - foot.Position.Y) + 24);
-                Waxhead.HitPlayers(stompArea, NPC.damage);
-            }
+            if (tick >= 49 && tick <= 52)
+                Waxhead.HitPlayers(source, StompArea(landAt), NPC.damage);
         }
+
+        private Rectangle StompArea(Vector2 footAt) => new((int)footAt.X - 36, (int)footAt.Y - 24, 72, (int)(Rig.GroundAt(footAt.X) - footAt.Y) + 24);
 
         private void Prepare()
         {

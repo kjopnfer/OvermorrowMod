@@ -8,14 +8,14 @@ namespace OvermorrowMod.Core.Shop
     {
         public const int DefaultStockSize = 4;
 
-        public static List<(int type, int price)> Roll(Player player, int count = DefaultStockSize)
+        public static List<(int type, int price)> Roll(Player player, ICollection<int> exclude, int count = DefaultStockSize)
         {
             var result = new List<(int, int)>();
 
             LootPool pool = LootPoolRegistry.GetActive();
             if (pool == null) return result;
 
-            var used = new HashSet<int>();
+            var used = new HashSet<int>(exclude);
             int attempts = 0;
             int maxAttempts = count * 6;
 

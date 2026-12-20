@@ -5,6 +5,7 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.UI.Chat;
 
@@ -17,8 +18,13 @@ namespace OvermorrowMod.Content.Buffs
     {
         public override string Texture => "Terraria/Images/Buff_" + BuffID.Swiftness;
 
+        private static LocalizedText unboundHint;
+        private static LocalizedText keyHint;
+
         public override void SetStaticDefaults()
         {
+            unboundHint = this.GetLocalization("UnboundHint");
+            keyHint = this.GetLocalization("KeyHint");
             Main.debuff[Type] = true;
             Main.buffNoSave[Type] = true;
             Main.buffNoTimeDisplay[Type] = true;
@@ -26,7 +32,9 @@ namespace OvermorrowMod.Content.Buffs
 
         public override void ModifyBuffText(ref string buffName, ref string tip, ref int rare)
         {
-            tip = Description.Format(Main.LocalPlayer.GetModPlayer<DashPlayer>().Charges, DashPlayer.MaxCharges);
+            string key = DashPlayer.DashKeyName;
+            string hint = key != null ? keyHint.Format(key) : unboundHint.Value;
+            tip = hint + "\n" + Description.Format(Main.LocalPlayer.GetModPlayer<DashPlayer>().Charges, DashPlayer.MaxCharges);
         }
 
         public override void PostDraw(SpriteBatch spriteBatch, int buffIndex, BuffDrawParams drawParams)

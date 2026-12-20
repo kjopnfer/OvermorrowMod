@@ -3,6 +3,8 @@ Keybinds: {
 	ParticleDebugSpawn.DisplayName: Particle Debug Spawn
 	ParticleEditorToggle.DisplayName: Particle Editor Toggle
 	PlaceTrap.DisplayName: Place Bear Trap
+	Dash.DisplayName: Dash
+	LaunchRelicBolt.DisplayName: Launch Relic Bolt
 }
 
 UI: {
@@ -354,11 +356,9 @@ Buffs: {
 
 	DashBuff: {
 		DisplayName: Dash
-		Description:
-			'''
-			Double-tap left or right to dash
-			{0} of {1} charges ready
-			'''
+		Description: "{0} of {1} charges ready"
+		UnboundHint: Bind the Dash key in Controls to dash
+		KeyHint: Press {0} to dash
 	}
 
 	CohortOfWispsBuff: {
@@ -779,8 +779,9 @@ Items: {
 			'''
 			6% increased critical strike chance
 			{Keyword:Strike}: Critical hits have a 50% chance to spawn a <Projectile:Relic Bolt>
-			Double tap DOWN to launch a <Projectile:Relic Bolt> at the cursor
 			'''
+		LaunchKeyHint: Press {0} to launch a <Projectile:Relic Bolt> at the cursor
+		LaunchDoubleTapHint: Double tap DOWN to launch a <Projectile:Relic Bolt> at the cursor
 	}
 
 	ScholarsArmor: {

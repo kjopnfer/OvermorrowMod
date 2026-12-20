@@ -3,13 +3,13 @@ using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Misc;
+using ReLogic.Utilities;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
-using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.NPCs.Archives
@@ -65,6 +65,12 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public static readonly Vector2 WickTip = new(31, 30);
         private static readonly Vector2 FarLimbOffset = new(5, -3);
 
+        private static readonly Vector2 KeySocket = new(53, 110);
+        private static readonly Vector2 KeyBow = new(67, 110);
+        private static readonly Vector2 KeyStemTip = new(0, 15);
+        private const int KeyFrames = 8;
+        private static readonly SoundStyle KeySound = new($"{nameof(OvermorrowMod)}/Sounds/WaxheadKey") { IsLooped = true };
+
         private static readonly Vector2 ThighTop = new(19, 12);
         private static readonly Vector2 ThighSocket = new(21, 80);
         private static readonly Vector2 ShinTop = new(23, 11);
@@ -93,6 +99,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private const int KneelSlumpDegrees = 14;
 
         private static readonly Vector2[] BodyOutline = [new(0, 78), new(20, 44), new(30, 30), new(33, 28), new(65, 64), new(65, 73), new(51, 151), new(45, 181), new(41, 187), new(37, 189), new(22, 189), new(16, 185), new(14, 181), new(8, 165), new(0, 81)];
+        private const int BodyHurtboxSize = 16;
+        private static readonly Vector2[] BodyHurtboxCenters = FillOutline(BodyOutline, BodyHurtboxSize - 2);
 
         private static readonly float KneelHeight = KneeRadius + MathF.Sqrt(ThighLength * ThighLength - KneeBehindHip * KneeBehindHip);
         private static readonly float KneelFootBehind = KneeBehindHip + MathF.Sqrt(ShinLength * ShinLength - (AnkleHeight - KneeRadius) * (AnkleHeight - KneeRadius));
@@ -100,6 +108,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public const int StanceWidth = 56;
         public const int BallHoldOffset = 8;
         public const int CrouchDepth = 52;
+
+        private static readonly SoundStyle FootstepSound = new($"{nameof(OvermorrowMod)}/Sounds/WaxheadFootstep") { MaxInstances = 4, PitchVariance = 0.1f };
+        private static readonly SoundStyle StompSound = new($"{nameof(OvermorrowMod)}/Sounds/WaxheadStomp") { PitchVariance = 0.1f };
 
         public Vector2 Hip;
         public float Rotation;
@@ -114,6 +125,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public float PoseLeanDegrees;
         public float PoseRise;
         public float PoseCrouch;
+        public float PoseArmSwing;
         public float FlameLean;
 
         public WaxheadGait Gait = WaxheadGait.Stalking;
@@ -123,11 +135,15 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public Arm FlailArm => Arms[0];
         public IReadOnlyList<Foot> Feet => feet;
         public bool Stepping => swing != null;
+        public IReadOnlyList<Rectangle> Hurtboxes => hurtboxes;
+        public Rectangle KeyHurtbox => Utils.CenteredRectangle(BodyPoint(KeyBow, false), new Vector2(36, 44));
+        public float KneelingFootX => Hip.X - Facing * KneelFootBehind;
 
         private readonly Waxhead waxhead;
         private readonly Foot[] feet;
 
         private FootSwing swing;
+        private readonly List<Rectangle> hurtboxes = [];
         private readonly List<(float X, int Age)> shockwaves = [];
 
         private float hipVelocity;
@@ -135,6 +151,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private float previousHipX;
         private float speed;
         private float stepRise;
+        private float keyTurn;
+        private float keySpin;
+        private SlotId keySound;
 
         public WaxheadRig(Waxhead waxhead, Vector2 floor, int facing)
         {
@@ -191,6 +210,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
             return Hip + local.RotatedBy(Rotation);
         }
 
+        public void StopStepping() => swing = null;
+
         public void Collapse()
         {
             swing = null;
@@ -200,6 +221,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             PoseLeanDegrees = 0;
             PoseRise = 0;
             PoseCrouch = 0;
+            PoseArmSwing = 0;
         }
 
         public float BodyDepthInFloor() => BodyOutline.Select(point => BodyPoint(point, false)).Max(point => point.Y - GroundAt(point.X));
@@ -355,23 +377,28 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Collision.HitTiles(new Vector2(foot.Position.X - 12, foot.Ground - 4), Vector2.UnitY * 4, 24, 8);
 
             if (heavy)
-                Impact(foot.Position.X, 64, 8);
+            {
+                Impact(foot.Position.X, 64, 8, StompSound);
+            }
             else
+            {
                 waxhead.ShakeScreen(foot.Position, Gait.PlantDip * 0.75f);
 
-            float distance = Vector2.Distance(foot.Position, Main.LocalPlayer.Center);
-            float nearness = MathHelper.Clamp(1f - (distance - ModUtils.TilesToPixels(60)) / ModUtils.TilesToPixels(50), 0f, 1f);
-            SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/MetalSlam") { MaxInstances = 4, PitchVariance = 0.1f, Volume = MathHelper.Lerp(0.1f, 1f, EasingUtils.EaseInOutCirc(nearness)), Pitch = -0.85f }, foot.Position);
+                float distance = Vector2.Distance(foot.Position, Main.LocalPlayer.Center);
+                float nearness = MathHelper.Clamp(1f - (distance - ModUtils.TilesToPixels(60)) / ModUtils.TilesToPixels(50), 0f, 1f);
+                SoundEngine.PlaySound(FootstepSound with { Volume = MathHelper.Lerp(0.1f, 1f, EasingUtils.EaseInOutCirc(nearness)) }, foot.Position);
+            }
+
             hipVelocity += Gait.PlantDip * (heavy ? 0.9f : 0.45f);
         }
 
-        public void Impact(float x, int width, float roll)
+        public void Impact(float x, int width, float roll, SoundStyle sound)
         {
             Vector2 ground = new(x, GroundAt(x));
             Collision.HitTiles(new Vector2(x - width / 2f, ground.Y - 4), Vector2.UnitY * 8, width, 8);
             waxhead.RollScreen(ground, roll);
             shockwaves.Add((x, 0));
-            SoundEngine.PlaySound(SoundID.DD2_OgreGroundPound, ground);
+            SoundEngine.PlaySound(sound, ground);
         }
 
         private void SpreadShockwaves()
@@ -444,6 +471,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
 
             UpdateArms();
+            UpdateHurtboxes();
+            TurnKey();
+
             SpreadShockwaves();
 
             if (Flail.Held)
@@ -460,11 +490,88 @@ namespace OvermorrowMod.Content.NPCs.Archives
             TurnCrouch = 0;
         }
 
+        private void TurnKey()
+        {
+            keySpin = Collapsed ? 0 : 1 - Kneel;
+            keyTurn += keySpin * 0.15f;
+
+            if (keySpin > 0 && !SoundEngine.TryGetActiveSound(keySound, out _))
+                keySound = SoundEngine.PlaySound(KeySound, BodyPoint(KeyBow, false), UpdateKeySound);
+        }
+
+        private bool UpdateKeySound(ActiveSound sound)
+        {
+            if (!waxhead.NPC.active || keySpin <= 0) return false;
+
+            sound.Position = BodyPoint(KeyBow, false);
+            sound.Volume = keySpin;
+            sound.Pitch = MathHelper.Lerp(-0.6f, -0.3f, keySpin);
+            return true;
+        }
+
+        private void UpdateHurtboxes()
+        {
+            hurtboxes.Clear();
+            hurtboxes.Add(KeyHurtbox);
+            foreach (Vector2 center in BodyHurtboxCenters)
+                hurtboxes.Add(Utils.CenteredRectangle(BodyPoint(center, false), new Vector2(BodyHurtboxSize)));
+
+            foreach (Foot foot in feet.Where(foot => foot.Near))
+            {
+                AddLimbHurtboxes(foot.Hip, foot.Knee, 10);
+                AddLimbHurtboxes(foot.Knee, foot.SolvedAnkle, 9);
+            }
+
+            foreach (Arm arm in Arms.Where(arm => arm.Near))
+            {
+                AddLimbHurtboxes(arm.Shoulder, arm.Elbow, 8);
+                AddLimbHurtboxes(arm.Elbow, arm.Hand, 8);
+            }
+        }
+
+        private void AddLimbHurtboxes(Vector2 from, Vector2 to, float radius)
+        {
+            int steps = (int)MathF.Ceiling(Vector2.Distance(from, to) / radius);
+            for (int i = 0; i <= steps; i++)
+                hurtboxes.Add(Utils.CenteredRectangle(Vector2.Lerp(from, to, i / (float)steps), new Vector2(radius * 2)));
+        }
+
+        private static Vector2[] FillOutline(Vector2[] outline, float spacing)
+        {
+            float left = outline.Min(point => point.X), right = outline.Max(point => point.X);
+            float top = outline.Min(point => point.Y), bottom = outline.Max(point => point.Y);
+
+            List<Vector2> inside = [];
+            for (float y = top + spacing / 2; y < bottom; y += spacing)
+            {
+                for (float x = left + spacing / 2; x < right; x += spacing)
+                {
+                    if (InsideOutline(outline, new Vector2(x, y)))
+                        inside.Add(new Vector2(x, y));
+                }
+            }
+
+            return [.. inside];
+        }
+
+        private static bool InsideOutline(Vector2[] outline, Vector2 point)
+        {
+            bool inside = false;
+            for (int i = 0, j = outline.Length - 1; i < outline.Length; j = i++)
+            {
+                Vector2 a = outline[i], b = outline[j];
+                if ((a.Y > point.Y) != (b.Y > point.Y) && point.X < a.X + (point.Y - a.Y) / (b.Y - a.Y) * (b.X - a.X))
+                    inside = !inside;
+            }
+
+            return inside;
+        }
+
         private void UpdateArms()
         {
             const float ArmStiffness = 0.2f;
 
-            float swingAmplitude = MathHelper.ToRadians(Gait.ArmSwingDegrees) * MathHelper.Clamp(speed / 3, 0.2f, 1.6f);
+            float swingAmplitude = MathHelper.ToRadians(Gait.ArmSwingDegrees) * Math.Max(PoseArmSwing, MathHelper.Clamp(speed / 3, 0.2f, 1.6f));
             foreach (Arm arm in Arms)
             {
                 float forearmLength = arm == FlailArm ? ForearmLength : HandArmLength;
@@ -549,7 +656,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Foot nearFoot = feet.First(foot => foot.Near);
             Arm nearArm = Arms.First(arm => arm.Near);
 
-            return [.. ArmParts(Arms.First(arm => arm != nearArm)), .. LegParts(feet.First(foot => foot != nearFoot)), Body(), .. LegParts(nearFoot), .. ArmParts(nearArm)];
+            return [.. ArmParts(Arms.First(arm => arm != nearArm)), .. LegParts(feet.First(foot => foot != nearFoot)), Key(), Body(), .. LegParts(nearFoot), .. ArmParts(nearArm)];
         }
 
         private static Color LightAt(Vector2 position, bool far)
@@ -567,6 +674,18 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Vector2 origin = new(mirrored ? body.Width - HipSocket.X : HipSocket.X, HipSocket.Y);
             Vector2 scale = new(Math.Max(0.6f, Math.Abs(TurnScale)), 1);
             return new Part(body, body.Bounds, Hip, Rotation, origin, scale, mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None, false);
+        }
+
+        private Part Key()
+        {
+            Texture2D key = Sprite("BrassKey");
+            int frameHeight = key.Height / KeyFrames;
+            Rectangle frame = new(0, frameHeight * ((int)keyTurn % KeyFrames), key.Width, frameHeight);
+
+            bool mirrored = TurnScale > 0;
+            Vector2 origin = new(mirrored ? key.Width - KeyStemTip.X : KeyStemTip.X, KeyStemTip.Y);
+            Vector2 scale = new(Math.Max(0.6f, Math.Abs(TurnScale)), 1);
+            return new Part(key, frame, BodyPoint(KeySocket, false), Rotation, origin, scale, mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None, false);
         }
 
         private IEnumerable<Part> LegParts(Foot foot)

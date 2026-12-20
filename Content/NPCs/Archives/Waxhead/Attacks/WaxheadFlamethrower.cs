@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
+using OvermorrowMod.Core.Dodging;
 using OvermorrowMod.Core.NPCs;
 using OvermorrowMod.Core.Particles;
 using System;
@@ -27,6 +28,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private Phase phase;
         private int braceTicks;
+        private int source;
 
         public WaxheadFlamethrower(OvermorrowNPC npc) : base(npc) { }
 
@@ -37,6 +39,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             IsFinished = false;
             OvermorrowNPC.AICounter = 0;
             Waxhead.LastAttack = this;
+            source = DodgeThreats.NewSource();
 
             (WaxheadRig.Foot back, WaxheadRig.Foot front) = Rig.BackAndFront();
             float braceAt = back.Position.X - Rig.Facing * Rig.Gait.StrideLength * 0.7f;
@@ -145,7 +148,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
 
             if (tick % 3 == 0)
-                Waxhead.TrackFire(new FirePuff(mouth, StreamDirection(aim) * Speed, 165));
+                Waxhead.TrackFire(new FirePuff(mouth, StreamDirection(aim) * Speed, 165), source);
 
             if (tick % 6 == 0)
             {

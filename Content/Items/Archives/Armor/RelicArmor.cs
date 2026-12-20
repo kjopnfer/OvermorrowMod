@@ -43,6 +43,15 @@ namespace OvermorrowMod.Content.Items.Archives.Armor
             Item.value = Item.sellPrice(0, gold: 3);
         }
 
+        public override void ModifyTooltips(List<TooltipLine> tooltips)
+        {
+            string key = RelicArmorPlayer.LaunchKeyName;
+            string hint = key != null ? this.GetLocalization("LaunchKeyHint").Format(key) : this.GetLocalization("LaunchDoubleTapHint").Value;
+
+            int after = tooltips.FindLastIndex(line => line.Mod == "Terraria" && line.Name.StartsWith("Tooltip"));
+            tooltips.Insert(after + 1, new TooltipLine(Mod, "TooltipLaunch", hint));
+        }
+
         public override void UpdateEquip(Player player)
         {
             player.GetCritChance(DamageClass.Generic) += 6;

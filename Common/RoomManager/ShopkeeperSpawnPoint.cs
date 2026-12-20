@@ -33,7 +33,11 @@ namespace OvermorrowMod.Common.RoomManager
 
                 NPC npc = NPC.NewNPCDirect(null, worldPos, NPCType);
                 npc.Bottom = worldPos;
-                if (npc.ModNPC is CartShopkeeper cart) cart.Facing = Facing;
+                if (npc.ModNPC is CartShopkeeper cart)
+                {
+                    cart.Facing = Facing;
+                    cart.Stall = Position;
+                }
                 spawned = true;
                 break;
             }

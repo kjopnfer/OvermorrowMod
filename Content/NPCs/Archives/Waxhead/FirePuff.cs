@@ -12,6 +12,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private bool grounded;
 
+        public bool JustLanded { get; private set; }
+
         public FirePuff(Vector2 position, Vector2 velocity, float life)
         {
             Position = position;
@@ -25,6 +27,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public bool Update()
         {
+            JustLanded = false;
             float drag = MathHelper.Lerp(0.998f, 0.95f, Progress);
             Velocity.X *= drag;
             Velocity.Y = Velocity.Y * drag + 0.05f * (1 - Progress) - 0.07f * Progress * Progress;
@@ -53,6 +56,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
 
             grounded = true;
+            JustLanded = true;
             Velocity.X = Main.rand.NextBool().ToDirectionInt() * Velocity.Length() * Main.rand.NextFloat(0.4f, 0.8f);
             Velocity.Y = -Main.rand.NextFloat(0.5f);
             Age += Life * 0.15f;

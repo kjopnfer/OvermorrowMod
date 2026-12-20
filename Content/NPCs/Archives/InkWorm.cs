@@ -257,7 +257,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
     {
         public override string Texture => AssetDirectory.Empty;
         public override bool CheckActive() => false;
-        public override bool CanHitPlayer(Player target, ref int cooldownSlot) => (AICase)AIState != AICase.Hidden && (AICase)AIState != AICase.Panic && (AICase)AIState != AICase.Death;
+        public override bool CanHitPlayer(Player target, ref int cooldownSlot) => (AICase)AIState == AICase.Extend;
         public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position) => false;
 
         public override void SafeSetDefaults()
@@ -579,7 +579,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private void ApplyDamageToPlayer(Player player)
         {
-            player.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), NPC.damage, NPC.direction);
+            int cooldownSlot = -1;
+            if (!player.immune && PlayerLoader.CanBeHitByNPC(player, NPC, ref cooldownSlot))
+                player.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), NPC.damage, NPC.direction);
         }
     }
 }

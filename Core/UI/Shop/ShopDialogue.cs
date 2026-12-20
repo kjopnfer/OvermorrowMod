@@ -110,7 +110,8 @@ namespace OvermorrowMod.Core.UI.Shop
             else if (restockButton.Contains(mouse))
             {
                 SoundEngine.PlaySound(SoundID.Item37);
-                ShopRun.Restock(Main.LocalPlayer);
+                if (npc.ModNPC is CartShopkeeper cart)
+                    ShopRun.Restock(cart.Stall, Main.LocalPlayer);
             }
             else if (leaveButton.Contains(mouse))
             {

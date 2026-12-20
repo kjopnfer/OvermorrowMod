@@ -1,11 +1,14 @@
 using Microsoft.Xna.Framework;
 using System;
 using Terraria;
+using Terraria.Audio;
 
 namespace OvermorrowMod.Content.NPCs.Archives
 {
     public class WaxheadJump
     {
+        public static readonly SoundStyle LandSound = new($"{nameof(OvermorrowMod)}/Sounds/WaxheadLand") { PitchVariance = 0.1f };
+
         private readonly WaxheadRig rig;
 
         private Vector2 takeoff;
