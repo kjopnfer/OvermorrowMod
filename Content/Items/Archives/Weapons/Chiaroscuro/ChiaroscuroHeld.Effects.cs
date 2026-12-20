@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
+using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.Particles.Modular;
 using System;
@@ -16,12 +17,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 {
     public partial class ChiaroscuroHeld
     {
-        private record class Beam(Vector2 Start, float Rotation, float Length, float Width, int MaxLife)
+        private record class Beam(Vector2 Start, float Rotation, float Length, float Width, int MaxLife, Color Color)
         {
             public int Life = MaxLife;
         }
 
-        private record class Slit(Vector2 From, Vector2 To)
+        private record class Slit(Vector2 From, Vector2 To, Color Color)
         {
             public int Age;
         }
@@ -45,6 +46,13 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private static readonly Color HeavyWarm = new(255, 214, 140);
         private static readonly Color Cream = new(255, 246, 220);
         private static readonly Color Gold = new(255, 209, 102);
+
+        private static readonly Color Violet = new(165, 139, 255);
+        private static readonly Color PaleViolet = new(201, 184, 255);
+        private static readonly Color DeepViolet = new(106, 75, 208);
+        private static readonly Color HazeViolet = new(143, 107, 255);
+        private static readonly Color Ink = new(26, 16, 40);
+        private static readonly Color DarkTint = new(90, 66, 150);
 
         private static readonly ParticleSpec Sparks = new()
         {
@@ -124,12 +132,45 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Texture = "star_05",
         };
 
+        private static readonly ParticleSpec Smoke = new()
+        {
+            Count = 1,
+            SpeedMin = 0.3f,
+            SpeedMax = 0.7f,
+            DirectionMode = EmitDirection.FixedAngle,
+            Angle = -90f,
+            SpreadDeg = 40f,
+            LifetimeMin = 22,
+            LifetimeMax = 22,
+            StartScaleMin = 0.03f,
+            StartScaleMax = 0.05f,
+            EndScale = 0.08f,
+            AlphaFadeInFrac = 0.1f,
+            AlphaFadeOutFrac = 0.8f,
+            StartColor = HazeViolet,
+            EndColor = Ink,
+            Orientation = ParticleOrientation.Spin,
+            Additive = false,
+            Texture = "smoke_01",
+        };
+
         private readonly List<Beam> beams = [];
         private readonly List<Slit> slits = [];
         private readonly List<Pin> pins = [];
         private readonly List<Web> webs = [];
 
-        protected override TrailStyle Trail => new(swing.Kind == Kind.Thrust ? 0.82f : 0.6f, swing.Heavy ? HeavyWarm : Warm, Color.White, BlendState.Additive);
+        private Color Accent => Dark ? Violet : Warm;
+
+        protected override TrailStyle Trail
+        {
+            get
+            {
+                float inner = swing.Kind == Kind.Thrust ? 0.82f : 0.6f;
+                return Dark ? new(inner, Ink, Violet, BlendState.AlphaBlend) : new(inner, swing.Heavy ? HeavyWarm : Warm, Color.White, BlendState.Additive);
+            }
+        }
+
+        private static ParticleSpec Tinted(ParticleSpec spec, bool dark) => dark ? spec with { StartColor = PaleViolet, EndColor = DeepViolet } : spec;
 
         protected override void UpdateEffects()
         {
@@ -149,31 +190,39 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Vector2 tip = BladePoint(extended, 1f);
             bool focus = swing.Focus;
 
-            beams.Add(new Beam(tip, extended.Offset.ToRotation(), (swing.Reach - 1f) * BladeLength + 22f, focus ? 3.5f : 1.6f, focus ? 14 : 8));
-            ParticleEmitter.EmitWorld(focus ? Flare with { StartScaleMin = 0.07f, StartScaleMax = 0.07f } : Flare, tip);
+            beams.Add(new Beam(tip, extended.Offset.ToRotation(), (swing.Reach - 1f) * BladeLength + 22f, focus ? 3.5f : 1.6f, focus ? 14 : 8, Accent));
+            ParticleEmitter.EmitWorld(Tinted(focus ? Flare with { StartScaleMin = 0.07f, StartScaleMax = 0.07f } : Flare, Dark), tip);
         }
 
         private void ChargeMote()
         {
             Vector2 tip = BladePoint(CurrentPose(), 1f);
-            ParticleEmitter.EmitWorld(chargeTicks >= chargeNeeded ? Mote with { StartColor = Color.White, EndColor = Color.White } : Mote, tip);
+            ParticleEmitter.EmitWorld(chargeTicks >= chargeNeeded ? Mote with { StartColor = Color.White, EndColor = Color.White } : Tinted(Mote, Dark), tip);
         }
 
-        private void ImpactEffects(Vector2 at, float tangent, bool heavy, bool tip)
+        internal static void ImpactEffects(Vector2 at, float tangent, bool heavy, bool tip, bool dark)
         {
             float glow = heavy ? 0.28f : tip ? 0.2f : 0.12f;
-            ParticleEmitter.EmitWorld(Glow with { StartScaleMin = glow, StartScaleMax = glow, EndScale = glow * 1.6f }, at);
+            ParticleEmitter.EmitWorld(Tinted(Glow with { StartScaleMin = glow, StartScaleMax = glow, EndScale = glow * 1.6f }, dark), at);
 
             if (heavy || tip)
             {
                 float flare = heavy ? 0.12f : 0.09f;
-                ParticleEmitter.EmitWorld(Flare with { StartScaleMin = flare, StartScaleMax = flare, LifetimeMin = 12, LifetimeMax = 12 }, at);
+                ParticleEmitter.EmitWorld(Tinted(Flare with { StartScaleMin = flare, StartScaleMax = flare, LifetimeMin = 12, LifetimeMax = 12 }, dark), at);
             }
 
-            ParticleEmitter.EmitWorld(Sparks with { Count = heavy ? 14 : tip ? 9 : 5, SpeedMax = heavy ? 9f : 6.5f, Angle = MathHelper.ToDegrees(tangent) }, at);
+            ParticleEmitter.EmitWorld(Tinted(Sparks with { Count = heavy ? 14 : tip ? 9 : 5, SpeedMax = heavy ? 9f : 6.5f, Angle = MathHelper.ToDegrees(tangent) }, dark), at);
         }
 
-        private void AddSlit(Vector2 from, Vector2 to) => slits.Add(new Slit(from, to));
+        private void EmitSmoke()
+        {
+            Vector2 at = BladePoint(CurrentPose(), Main.rand.NextFloat(0.2f, 1f));
+            ParticleEmitter.EmitWorld(Main.rand.NextBool() ? Smoke : Smoke with { StartColor = Ink }, at);
+        }
+
+        private static void EmitSmokePuff(Vector2 at) => ParticleEmitter.EmitWorld(Smoke with { Count = 10, Shape = EmitShape.Circle, ShapeRadius = 12f, DirectionMode = EmitDirection.OutwardFromShape, SpeedMax = 1.5f, LifetimeMin = 26, LifetimeMax = 26 }, at);
+
+        private void AddSlit(Vector2 from, Vector2 to) => slits.Add(new Slit(from, to, Accent));
 
         private void AddPin(NPC target) => pins.Add(new Pin(target, strikePoint - target.position));
 
@@ -189,7 +238,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (points.Length == 0) return;
 
             pins.RemoveAll(pin => pin.Target == target);
-            StrikeDirect(target, 0.4f * points.Length);
+            Shadow.Strike(target, 0.4f * points.Length, direction);
 
             foreach (Vector2 point in points)
                 ParticleEmitter.EmitWorld(Flare with { StartScaleMin = 0.08f, StartScaleMax = 0.08f, LifetimeMin = 16, LifetimeMax = 16 }, point);
@@ -200,22 +249,22 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private void EmitLight()
         {
-            Vector3 warm = Warm.ToVector3();
+            Vector3 light = Accent.ToVector3() * (Dark ? 0.5f : 1f);
             Pose pose = CurrentPose();
             for (float along = 0.3f; along <= 1f; along += 0.35f)
-                Lighting.AddLight(BladePoint(pose, along), warm * 0.45f);
+                Lighting.AddLight(BladePoint(pose, along), light * 0.45f);
 
             if (charging)
-                Lighting.AddLight(BladePoint(pose, 1f), warm * Math.Min(1f, chargeTicks / (float)chargeNeeded));
+                Lighting.AddLight(BladePoint(pose, 1f), light * Math.Min(1f, chargeTicks / (float)chargeNeeded));
 
             foreach (Beam beam in beams)
-                Lighting.AddLight(beam.Start + beam.Rotation.ToRotationVector2() * beam.Length / 2f, warm * beam.Life / beam.MaxLife);
+                Lighting.AddLight(beam.Start + beam.Rotation.ToRotationVector2() * beam.Length / 2f, beam.Color.ToVector3() * beam.Life / beam.MaxLife);
 
             foreach (Slit slit in slits)
-                Lighting.AddLight((slit.From + slit.To) / 2f, warm * SlitBrightness(slit));
+                Lighting.AddLight((slit.From + slit.To) / 2f, slit.Color.ToVector3() * SlitBrightness(slit));
 
             foreach (Pin pin in pins)
-                Lighting.AddLight(pin.Position, warm * 0.3f);
+                Lighting.AddLight(pin.Position, Warm.ToVector3() * 0.3f);
         }
 
         private static float SlitBrightness(Slit slit) => slit.Age < SlitFuse ? 0.35f : 1f - (slit.Age - SlitFuse) / (float)(SlitLife - SlitFuse);
@@ -230,23 +279,48 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             DrawBeams();
             DrawSlits();
             DrawPins();
+            DrawMeter();
+        }
+
+        private static void DrawRapier(Vector2 hand, float rotation, float scale, int direction, Color color)
+        {
+            Texture2D texture = TextureAssets.Projectile[ModContent.ProjectileType<ChiaroscuroHeld>()].Value;
+            SpriteEffects flip = direction < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None;
+            Main.spriteBatch.Draw(texture, hand - Main.screenPosition, null, color, rotation, GripPoint, new Vector2(scale, 1f), flip, 0f);
+        }
+
+        internal static void DrawDarkRapier(Vector2 hand, float rotation, float scale, int direction, float alpha)
+        {
+            float haze = 0.25f + 0.1f * MathF.Sin(Main.GameUpdateCount * 0.15f);
+            RestartBatch(BlendState.Additive, Main.DefaultSamplerState, Main.GameViewMatrix.TransformationMatrix);
+            for (int i = 0; i < 4; i++)
+                DrawRapier(hand + (MathHelper.PiOver2 * i).ToRotationVector2() * 2f, rotation, scale, direction, HazeViolet * (haze * alpha));
+
+            RestartBatch(BlendState.AlphaBlend, SamplerState.PointClamp, Main.GameViewMatrix.TransformationMatrix);
+            DrawRapier(hand, rotation, scale, direction, DarkTint * alpha);
         }
 
         private void DrawBlade(Pose pose, Color lightColor)
         {
-            Texture2D texture = TextureAssets.Projectile[Type].Value;
-            Matrix transform = BladeTransform(pose);
+            Vector2 hand = Hand(pose);
+            float rotation = pose.Offset.ToRotation();
+            float scale = pose.Offset.Length();
 
-            RestartBatch(BlendState.AlphaBlend, SamplerState.PointClamp, transform);
-            Main.spriteBatch.Draw(texture, Vector2.Zero, lightColor);
+            if (Dark)
+                DrawDarkRapier(hand, rotation, scale, direction, 1f);
+            else
+            {
+                RestartBatch(BlendState.AlphaBlend, SamplerState.PointClamp, Main.GameViewMatrix.TransformationMatrix);
+                DrawRapier(hand, rotation, scale, direction, lightColor);
+            }
 
             bool counterReady = Owner.GetModPlayer<DodgePlayer>().CounterTicks > 0;
             float charge = charging && chargeTicks < chargeNeeded ? 0.5f * chargeTicks / chargeNeeded : 0f;
             float glow = Math.Max(flashTicks / 12f, charge);
 
-            RestartBatch(BlendState.Additive, SamplerState.PointClamp, transform);
-            if (glow > 0f) Main.spriteBatch.Draw(texture, Vector2.Zero, Cream * glow);
-            if (counterReady) Main.spriteBatch.Draw(texture, Vector2.Zero, Gold * (0.35f + 0.25f * MathF.Sin(Main.GameUpdateCount * 0.5f)));
+            RestartBatch(BlendState.Additive, SamplerState.PointClamp, Main.GameViewMatrix.TransformationMatrix);
+            if (glow > 0f) DrawRapier(hand, rotation, scale, direction, (Dark ? PaleViolet : Cream) * glow);
+            if (counterReady) DrawRapier(hand, rotation, scale, direction, Gold * (0.35f + 0.25f * MathF.Sin(Main.GameUpdateCount * 0.5f)));
         }
 
         private void DrawBladeLights(Pose pose)
@@ -254,7 +328,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (swinging && swing.Kind == Kind.Thrust && timer >= swing.Windup && timer <= swing.Windup + swing.Strike + 2)
             {
                 float travel = Math.Clamp((timer - swing.Windup) / (float)(swing.Strike + 2), 0f, 1f);
-                DrawStar(BladePoint(pose, 0.2f + 0.8f * travel), 3.5f, Warm * 0.9f);
+                DrawStar(BladePoint(pose, 0.2f + 0.8f * travel), 3.5f, Accent * 0.9f);
             }
 
             if (Owner.GetModPlayer<DodgePlayer>().CounterTicks > 0)
@@ -268,7 +342,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 bool full = chargeTicks >= chargeNeeded;
                 float progress = Math.Min(1f, chargeTicks / (float)chargeNeeded);
                 float pulse = full ? MathF.Sin(Main.GameUpdateCount * 0.4f) * 1.5f : 0f;
-                DrawStar(BladePoint(pose, 1f), 2f + 7f * progress + pulse, Warm * (0.5f + 0.5f * progress));
+                DrawStar(BladePoint(pose, 1f), 2f + 7f * progress + pulse, Accent * (0.5f + 0.5f * progress));
             }
         }
 
@@ -278,8 +352,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             {
                 float fade = beam.Life / (float)beam.MaxLife;
                 Vector2 end = beam.Start + beam.Rotation.ToRotationVector2() * beam.Length;
-                DrawStreak(beam.Start, end, beam.Width * (0.5f + 0.5f * fade), Warm * (0.95f * fade));
-                DrawStreak(beam.Start, end, beam.Width * 3.5f, Warm * (0.25f * fade));
+                DrawUtils.DrawStreak(Main.spriteBatch, beam.Start, end, beam.Width * (0.5f + 0.5f * fade), beam.Color * (0.95f * fade));
+                DrawUtils.DrawStreak(Main.spriteBatch, beam.Start, end, beam.Width * 3.5f, beam.Color * (0.25f * fade));
             }
         }
 
@@ -289,13 +363,13 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             {
                 if (slit.Age < SlitFuse)
                 {
-                    DrawStreak(slit.From, slit.To, 1f, Warm * (0.55f + 0.35f * MathF.Sin(slit.Age * 0.9f)));
+                    DrawUtils.DrawStreak(Main.spriteBatch, slit.From, slit.To, 1f, slit.Color * (0.55f + 0.35f * MathF.Sin(slit.Age * 0.9f)));
                     continue;
                 }
 
                 float fade = SlitBrightness(slit);
-                DrawStreak(slit.From, slit.To, 7f * fade + 1f, Warm * fade);
-                DrawStreak(slit.From, slit.To, 1.5f, Color.White * fade);
+                DrawUtils.DrawStreak(Main.spriteBatch, slit.From, slit.To, 7f * fade + 1f, slit.Color * fade);
+                DrawUtils.DrawStreak(Main.spriteBatch, slit.From, slit.To, 1.5f, Color.White * fade);
             }
         }
 
@@ -307,8 +381,27 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             foreach (Web web in webs)
             {
                 for (int i = 1; i < web.Points.Length; i++)
-                    DrawStreak(web.Points[i - 1], web.Points[i], 1f, new Color(255, 233, 168) * (web.Life / 20f));
+                    DrawUtils.DrawStreak(Main.spriteBatch, web.Points[i - 1], web.Points[i], 1f, new Color(255, 233, 168) * (web.Life / 20f));
             }
+        }
+
+        private void DrawMeter()
+        {
+            if (Projectile.owner != Main.myPlayer) return;
+
+            float fill = Dark ? Shadow.ShadowFormTicksLeft / (float)ChiaroscuroPlayer.ShadowFormTicks : Shadow.Shade;
+            if (fill <= 0f) return;
+
+            int width = 30;
+            int height = 4;
+            Vector2 topLeft = Owner.Bottom + new Vector2(-width / 2f, 8f + Owner.gfxOffY) - Main.screenPosition;
+            Rectangle back = new((int)topLeft.X, (int)topLeft.Y, width, height);
+            Rectangle filled = back with { Width = (int)(width * fill) };
+            Color color = Shadow.CanEnterShadowForm ? Color.Lerp(Violet, Color.White, 0.5f + 0.5f * MathF.Sin(Main.GameUpdateCount * 0.2f)) : Violet;
+
+            RestartBatch(BlendState.AlphaBlend, SamplerState.PointClamp, Main.GameViewMatrix.TransformationMatrix);
+            Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, back, Ink * 0.8f);
+            Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, filled, color);
         }
 
         private static void DrawStar(Vector2 position, float radius, Color color)

@@ -301,9 +301,9 @@ Buffs: {
 			'''
 	}
 
-	ChiaroscuroStance: {
-		DisplayName: Chiaroscuro Stance
-		Description: Mods.OvermorrowMod.Buffs.ChiaroscuroStance.Description
+	ShadowForm: {
+		DisplayName: Shadow Form
+		Description: Your shadows follow your blade
 	}
 
 	BlackEchoes: {
@@ -418,6 +418,16 @@ TooltipEntities: {
 	ChaliceMana: {
 		DisplayName: Super Mana Regeneration
 		Description.Line0: + Gain {RegenPerSecond} mana per second
+	}
+
+	ShadowForm: {
+		DisplayName: Shadow Form
+
+		Description: {
+			Line0: • Two shadow blades repeat your attacks at half damage
+			Line1: • During a Focus flurry, a shadow mirrors you from the far side of the target
+			Line2: • Counters vanish you behind the target
+		}
 	}
 
 	BlackEchoes: {
@@ -945,7 +955,11 @@ Items: {
 
 	Chiaroscuro: {
 		DisplayName: Chiaroscuro
-		Tooltip: ""
+		Tooltip:
+			'''
+			{Keyword:Strike}: Gain Shadow points to fill up a bar.
+			At maximum Shadow points, [Right Click] to enter <Buff:Shadow Form>.
+			'''
 		Flavor: Light reveals form. Shadow gives it meaning.
 	}
 
@@ -1593,6 +1607,7 @@ Projectiles: {
 	HomingFlame.DisplayName: Spirit Flame
 	FlameOrbiter.DisplayName: Flame Orbiter
 	ChiaroscuroHeld.DisplayName: Chiaroscuro
+	ChiaroscuroEcho.DisplayName: Chiaroscuro Echo
 	BlackEcho.DisplayName: Black Echo
 	ShadowGrasp.DisplayName: Shadow Grasp
 	PatronusBow_Held.DisplayName: Patronus Bow_ Held

@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
+using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.Particles.Modular;
 using System;
@@ -126,7 +127,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
                 float fade = cut.Life / (float)cut.MaxLife;
                 float length = cut.Length * (0.5f + 0.5f * Math.Min(1f, (1f - fade) * 3f));
                 Vector2 half = cut.Rotation.ToRotationVector2() * length / 2f;
-                DrawStreak(cut.Position - half, cut.Position + half, cut.Width * fade, Color.White * fade);
+                DrawUtils.DrawStreak(Main.spriteBatch, cut.Position - half, cut.Position + half, cut.Width * fade, Color.White * fade);
             }
         }
 

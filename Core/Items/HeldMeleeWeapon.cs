@@ -391,7 +391,7 @@ namespace OvermorrowMod.Core.Items
 
         protected abstract Pose ChargePose();
 
-        protected abstract Pose RestPose();
+        protected virtual Pose RestPose() => new(aim.ToRotationVector2(), 0f, 90f);
 
         protected Pose CurrentPose()
         {
@@ -440,9 +440,17 @@ namespace OvermorrowMod.Core.Items
 
         protected Vector2 BladePoint(Pose pose, float along) => Hand(pose) + pose.Offset * BladeLength * along;
 
-        public override bool? CanHitNPC(NPC target) => swinging && timer > swing.Windup && previousTimer < swing.Windup + swing.Strike ? null : false;
+        protected bool InStrikeWindow => swinging && timer > swing.Windup && previousTimer < swing.Windup + swing.Strike;
 
-        protected virtual float HitWidth => swing.Heavy ? 36f : 24f;
+        public override bool? CanHitNPC(NPC target) => InStrikeWindow ? null : false;
+
+        public static Vector2 HitLine(Vector2 offset, float bladeLength, float reach) => offset.SafeNormalize(Vector2.UnitX) * Math.Max(offset.Length(), 0.75f) * bladeLength * reach;
+
+        public static bool LineHits(Rectangle hitbox, Vector2 hand, Vector2 along, bool heavy)
+        {
+            float unused = 0f;
+            return Collision.CheckAABBvLineCollision(hitbox.TopLeft(), hitbox.Size(), hand, hand + along, heavy ? 36f : 24f, ref unused);
+        }
 
         public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
         {
@@ -452,10 +460,8 @@ namespace OvermorrowMod.Core.Items
                 float t = MathHelper.Lerp(previousTimer, timer, i / (float)steps);
                 Pose pose = PoseAt(swing, t);
                 Vector2 hand = Hand(pose);
-                Vector2 along = pose.Offset.SafeNormalize(Vector2.UnitX) * Math.Max(pose.Offset.Length(), 0.75f) * BladeLength * swing.Reach;
-
-                float unused = 0f;
-                if (!Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(), hand, hand + along, HitWidth, ref unused))
+                Vector2 along = HitLine(pose.Offset, BladeLength, swing.Reach);
+                if (!LineHits(targetHitbox, hand, along, swing.Heavy))
                     continue;
 
                 float closest = MathHelper.Clamp(Vector2.Dot(targetHitbox.Center.ToVector2() - hand, along) / along.LengthSquared(), 0f, 1f);
@@ -523,7 +529,7 @@ namespace OvermorrowMod.Core.Items
         private void DrawTrails()
         {
             foreach (Afterimage afterimage in afterimages)
-                DrawRibbon(afterimage, 0.8f * afterimage.Life / 12f);
+                DrawRibbon(afterimage.Inner, afterimage.Outer, afterimage.Style, 0.8f * afterimage.Life / 12f);
 
             bool trailing = swinging && timer > swing.Windup && timer < swing.Windup + swing.Strike + swing.Settle;
             if (!trailing || swing.Kind == Kind.Rush) return;
@@ -531,22 +537,25 @@ namespace OvermorrowMod.Core.Items
             int lag = swing.Kind == Kind.Spin ? 7 : 4;
             float tail = Math.Max(swing.Windup, timer - lag);
             if (timer - tail > 0.2f)
-                DrawRibbon(SampleTrail(tail, timer, swing.Kind == Kind.Spin ? 24 : 14), 1f);
+            {
+                Afterimage live = SampleTrail(tail, timer, swing.Kind == Kind.Spin ? 24 : 14);
+                DrawRibbon(live.Inner, live.Outer, live.Style, 1f);
+            }
         }
 
-        private static void DrawRibbon(Afterimage ribbon, float alpha)
+        private static void DrawRibbon(Vector2[] inner, Vector2[] outer, TrailStyle style, float alpha)
         {
             Texture2D body = ModContent.Request<Texture2D>(AssetDirectory.SlashTrails + "Blurred").Value;
             Texture2D edge = ModContent.Request<Texture2D>(AssetDirectory.SlashTrails + "Edge").Value;
 
-            PrimitiveRenderer.Draw(Main.spriteBatch, RibbonVertices(ribbon, ribbon.Style.Body, alpha, headAtU: 1f), body, ribbon.Style.BodyBlend);
-            PrimitiveRenderer.Draw(Main.spriteBatch, RibbonVertices(ribbon, ribbon.Style.Edge, alpha, headAtU: 0f), edge, BlendState.Additive);
+            PrimitiveRenderer.Draw(Main.spriteBatch, RibbonVertices(inner, outer, style.Body, alpha, headAtU: 1f), body, style.BodyBlend);
+            PrimitiveRenderer.Draw(Main.spriteBatch, RibbonVertices(inner, outer, style.Edge, alpha, headAtU: 0f), edge, BlendState.Additive);
         }
 
-        private static List<VertexPositionColorTexture> RibbonVertices(Afterimage ribbon, Color color, float alpha, float headAtU)
+        private static List<VertexPositionColorTexture> RibbonVertices(Vector2[] inner, Vector2[] outer, Color color, float alpha, float headAtU)
         {
             List<VertexPositionColorTexture> vertices = [];
-            int last = ribbon.Inner.Length - 1;
+            int last = inner.Length - 1;
 
             for (int i = 0; i < last; i++)
             {
@@ -557,10 +566,10 @@ namespace OvermorrowMod.Core.Items
                 float fromU = MathHelper.Lerp(1f - headAtU, headAtU, from);
                 float toU = MathHelper.Lerp(1f - headAtU, headAtU, to);
 
-                VertexPositionColorTexture outerFrom = new(new Vector3(ribbon.Outer[i] - Main.screenPosition, 0f), fromColor, new Vector2(fromU, 1f));
-                VertexPositionColorTexture innerFrom = new(new Vector3(ribbon.Inner[i] - Main.screenPosition, 0f), fromColor, new Vector2(fromU, 0f));
-                VertexPositionColorTexture outerTo = new(new Vector3(ribbon.Outer[i + 1] - Main.screenPosition, 0f), toColor, new Vector2(toU, 1f));
-                VertexPositionColorTexture innerTo = new(new Vector3(ribbon.Inner[i + 1] - Main.screenPosition, 0f), toColor, new Vector2(toU, 0f));
+                VertexPositionColorTexture outerFrom = new(new Vector3(outer[i] - Main.screenPosition, 0f), fromColor, new Vector2(fromU, 1f));
+                VertexPositionColorTexture innerFrom = new(new Vector3(inner[i] - Main.screenPosition, 0f), fromColor, new Vector2(fromU, 0f));
+                VertexPositionColorTexture outerTo = new(new Vector3(outer[i + 1] - Main.screenPosition, 0f), toColor, new Vector2(toU, 1f));
+                VertexPositionColorTexture innerTo = new(new Vector3(inner[i + 1] - Main.screenPosition, 0f), toColor, new Vector2(toU, 0f));
 
                 vertices.AddRange([outerFrom, innerFrom, outerTo, outerTo, innerFrom, innerTo]);
             }
@@ -573,14 +582,6 @@ namespace OvermorrowMod.Core.Items
             Vector2 hand = Hand(pose) - Main.screenPosition;
             float spriteAngle = (Tip - Grip).ToRotation();
             return Matrix.CreateTranslation(-Grip.X, -Grip.Y, 0f) * Matrix.CreateRotationZ(-spriteAngle) * Matrix.CreateScale(pose.Offset.Length(), direction, 1f) * Matrix.CreateRotationZ(pose.Offset.ToRotation()) * Matrix.CreateTranslation(hand.X, hand.Y, 0f) * Main.GameViewMatrix.TransformationMatrix;
-        }
-
-        protected static void DrawStreak(Vector2 from, Vector2 to, float width, Color color)
-        {
-            Texture2D streak = ModContent.Request<Texture2D>(AssetDirectory.Textures + "trace_01").Value;
-            Vector2 visibleStreak = new(64f, 335f);
-            Vector2 scale = new(width / visibleStreak.X, Vector2.Distance(from, to) / visibleStreak.Y);
-            Main.spriteBatch.Draw(streak, (from + to) / 2f - Main.screenPosition, null, color, (to - from).ToRotation() + MathHelper.PiOver2, streak.Size() / 2f, scale, SpriteEffects.None, 0f);
         }
 
         protected static void RestartBatch(BlendState blend, SamplerState sampler, Matrix transform)

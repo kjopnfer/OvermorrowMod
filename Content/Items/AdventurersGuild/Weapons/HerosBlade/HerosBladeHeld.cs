@@ -187,8 +187,6 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
 
         private float AimFromPitch(float pitch) => direction > 0 ? pitch : MathHelper.Pi - pitch;
 
-        protected override Pose RestPose() => new(aim.ToRotationVector2(), 0f, 90f);
-
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
             LandHit(target, swing.Heavy ? 7 : 3, swing.Shake);
