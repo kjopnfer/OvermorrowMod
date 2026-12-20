@@ -1500,6 +1500,7 @@ ArmorSets: {
 
 NPCs: {
 	ArchiveRat.DisplayName: Rat Rogue
+	TrainingDummy.DisplayName: Training Dummy
 	RatWizard.DisplayName: Rat Wizard
 	WaxBearer.DisplayName: Wax Bearer
 	BridgeCollision.DisplayName: Bridge Collision
