@@ -200,29 +200,29 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private static Rectangle KneeBox(WaxheadRig.Foot foot) => Utils.CenteredRectangle(foot.Knee, new Vector2(44));
 
-        private WaxheadRig.Foot KneeStruckBy(Rectangle hitbox)
+        private WaxheadRig.Foot KneeStruckBy(Func<Rectangle, bool> hits)
         {
             foreach (WaxheadRig.Foot foot in Rig.Feet)
             {
-                if (foot.Near && hitbox.Intersects(KneeBox(foot)))
+                if (foot.Near && hits(KneeBox(foot)))
                     return foot;
             }
 
             return null;
         }
 
-        private void StrikeKnee(Rectangle hitbox, int damage)
+        private void StrikeKnee(Func<Rectangle, bool> hits, int damage)
         {
-            if (brokenKnee != null || KneeStruckBy(hitbox) is not WaxheadRig.Foot knee) return;
+            if (brokenKnee != null || KneeStruckBy(hits) is not WaxheadRig.Foot knee) return;
 
             kneeDamage[knee] = kneeDamage.GetValueOrDefault(knee) + damage;
             if (kneeDamage[knee] >= KneeHealth)
                 brokenKnee = knee;
         }
 
-        private void ModifyHit(bool fromBehind, Rectangle hitbox, ref NPC.HitModifiers modifiers)
+        private void ModifyHit(bool fromBehind, Func<Rectangle, bool> hits, ref NPC.HitModifiers modifiers)
         {
-            bool keyHit = hitbox.Intersects(Rig.KeyHurtbox);
+            bool keyHit = hits(Rig.KeyHurtbox);
             if (fromBehind)
                 modifiers.FinalDamage *= 1.25f;
             if (keyHit)
@@ -234,13 +234,13 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             if (stagger != null)
                 modifiers.Defense *= 0.25f;
-            else if (!fromBehind && !keyHit && KneeStruckBy(hitbox) == null)
+            else if (!fromBehind && !keyHit && KneeStruckBy(hits) == null)
                 modifiers.Defense.Base += 20;
         }
 
-        public override void ModifyHitByProjectile(Projectile projectile, ref NPC.HitModifiers modifiers) => ModifyHit(projectile.velocity.X * Rig.Facing > 0, projectile.Hitbox, ref modifiers);
+        public override void ModifyHitByProjectile(Projectile projectile, ref NPC.HitModifiers modifiers) => ModifyHit(projectile.velocity.X * Rig.Facing > 0, box => projectile.Colliding(projectile.Hitbox, box), ref modifiers);
 
-        public override void ModifyHitByItem(Player player, Item item, ref NPC.HitModifiers modifiers) => ModifyHit((player.Center.X - Rig.Hip.X) * Rig.Facing < 0, MeleeHitbox.Of(player), ref modifiers);
+        public override void ModifyHitByItem(Player player, Item item, ref NPC.HitModifiers modifiers) => ModifyHit((player.Center.X - Rig.Hip.X) * Rig.Facing < 0, MeleeHitbox.Of(player).Intersects, ref modifiers);
 
         public override bool? CanBeHitByProjectile(Projectile projectile)
         {
@@ -269,13 +269,13 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
         {
-            StrikeKnee(projectile.Hitbox, damageDone);
+            StrikeKnee(box => projectile.Colliding(projectile.Hitbox, box), damageDone);
             base.OnHitByProjectile(projectile, hit, damageDone);
         }
 
         public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone)
         {
-            StrikeKnee(MeleeHitbox.Of(player), damageDone);
+            StrikeKnee(MeleeHitbox.Of(player).Intersects, damageDone);
             base.OnHitByItem(player, item, hit, damageDone);
         }
 
