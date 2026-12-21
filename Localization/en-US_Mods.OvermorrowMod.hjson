@@ -1547,6 +1547,7 @@ NPCs: {
 	SmolBridgeCollision.DisplayName: Smol Bridge Collision
 	SpiralStairLeftCollision.DisplayName: Spiral Stair Left Collision
 	SpiralStairRightCollision.DisplayName: Spiral Stair Right Collision
+	SummoningCircleCollision.DisplayName: Summoning Circle Collision
 }
 
 Dialogue: {
