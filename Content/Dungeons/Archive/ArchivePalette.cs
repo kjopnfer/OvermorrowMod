@@ -123,6 +123,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
                 WorldGen.PlaceObject(x, y, pool[Main.rand.Next(pool.Length)]);
             }),
             [(91, 110, 225)] = TexPlaceAction.CustomPlaceObject((x, y) => PlaceBookshelfArch(x, y)),
+            [(212, 96, 160)] = TexPlaceAction.CustomPlaceObject(OzempicArchColumn.Place),
         };
 
         /// <summary>
