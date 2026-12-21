@@ -113,6 +113,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Projectile.ignoreWater = true;
         }
 
+        public override bool? CanCutTiles() => false;
+
         public override void AI()
         {
             if (!Owner.active || Owner.dead || Owner.HeldItem.ModItem is not Fireball)

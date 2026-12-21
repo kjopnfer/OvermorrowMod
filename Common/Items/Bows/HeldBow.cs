@@ -17,6 +17,7 @@ namespace OvermorrowMod.Common.Items.Bows
     public abstract class HeldBow : ModProjectile
     {
         public override bool? CanDamage() => false;
+        public override bool? CanCutTiles() => false;
         public override bool ShouldUpdatePosition() => false;
 
         protected BowStats currentStats;

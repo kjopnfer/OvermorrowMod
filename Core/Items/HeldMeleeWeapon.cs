@@ -517,6 +517,8 @@ namespace OvermorrowMod.Core.Items
 
         public override bool? CanHitNPC(NPC target) => InStrikeWindow ? null : false;
 
+        public override bool? CanCutTiles() => InStrikeWindow;
+
         public static Vector2 HitLine(Vector2 offset, float bladeLength, float reach) => offset.SafeNormalize(Vector2.UnitX) * Math.Max(offset.Length(), 0.75f) * bladeLength * reach;
 
         public static float DefaultHitWidth(bool heavy) => heavy ? 36f : 24f;
@@ -561,8 +563,6 @@ namespace OvermorrowMod.Core.Items
 
         public override void CutTiles()
         {
-            if (!InStrikeWindow) return;
-
             DelegateMethods.tilecut_0 = TileCuttingContext.AttackProjectile;
             foreach (var (_, _, grip, along) in BladeSweep())
                 Utils.PlotTileLine(grip, grip + along, HitWidth, DelegateMethods.CutTiles);

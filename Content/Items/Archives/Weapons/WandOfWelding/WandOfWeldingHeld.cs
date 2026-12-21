@@ -67,6 +67,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Projectile.GetGlobalProjectile<ElementProjectile>().ProcsShock = false;
         }
 
+        public override bool? CanCutTiles() => false;
+
         public override void AI()
         {
             if (!Owner.active || Owner.dead || Owner.HeldItem.ModItem is not WandOfWelding)

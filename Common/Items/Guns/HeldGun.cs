@@ -80,6 +80,7 @@ namespace OvermorrowMod.Common.Items.Guns
         public List<ReloadZone> ClickZones => CurrentStats.ClickZones;
 
         public override bool? CanDamage() => false;
+        public override bool? CanCutTiles() => false;
         public override bool ShouldUpdatePosition() => false;
 
         public virtual bool CanConsumeAmmo(Player player) => CurrentStats.CanConsumeAmmo;
