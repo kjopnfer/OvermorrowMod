@@ -45,10 +45,11 @@ namespace OvermorrowMod.Common.RoomManager
 
         private float GlowLevelTarget(CombatDoor_TE door, bool fighting)
         {
+            if (door == null || door.IsDisabled) return 0f;
             if (fighting) return 0.7f;
 
             float nearDistance = 30 * 16;
-            bool near = door is { AwaitingSummon: true } && Main.LocalPlayer.Distance(Footprint.Center.ToVector2()) <= nearDistance;
+            bool near = door.AwaitingSummon && Main.LocalPlayer.Distance(Footprint.Center.ToVector2()) <= nearDistance;
             return near ? 0.3f : 0.12f;
         }
 
