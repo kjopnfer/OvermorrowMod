@@ -28,7 +28,8 @@ namespace OvermorrowMod.Content.Tiles.Archives
             foreach (var te in TileEntity.ByID.Values)
             {
                 if (te is not ArchiveDoor_TE door || !ShowsKey(door)) continue;
-                context.Draw(icon, door.TileArea.Center.ToVector2(), Color.White, new SpriteFrame(1, 1), pulse, pulse + 0.4f, Alignment.Center);
+                Vector2 position = door.TileArea.Center.ToVector2();
+                MapPin.MakePinnable(context.Draw(icon, position, Color.White, new SpriteFrame(1, 1), pulse, pulse + 0.4f, Alignment.Center), position, icon, Alignment.Center, ref text);
             }
         }
     }

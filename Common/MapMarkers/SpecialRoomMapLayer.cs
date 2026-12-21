@@ -18,7 +18,8 @@ namespace OvermorrowMod.Common.MapMarkers
                 if (!revealed && !SpecialRoomMap.AllRevealed) continue;
 
                 Texture2D texture = ModContent.Request<Texture2D>(AssetDirectory.Misc + icon).Value;
-                context.Draw(texture, area.Center.ToVector2(), Color.White, new SpriteFrame(1, 1), 1f, 1.2f, Alignment.Center);
+                Vector2 position = area.Center.ToVector2();
+                MapPin.MakePinnable(context.Draw(texture, position, Color.White, new SpriteFrame(1, 1), 1f, 1.2f, Alignment.Center), position, texture, Alignment.Center, ref text);
             }
         }
     }

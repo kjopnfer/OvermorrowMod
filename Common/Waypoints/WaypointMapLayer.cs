@@ -41,8 +41,14 @@ namespace OvermorrowMod.Common.Waypoints
                 Rectangle area = waypoint.TileArea;
                 Vector2 position = new Vector2(area.X + area.Width / 2f, area.Y);
 
-                bool hovered = context.Draw(icon, position, color, new SpriteFrame(1, 1), 1f, isTarget ? 1.25f : 1f, Alignment.Bottom).IsMouseOver;
-                if (!hovered || !isTarget || !Main.mapFullscreen) continue;
+                var drawn = context.Draw(icon, position, color, new SpriteFrame(1, 1), 1f, isTarget ? 1.25f : 1f, Alignment.Bottom);
+                if (!isTarget)
+                {
+                    MapPin.MakePinnable(drawn, position, icon, Alignment.Bottom, ref text);
+                    continue;
+                }
+
+                if (!drawn.IsMouseOver || !Main.mapFullscreen) continue;
 
                 if (ClickedTravel(ref text))
                 {
