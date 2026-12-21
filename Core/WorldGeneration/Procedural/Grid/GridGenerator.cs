@@ -825,7 +825,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     Point cellOrigin = grid.GridToWorld(col, row);
                     slot.Room.PlaceFurniture(new FurnitureContext(cellOrigin, grid, col, row, fillTileType, liningTileType, PaletteOf(slot), plan.ZoneOf(slot)));
                     if (slot.Room.MapIcon != null)
-                        SpecialRoomMap.Add(new Rectangle(cellOrigin.X, cellOrigin.Y, slot.Room.FootprintWidth, slot.Room.FootprintHeight), slot.Room.MapIcon);
+                        SpecialRoomMap.Add(new Rectangle(cellOrigin.X, cellOrigin.Y, slot.Room.FootprintWidth, slot.Room.FootprintHeight), slot.Room.MapIcon, slot.Room.RevealedOnMap);
                 }
             }
 

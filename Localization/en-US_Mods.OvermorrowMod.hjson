@@ -34,6 +34,12 @@ UI: {
 		Waves: "{0} {^0:wave;waves}"
 	}
 
+	Divination: {
+		Shop: Shop
+		SummoningChamber: Summoning Chamber
+		Treasure: Treasure Room
+	}
+
 	UpgradeScreen: {
 		VendorName: Upgrade NPC
 		Message: UPGRADE_NPC_DIALOGUE_01

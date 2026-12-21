@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using OvermorrowMod.Content.Dungeons.Archive;
 using OvermorrowMod.Content.Dungeons.Archive.Cells;
 using OvermorrowMod.Core.WorldGeneration.Procedural.Grid;
 using System;
@@ -62,6 +63,7 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
             {
                 var sw = System.Diagnostics.Stopwatch.StartNew();
                 var layout = CreateLayout(rand);
+                Main.LocalPlayer.GetModPlayer<DivinationPlayer>().AddForetoldRoom(layout, rand);
                 layout.Build(new Point(centerX, centerY), rand);
 
                 sw.Stop();

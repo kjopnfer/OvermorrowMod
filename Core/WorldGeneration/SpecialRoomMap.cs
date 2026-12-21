@@ -8,20 +8,20 @@ namespace OvermorrowMod.Core.WorldGeneration
 {
     public class SpecialRoomMap : ModSystem
     {
-        private static readonly List<(Rectangle Area, string Icon)> rooms = new();
+        private static readonly List<(Rectangle Area, string Icon, bool Revealed)> rooms = new();
 
-        public static IReadOnlyList<(Rectangle Area, string Icon)> Rooms => rooms;
+        public static IReadOnlyList<(Rectangle Area, string Icon, bool Revealed)> Rooms => rooms;
 
-        public static bool Revealed { get; private set; }
+        public static bool AllRevealed { get; private set; }
 
-        public static void Add(Rectangle area, string icon) => rooms.Add((area, icon));
+        public static void Add(Rectangle area, string icon, bool revealed) => rooms.Add((area, icon, revealed));
 
-        public static void RevealAll() => Revealed = true;
+        public static void RevealAll() => AllRevealed = true;
 
         public override void ClearWorld()
         {
             rooms.Clear();
-            Revealed = false;
+            AllRevealed = false;
         }
 
         public override void SaveWorldData(TagCompound tag)
@@ -30,16 +30,18 @@ namespace OvermorrowMod.Core.WorldGeneration
 
             tag["specialRoomAreas"] = rooms.SelectMany(room => new[] { room.Area.X, room.Area.Y, room.Area.Width, room.Area.Height }).ToArray();
             tag["specialRoomIcons"] = rooms.Select(room => room.Icon).ToList();
-            tag["specialRoomsRevealed"] = Revealed;
+            tag["revealedSpecialRooms"] = Enumerable.Range(0, rooms.Count).Where(i => rooms[i].Revealed).ToArray();
+            tag["specialRoomsRevealed"] = AllRevealed;
         }
 
         public override void LoadWorldData(TagCompound tag)
         {
             int[] areas = tag.GetIntArray("specialRoomAreas");
             IList<string> icons = tag.GetList<string>("specialRoomIcons");
+            var revealed = tag.GetIntArray("revealedSpecialRooms").ToHashSet();
             for (int i = 0; i < icons.Count; i++)
-                rooms.Add((new Rectangle(areas[4 * i], areas[4 * i + 1], areas[4 * i + 2], areas[4 * i + 3]), icons[i]));
-            Revealed = tag.GetBool("specialRoomsRevealed");
+                rooms.Add((new Rectangle(areas[4 * i], areas[4 * i + 1], areas[4 * i + 2], areas[4 * i + 3]), icons[i], revealed.Contains(i)));
+            AllRevealed = tag.GetBool("specialRoomsRevealed");
         }
     }
 }

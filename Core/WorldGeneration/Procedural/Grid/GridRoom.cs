@@ -120,6 +120,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// </summary>
         public virtual string MapIcon => null;
 
+        public bool RevealedOnMap { get; set; }
+
         /// <summary>
         /// Paints the padding strip on one outward side; called once per side per room.
         /// </summary>
