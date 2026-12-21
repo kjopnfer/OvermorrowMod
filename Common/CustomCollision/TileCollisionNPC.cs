@@ -1,4 +1,5 @@
 using CollisionLib;
+using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -10,6 +11,7 @@ namespace OvermorrowMod.Common.CustomCollision
         public Tile parentTile;
         public CollisionSurface[] colliders = null;
         public override bool CheckActive() => true;
+        public override void ModifyHoverBoundingBox(ref Rectangle boundingBox) => boundingBox = Rectangle.Empty;
         public override string Texture => AssetDirectory.Empty;
         public override void SetStaticDefaults()
         {
