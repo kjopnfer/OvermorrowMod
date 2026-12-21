@@ -1,5 +1,7 @@
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
+using OvermorrowMod.Common.Interaction;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
@@ -29,6 +31,17 @@ namespace OvermorrowMod.Content.Tiles.Archives
             TileObjectData.addTile(Type);
 
             AddMapEntry(new Color(108, 108, 224));
+        }
+
+        public override void MouseOver(int i, int j) => InteractPrompt.SetCursor(InteractPrompt.InteractIcon);
+
+        public override void PostDraw(int i, int j, SpriteBatch spriteBatch)
+        {
+            Tile tile = Main.tile[i, j];
+            if (tile.TileFrameX != 0 || tile.TileFrameY != 0) return;
+
+            Vector2 zero = Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange);
+            InteractPrompt.DrawFloating(spriteBatch, InteractPrompt.InteractIcon, new Vector2(i * 16 + 32, j * 16 - 14), zero);
         }
     }
 }
