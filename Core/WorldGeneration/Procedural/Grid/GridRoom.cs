@@ -187,6 +187,47 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public virtual void PlaceSpawns(FurnitureContext ctx, List<SpawnSlot> slots) { }
 
         /// <summary>
+        /// Paints the footprint from an aseprite sheet whose canvas is the footprint plus one padding strip on every side.
+        /// </summary>
+        protected void PaintRoom(BuildContext ctx, string asepritePath)
+        {
+            int hp = DungeonGrid.HorizontalPadding;
+            int vp = DungeonGrid.VerticalPadding;
+
+            TexGen.PaintClearLayer(asepritePath, ctx.Origin.X, ctx.Origin.Y, hp, vp, FootprintWidth, FootprintHeight);
+            TexGen.PaintAsepriteLayer(SheetLayer.Walls, asepritePath, ctx.Origin.X, ctx.Origin.Y, ctx.Palette.Walls, hp, vp, FootprintWidth, FootprintHeight);
+            TexGen.PaintAsepriteLayer(SheetLayer.Tiles, asepritePath, ctx.Origin.X, ctx.Origin.Y, ctx.Palette.Tiles, hp, vp, FootprintWidth, FootprintHeight);
+        }
+
+        /// <summary>
+        /// Paints one padding strip from the same sheet <see cref="PaintRoom"/> reads.
+        /// </summary>
+        protected void PaintPadding(PaddingContext ctx, string asepritePath)
+        {
+            int hp = DungeonGrid.HorizontalPadding;
+            int vp = DungeonGrid.VerticalPadding;
+
+            int worldX, srcX, srcY, srcW, srcH;
+            switch (ctx.Side)
+            {
+                case Direction.Left:
+                    worldX = ctx.X; srcX = 0; srcY = vp; srcW = hp; srcH = FootprintHeight; break;
+                case Direction.Right:
+                    worldX = ctx.X; srcX = hp + FootprintWidth; srcY = vp; srcW = hp; srcH = FootprintHeight; break;
+                case Direction.Top:
+                    worldX = ctx.X - hp; srcX = 0; srcY = 0; srcW = 2 * hp + FootprintWidth; srcH = vp; break;
+                case Direction.Bottom:
+                    worldX = ctx.X - hp; srcX = 0; srcY = vp + FootprintHeight; srcW = 2 * hp + FootprintWidth; srcH = vp; break;
+                default:
+                    return;
+            }
+
+            TexGen.PaintClearLayer(asepritePath, worldX, ctx.Y, srcX, srcY, srcW, srcH);
+            TexGen.PaintAsepriteLayer(SheetLayer.Walls, asepritePath, worldX, ctx.Y, ctx.Palette.Walls, srcX, srcY, srcW, srcH);
+            TexGen.PaintAsepriteLayer(SheetLayer.Tiles, asepritePath, worldX, ctx.Y, ctx.Palette.Tiles, srcX, srcY, srcW, srcH);
+        }
+
+        /// <summary>
         /// Helper for PlaceSpawns overrides: appends a SpawnSlot for each painted pixel in the Spawns layer.
         /// </summary>
         protected void HarvestSpawns(FurnitureContext ctx, List<SpawnSlot> slots, string asepritePath)

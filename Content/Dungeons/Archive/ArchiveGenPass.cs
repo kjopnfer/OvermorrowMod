@@ -30,6 +30,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive
 
         private const float OuterDensity = 1.15f;
 
+        private const int SummoningChambers = 2;
+
         public ArchiveGenPass(string name, double loadWeight, Func<GridRoom> onwardExit, Func<GridRoom> inkwellExit) : base(name, loadWeight, onwardExit, inkwellExit, () => new ArchiveContent())
         {
         }
@@ -55,6 +57,10 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             if (rand.NextDouble() < FarShopChance) layout.AddRoom(waxhead, () => new ShopRoom());
             int[] dungeons = [spawn, west, waxhead, inkwell];
             layout.AddRoom(dungeons[rand.Next(dungeons.Length)], () => new DivinationRoom());
+
+            int[] summoningWeighted = [spawn, west, west, waxhead, waxhead, inkwell, inkwell];
+            for (int i = 0; i < SummoningChambers; i++)
+                layout.AddRoom(summoningWeighted[rand.Next(summoningWeighted.Length)], () => new SummoningChamber());
             layout.SetRoot(spawn);
             return layout;
         }

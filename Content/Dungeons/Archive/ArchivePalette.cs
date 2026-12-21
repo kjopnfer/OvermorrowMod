@@ -25,6 +25,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive
 
         public static readonly (byte R, byte G, byte B) Chandelier = (153, 229, 80);
 
+        public static readonly (byte R, byte G, byte B) SummoningAltar = (120, 134, 155);
+
         public static readonly (byte R, byte G, byte B) LongTable = (85, 37, 84);
         public static readonly (byte R, byte G, byte B) DiningTable = (88, 52, 88);
 
@@ -90,7 +92,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [(54, 125, 143)] = TexPlaceAction.PlaceObject(ModContent.TileType<StarBanner>()),
             [(84, 235, 207)] = TexPlaceAction.PlaceObject(ModContent.TileType<GreenBanner>()),
             [(126, 39, 65)] = TexPlaceAction.PlaceObject(ModContent.TileType<SummoningBanner>()),
-            [(120, 134, 155)] = TexPlaceAction.PlaceObject(ModContent.TileType<SummoningCircle>()),
+            [SummoningAltar] = TexPlaceAction.PlaceObject(ModContent.TileType<SummoningCircle>()),
             [(100, 61, 41)] = TexPlaceAction.PlaceObject(ModContent.TileType<LeftShelf>()),
             [(108, 108, 224)] = TexPlaceAction.PlaceObject(ModContent.TileType<MeebooBall>()),
             [(255, 215, 193)] = TexPlaceAction.PlaceObject(ModContent.TileType<LegLamp>()),
