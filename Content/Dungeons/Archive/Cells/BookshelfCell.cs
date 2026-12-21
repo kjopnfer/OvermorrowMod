@@ -40,6 +40,13 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         internal const string AsepritePath = AssetDirectory.GrandArchives + "BookshelfCell.aseprite";
 
+        private const string PlainAsepritePath = AssetDirectory.GrandArchives + "PlainCell.aseprite";
+
+        private const double PlainChance = 1.0 / 3.0;
+
+        // Keyed by cell origin. Room kit instances are shared between cells.
+        private static readonly Dictionary<Point, string> sheets = new();
+
         private const int ShelfInset = 3;
 
         public override void Build(BuildContext ctx)
@@ -49,9 +56,10 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             int cw = DungeonGrid.CellTileWidth;
             int ch = DungeonGrid.CellTileHeight;
 
-            TexGen.PaintClearLayer(AsepritePath, ctx.Origin.X, ctx.Origin.Y, hp, vp, cw, ch);
-            TexGen.PaintAsepriteLayer(SheetLayer.Walls, AsepritePath, ctx.Origin.X, ctx.Origin.Y, ctx.Palette.Walls, hp, vp, cw, ch);
-            TexGen.PaintAsepriteLayer(SheetLayer.Tiles, AsepritePath, ctx.Origin.X, ctx.Origin.Y, ctx.Palette.Tiles, hp, vp, cw, ch);
+            string sheet = sheets[ctx.Origin] = Main.rand.NextDouble() < PlainChance ? PlainAsepritePath : AsepritePath;
+            TexGen.PaintClearLayer(sheet, ctx.Origin.X, ctx.Origin.Y, hp, vp, cw, ch);
+            TexGen.PaintAsepriteLayer(SheetLayer.Walls, sheet, ctx.Origin.X, ctx.Origin.Y, ctx.Palette.Walls, hp, vp, cw, ch);
+            TexGen.PaintAsepriteLayer(SheetLayer.Tiles, sheet, ctx.Origin.X, ctx.Origin.Y, ctx.Palette.Tiles, hp, vp, cw, ch);
         }
 
         public override void BuildPadding(PaddingContext ctx)
@@ -114,9 +122,10 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
                     return;
             }
 
-            TexGen.PaintClearLayer(AsepritePath, worldX, worldY, srcX, srcY, srcW, srcH);
-            TexGen.PaintAsepriteLayer(SheetLayer.Walls, AsepritePath, worldX, worldY, ctx.Palette.Walls, srcX, srcY, srcW, srcH);
-            TexGen.PaintAsepriteLayer(SheetLayer.Tiles, AsepritePath, worldX, worldY, ctx.Palette.Tiles, srcX, srcY, srcW, srcH);
+            string sheet = sheets[ctx.Grid.GridToWorld(ctx.Col, ctx.Row)];
+            TexGen.PaintClearLayer(sheet, worldX, worldY, srcX, srcY, srcW, srcH);
+            TexGen.PaintAsepriteLayer(SheetLayer.Walls, sheet, worldX, worldY, ctx.Palette.Walls, srcX, srcY, srcW, srcH);
+            TexGen.PaintAsepriteLayer(SheetLayer.Tiles, sheet, worldX, worldY, ctx.Palette.Tiles, srcX, srcY, srcW, srcH);
 
             if (ctx.Side == Direction.Top || ctx.Side == Direction.Bottom)
                 PaddingBuilder.FillWoodFloor(ctx.X, ctx.Y, ctx.Width, ctx.Height);
@@ -126,14 +135,17 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         {
             int paintX = ctx.Origin.X - DungeonGrid.HorizontalPadding;
             int paintY = ctx.Origin.Y - DungeonGrid.VerticalPadding;
-            TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, paintX, paintY, ctx.Palette.Objects);
+            string sheet = sheets[ctx.Origin];
+            bool plain = sheet == PlainAsepritePath;
+            TexGen.PaintAsepriteLayer(SheetLayer.Objects, sheet, paintX, paintY, ctx.Palette.Objects);
+            if (plain) TexGen.PaintAsepriteLayer(SheetLayer.Objects, sheet, paintX, paintY, WritingRoom.BuildObjectMap(ctx.Palette));
 
             var above = ctx.Grid.GetSlot(ctx.Col, ctx.Row - 1);
             var below = ctx.Grid.GetSlot(ctx.Col, ctx.Row + 1);
             bool shaftAbove = above != null && !above.IsEmpty && above.Room is ShaftCell;
             bool shaftBelow = below != null && !below.IsEmpty && below.Room is ShaftCell;
 
-            if (!shaftAbove)
+            if (!shaftAbove && !plain)
                 PlaceBookshelfArch(ctx.Origin.X + ShelfInset, ctx.Origin.Y);
 
             if (shaftAbove || shaftBelow)
@@ -173,7 +185,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             PlaceMultiBookPiles(pileStartX, pileBottomY, pileSpaceWidth, blockedColumns);
         }
 
-        public override void PlaceSpawns(FurnitureContext ctx, List<SpawnSlot> slots) => HarvestSpawns(ctx, slots, AsepritePath);
+        public override void PlaceSpawns(FurnitureContext ctx, List<SpawnSlot> slots) => HarvestSpawns(ctx, slots, sheets[ctx.Origin]);
 
         private static void PlaceBookshelfArch(int x, int y)
         {
