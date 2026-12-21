@@ -89,6 +89,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [(143, 119, 54)] = TexPlaceAction.PlaceObject(ModContent.TileType<SmallArchiveBanner>()),
             [(54, 125, 143)] = TexPlaceAction.PlaceObject(ModContent.TileType<StarBanner>()),
             [(84, 235, 207)] = TexPlaceAction.PlaceObject(ModContent.TileType<GreenBanner>()),
+            [(126, 39, 65)] = TexPlaceAction.PlaceObject(ModContent.TileType<SummoningBanner>()),
+            [(120, 134, 155)] = TexPlaceAction.PlaceObject(ModContent.TileType<SummoningCircle>()),
             [(100, 61, 41)] = TexPlaceAction.PlaceObject(ModContent.TileType<LeftShelf>()),
             [(108, 108, 224)] = TexPlaceAction.PlaceObject(ModContent.TileType<MeebooBall>()),
             [(255, 215, 193)] = TexPlaceAction.PlaceObject(ModContent.TileType<LegLamp>()),

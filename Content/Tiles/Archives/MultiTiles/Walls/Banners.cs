@@ -71,4 +71,11 @@ namespace OvermorrowMod.Content.Tiles.Archives
         public override int Height => 6;
         public override Color MapColor => new(84, 235, 207);
     }
+
+    public class SummoningBanner : Banner
+    {
+        public override int Width => 14;
+        public override int Height => 16;
+        public override Color MapColor => new(126, 39, 65);
+    }
 }
