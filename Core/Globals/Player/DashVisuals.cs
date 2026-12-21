@@ -6,7 +6,9 @@ using OvermorrowMod.Core.Particles.Modular;
 using System;
 using System.Collections.Generic;
 using Terraria;
+using Terraria.Audio;
 using Terraria.DataStructures;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Core.Globals
@@ -29,6 +31,8 @@ namespace OvermorrowMod.Core.Globals
         private static readonly Color LaneColor = new(210, 236, 255);
 
         private static readonly (float Offset, float[] DashesAndGaps)[] Lanes = [(-15f, [12f, 5f, 20f, 5f, 8f]), (1f, [26f, 6f, 12f, 6f, 6f]), (17f, [9f, 5f, 18f, 5f, 10f])];
+
+        private static readonly SoundStyle DashSound = SoundID.DoubleJump with { PitchVariance = 0.15f };
 
         private static readonly ParticleSpec StartGlow = new()
         {
@@ -142,6 +146,7 @@ namespace OvermorrowMod.Core.Globals
 
         public void DashStarted(int direction)
         {
+            SoundEngine.PlaySound(DashSound, Player.Center);
             ParticleEmitter.EmitWorld(StartGlow, Player.Center);
             ParticleEmitter.EmitWorld(StartGlint, Player.Center);
 
