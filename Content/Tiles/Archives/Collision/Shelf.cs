@@ -54,10 +54,10 @@ namespace OvermorrowMod.Content.Tiles.Archives
             int frameY = tile.TileFrameY / 18;
             if (!Flames.Any(flame => (int)flame.X == frameX && (int)flame.Y == frameY)) return;
 
-            float brightness = ArchiveLights.GetBrightness(i, j);
-            r = 0.9f * brightness;
-            g = 0.675f * brightness;
-            b = 0f;
+            Vector3 light = ArchiveLights.FlameLight(i, j, new Vector3(0.9f, 0.675f, 0f));
+            r = light.X;
+            g = light.Y;
+            b = light.Z;
         }
 
         public override void NearbyEffects(int i, int j, bool closer)
@@ -68,12 +68,13 @@ namespace OvermorrowMod.Content.Tiles.Archives
                 SpawnCollisionHandler<LeftShelfCollision>(i, j, ModContent.NPCType<LeftShelfCollision>());
 
                 float brightness = ArchiveLights.GetBrightness(i, j);
+                float spectral = ArchiveLights.GetSpectral(i, j);
                 if (!Main.gamePaused && brightness > 0.05f)
                 {
                     float scale = 0.1f * brightness;
                     Vector2 velocity = -Vector2.UnitY * 0.4f;
                     foreach (Vector2 flame in Flames)
-                        WaxCandleholder.CreateEmberParticle((new Vector2(i, j) + flame) * 16, velocity, scale);
+                        WaxCandleholder.CreateEmberParticle((new Vector2(i, j) + flame) * 16, velocity, scale, spectral);
                 }
                 /*Vector2 pos = new Vector2(i * 16, j * 16);
                 if (!Main.npc.Any(NPC => NPC.type == ModContent.NPCType<LeftShelfCollision>() && (NPC.ModNPC as LeftShelfCollision).parentTile == Main.tile[i, j] && NPC.active))

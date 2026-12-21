@@ -45,21 +45,22 @@ namespace OvermorrowMod.Content.Tiles.Archives
 
         public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
         {
-            float brightness = ArchiveLights.GetBrightness(i, j);
-            r = 0.9f * brightness;
-            g = 0.675f * brightness;
-            b = 0f;
+            Vector3 light = ArchiveLights.FlameLight(i, j, new Vector3(0.9f, 0.675f, 0f));
+            r = light.X;
+            g = light.Y;
+            b = light.Z;
         }
         public override void NearbyEffects(int i, int j, bool closer)
         {
             Tile tile = Framing.GetTileSafely(i, j);
             float brightness = ArchiveLights.GetBrightness(i, j);
+            float spectral = ArchiveLights.GetSpectral(i, j);
             if (tile.TileFrameX == 0 && tile.TileFrameY == 0 && !Main.gamePaused && brightness > 0.05f)
             {
                 float scale = 0.1f * brightness;
                 Vector2 velocity = -Vector2.UnitY * 0.4f;
 
-                WaxCandleholder.CreateEmberParticle(new Vector2(i + 1.1f, j + 0.5f) * 16, velocity, scale);
+                WaxCandleholder.CreateEmberParticle(new Vector2(i + 1.1f, j + 0.5f) * 16, velocity, scale, spectral);
             }
 
             base.NearbyEffects(i, j, closer);

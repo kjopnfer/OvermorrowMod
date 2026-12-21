@@ -37,10 +37,10 @@ namespace OvermorrowMod.Content.Tiles.Archives
 
         public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
         {
-            float brightness = ArchiveLights.GetBrightness(i, j);
-            r = 0.6f * brightness;
-            g = 0.45f * brightness;
-            b = 0f;
+            Vector3 light = ArchiveLights.FlameLight(i, j, new Vector3(0.6f, 0.45f, 0f));
+            r = light.X;
+            g = light.Y;
+            b = light.Z;
         }
     }
 }

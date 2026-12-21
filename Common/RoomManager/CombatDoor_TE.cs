@@ -329,37 +329,34 @@ namespace OvermorrowMod.Common.RoomManager
             BeginVanish();
         }
 
+        /// <summary>
+        /// Null on the right door, so room-wide effects run once per room.
+        /// </summary>
+        public Rectangle? Room
+        {
+            get
+            {
+                var sibling = Sibling;
+                if (sibling == null || Position.X >= sibling.Position.X) return null;
+
+                int top = Position.Y - ArchiveLights.CombatRoomHeight;
+                return new Rectangle(Position.X, top, sibling.Position.X - Position.X, ArchiveLights.CombatRoomHeight);
+            }
+        }
+
         private void IgniteRoom()
         {
-            var sibling = Sibling;
-            if (sibling == null) return;
-            if (Position.X >= sibling.Position.X) return;
-
-            int leftX = Position.X;
-            int rightX = sibling.Position.X;
-            int top = Position.Y - ArchiveLights.CombatRoomHeight;
-
-            var roomRect = new Rectangle(leftX, top, rightX - leftX, ArchiveLights.CombatRoomHeight);
-            ArchiveLights.SetRegion(roomRect, 1f, ModUtils.SecondsToTicks(1.5f));
+            if (Room is Rectangle room) ArchiveLights.SetRegion(room, 1f, ModUtils.SecondsToTicks(1.5f));
         }
 
         private void InitializeRoomLighting()
         {
             if (lightsInitialized) return;
             if (IsDisabled) { lightsInitialized = true; return; }
-
-            var sibling = Sibling;
-            if (sibling == null) return;
+            if (Sibling == null) return;
 
             lightsInitialized = true;
-            if (Position.X >= sibling.Position.X) return;
-
-            int leftX = Position.X;
-            int rightX = sibling.Position.X;
-            int top = Position.Y - ArchiveLights.CombatRoomHeight;
-
-            var roomRect = new Rectangle(leftX, top, rightX - leftX, ArchiveLights.CombatRoomHeight);
-            ArchiveLights.SetRegion(roomRect, 0f, 0, instant: true);
+            if (Room is Rectangle room) ArchiveLights.SetRegion(room, Summoning ? 1f : 0f, 0, instant: true);
         }
 
         public override bool IsTileValidForEntity(int x, int y) => true;

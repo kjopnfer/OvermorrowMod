@@ -22,6 +22,11 @@ namespace OvermorrowMod.Content.Tiles.Archives
         /// </summary>
         public float Haunt { get; private set; } = 1f;
 
+        public float Spectral { get; private set; }
+        private float spectralTarget;
+
+        public void SetSpectral(float target) => spectralTarget = target;
+
         private float hauntPressure;
         private float pressureTarget;
         private int extinguishTimer;
@@ -60,6 +65,8 @@ namespace OvermorrowMod.Content.Tiles.Archives
 
         public override void Update()
         {
+            Spectral = MathHelper.Lerp(Spectral, spectralTarget, 0.05f);
+
             if (rampDuration > 0 && rampTimer < rampDuration)
             {
                 rampTimer++;
@@ -146,6 +153,20 @@ namespace OvermorrowMod.Content.Tiles.Archives
             return 1f;
         }
 
+        public static readonly Vector3 SpectralTint = new(0.65f, 0.25f, 1f);
+
+        public static float GetSpectral(int i, int j)
+        {
+            Point topLeft = TileUtils.GetCornerOfMultiTile(i, j, TileUtils.CornerType.TopLeft);
+            return TileUtils.TryFindModTileEntity<ArchiveLight_TE>(topLeft.X, topLeft.Y, out var light) ? light.Spectral : 0f;
+        }
+
+        public static Vector3 FlameLight(int i, int j, Vector3 warm)
+        {
+            Vector3 spectral = SpectralTint * warm.X;
+            return Vector3.Lerp(warm, spectral, GetSpectral(i, j)) * GetBrightness(i, j);
+        }
+
         public const float HauntOuterRadius = 90f;
         public const float HauntInnerRadius = 8f;
 
@@ -188,10 +209,14 @@ namespace OvermorrowMod.Content.Tiles.Archives
             return TileEntity.ByID.TryGetValue(id, out var placed) ? placed as ArchiveLight_TE : null;
         }
 
+        public static void SetRegion(Rectangle tileRect, float target, int rampTicks, bool instant = false) => ForEachLight(tileRect, light => light.SetTarget(target, rampTicks, instant));
+
+        public static void SetRegionSpectral(Rectangle tileRect, float target) => ForEachLight(tileRect, light => light.SetSpectral(target));
+
         /// <summary>
         /// Lights count when their multitile origin falls inside the rectangle.
         /// </summary>
-        public static void SetRegion(Rectangle tileRect, float target, int rampTicks, bool instant = false)
+        private static void ForEachLight(Rectangle tileRect, System.Action<ArchiveLight_TE> action)
         {
             for (int x = tileRect.Left; x <= tileRect.Right; x++)
             {
@@ -203,7 +228,7 @@ namespace OvermorrowMod.Content.Tiles.Archives
                     Point topLeft = TileUtils.GetCornerOfMultiTile(x, y, TileUtils.CornerType.TopLeft);
                     if (topLeft.X != x || topLeft.Y != y) continue;
 
-                    GetOrCreate(x, y)?.SetTarget(target, rampTicks, instant);
+                    if (GetOrCreate(x, y) is ArchiveLight_TE light) action(light);
                 }
             }
         }

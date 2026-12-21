@@ -92,7 +92,7 @@ namespace OvermorrowMod.Content.Tiles.Archives
         {
             if (!HasRunes(Main.tile[i, j])) return;
 
-            Vector3 light = new Vector3(1f, 0.25f, 0.2f) * Glow(i, j);
+            Vector3 light = ArchiveLights.SpectralTint * Glow(i, j);
             r = light.X;
             g = light.Y;
             b = light.Z;
