@@ -156,7 +156,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Vector2 along = HeldMeleeWeapon.HitLine(offset, ChiaroscuroHeld.BladeSpan, strike.Reach);
             foreach (NPC npc in Main.ActiveNPCs)
             {
-                if (npc.friendly || npc.dontTakeDamage || !HeldMeleeWeapon.LineHits(npc.Hitbox, hand, along, strike.Heavy) || !log.Mark(strike.MoveId, npc.whoAmI))
+                if (npc.friendly || npc.dontTakeDamage || !HeldMeleeWeapon.LineHits(npc.Hitbox, hand, along, HeldMeleeWeapon.DefaultHitWidth(strike.Heavy)) || !log.Mark(strike.MoveId, npc.whoAmI))
                     continue;
 
                 float closest = MathHelper.Clamp(Vector2.Dot(npc.Center - hand, along) / along.LengthSquared(), 0f, 1f);

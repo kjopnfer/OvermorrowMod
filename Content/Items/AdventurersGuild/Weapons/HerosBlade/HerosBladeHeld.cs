@@ -45,6 +45,8 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Weapons
 
         protected override Swing[] Combo => ComboSwings;
 
+        protected override float HitWidth => swing.Heavy ? base.HitWidth : 40f;
+
         public override void OnSpawn(IEntitySource source) => SoundEngine.PlaySound(UnsheathSound, Owner.Center);
 
         protected override void BeginCounter(NPC target)

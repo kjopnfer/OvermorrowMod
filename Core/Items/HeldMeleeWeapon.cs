@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Terraria;
 using Terraria.Audio;
+using Terraria.Enums;
 using Terraria.Graphics.CameraModifiers;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -518,13 +519,17 @@ namespace OvermorrowMod.Core.Items
 
         public static Vector2 HitLine(Vector2 offset, float bladeLength, float reach) => offset.SafeNormalize(Vector2.UnitX) * Math.Max(offset.Length(), 0.75f) * bladeLength * reach;
 
-        public static bool LineHits(Rectangle hitbox, Vector2 hand, Vector2 along, bool heavy)
+        public static float DefaultHitWidth(bool heavy) => heavy ? 36f : 24f;
+
+        protected virtual float HitWidth => DefaultHitWidth(swing.Heavy);
+
+        public static bool LineHits(Rectangle hitbox, Vector2 hand, Vector2 along, float width)
         {
             float unused = 0f;
-            return Collision.CheckAABBvLineCollision(hitbox.TopLeft(), hitbox.Size(), hand, hand + along, heavy ? 36f : 24f, ref unused);
+            return Collision.CheckAABBvLineCollision(hitbox.TopLeft(), hitbox.Size(), hand, hand + along, width, ref unused);
         }
 
-        public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
+        private IEnumerable<(Hands Hand, float Time, Vector2 Grip, Vector2 Along)> BladeSweep()
         {
             int steps = 4;
             for (int i = 1; i <= steps; i++)
@@ -533,19 +538,34 @@ namespace OvermorrowMod.Core.Items
                 foreach (Hands hand in SwingHands)
                 {
                     Pose pose = PoseAt(swing, t, hand);
-                    Vector2 grip = Hand(pose, hand);
-                    Vector2 along = HitLine(pose.Offset, BladeLength, swing.Reach);
-                    if (!LineHits(targetHitbox, grip, along, swing.Heavy))
-                        continue;
-
-                    float closest = MathHelper.Clamp(Vector2.Dot(targetHitbox.Center.ToVector2() - grip, along) / along.LengthSquared(), 0f, 1f);
-                    strikePoint = grip + along * closest;
-                    strikeTangent = (strikePoint - BladePoint(PoseAt(swing, t - 0.3f, hand), closest, hand)).ToRotation();
-                    return true;
+                    yield return (hand, t, Hand(pose, hand), HitLine(pose.Offset, BladeLength, swing.Reach));
                 }
+            }
+        }
+
+        public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
+        {
+            foreach (var (hand, t, grip, along) in BladeSweep())
+            {
+                if (!LineHits(targetHitbox, grip, along, HitWidth))
+                    continue;
+
+                float closest = MathHelper.Clamp(Vector2.Dot(targetHitbox.Center.ToVector2() - grip, along) / along.LengthSquared(), 0f, 1f);
+                strikePoint = grip + along * closest;
+                strikeTangent = (strikePoint - BladePoint(PoseAt(swing, t - 0.3f, hand), closest, hand)).ToRotation();
+                return true;
             }
 
             return false;
+        }
+
+        public override void CutTiles()
+        {
+            if (!InStrikeWindow) return;
+
+            DelegateMethods.tilecut_0 = TileCuttingContext.AttackProjectile;
+            foreach (var (_, _, grip, along) in BladeSweep())
+                Utils.PlotTileLine(grip, grip + along, HitWidth, DelegateMethods.CutTiles);
         }
 
         public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) => modifiers.HitDirectionOverride = direction;
