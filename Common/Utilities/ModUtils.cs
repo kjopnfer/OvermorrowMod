@@ -15,6 +15,17 @@ namespace OvermorrowMod.Common.Utilities
     public static class ModUtils
     {
         /// <summary>
+        /// Converts a world position to the interface layer's UI-scaled coordinates.
+        /// </summary>
+        public static Vector2 WorldToUI(Vector2 worldPos)
+        {
+            Vector2 result = (worldPos - Main.screenPosition) * Main.GameViewMatrix.Zoom;
+            result += new Vector2(Main.screenWidth, Main.screenHeight) / 2f * (Vector2.One - Main.GameViewMatrix.Zoom);
+            result /= Main.UIScale;
+            return result;
+        }
+
+        /// <summary>
         /// Adds health regeneration at the specified rate per second.
         /// </summary>
         /// <param name="player">The player to modify</param>

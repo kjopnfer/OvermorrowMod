@@ -27,6 +27,13 @@ UI: {
 		Reroll: Reroll ({0} left)
 	}
 
+	Summoning: {
+		Normal: Normal
+		Hard: Hard
+		VeryHard: Very Hard
+		Waves: "{0} {^0:wave;waves}"
+	}
+
 	UpgradeScreen: {
 		VendorName: Upgrade NPC
 		Message: UPGRADE_NPC_DIALOGUE_01

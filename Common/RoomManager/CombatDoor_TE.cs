@@ -31,6 +31,14 @@ namespace OvermorrowMod.Common.RoomManager
         public int EnemiesPerWave = CombatOrchestrator.DefaultEnemiesPerWave;
         public bool FoodRewards;
 
+        /// <summary>
+        /// Stays open until <see cref="Summon"/> picks a difficulty.
+        /// </summary>
+        public bool Summoning;
+        public SummonDifficulty Difficulty;
+
+        public bool AwaitingSummon => Summoning && !HasBeenInteracted && !IsDisabled;
+
         public DoorState State = DoorState.Closed;
         public int StateTimer = 0;
 
@@ -134,6 +142,19 @@ namespace OvermorrowMod.Common.RoomManager
             }
         }
 
+        public void Summon(SummonDifficulty difficulty)
+        {
+            var sibling = Sibling;
+            if (!AwaitingSummon || sibling == null) return;
+
+            Difficulty = sibling.Difficulty = difficulty;
+            HasBeenInteracted = sibling.HasBeenInteracted = true;
+            RunSave.Checkpoint();
+            SpawnOrchestrator(OrchestratorTilesAboveFloor);
+            CloseNow();
+            sibling.CloseNow();
+        }
+
         public void MarkRewardPending()
         {
             RewardPending = true;
@@ -149,7 +170,9 @@ namespace OvermorrowMod.Common.RoomManager
         {
             IsLocked = false;
             DisableAfterOpen = true;
-            if (State != DoorState.Opening && State != DoorState.Open)
+            if (State == DoorState.Open)
+                IsDisabled = true;
+            else if (State != DoorState.Opening)
             {
                 State = DoorState.Opening;
                 StateTimer = 0;
@@ -187,6 +210,7 @@ namespace OvermorrowMod.Common.RoomManager
                 orch.MinibossType = MinibossType;
                 orch.EnemiesPerWave = EnemiesPerWave;
                 orch.FoodRewards = FoodRewards;
+                orch.Difficulty = Difficulty;
                 return orch;
             }
             return null;
@@ -207,6 +231,8 @@ namespace OvermorrowMod.Common.RoomManager
             if (MinibossType > 0) tag["Miniboss"] = NPCLoader.GetNPC(MinibossType).FullName;
             tag["EnemiesPerWave"] = EnemiesPerWave;
             tag["FoodRewards"] = FoodRewards;
+            tag["Summoning"] = Summoning;
+            tag["Difficulty"] = (int)Difficulty;
             tag["Disabled"] = IsDisabled || DisableAfterOpen;
             tag["RewardPending"] = RewardPending;
             tag["RewardOffers"] = RewardOffers;
@@ -220,6 +246,8 @@ namespace OvermorrowMod.Common.RoomManager
             MinibossType = tag.TryGet("Miniboss", out string name) && ModContent.TryFind(name, out ModNPC miniboss) ? miniboss.Type : 0;
             if (tag.TryGet("EnemiesPerWave", out int enemiesPerWave)) EnemiesPerWave = enemiesPerWave;
             FoodRewards = tag.GetBool("FoodRewards");
+            Summoning = tag.GetBool("Summoning");
+            Difficulty = (SummonDifficulty)tag.GetInt("Difficulty");
             IsDisabled = tag.Get<bool>("Disabled");
             RewardPending = tag.GetBool("RewardPending");
             RewardOffers = tag.GetIntArray("RewardOffers");
@@ -338,6 +366,12 @@ namespace OvermorrowMod.Common.RoomManager
 
         private void AdvanceStateMachine()
         {
+            if (AwaitingSummon && State == DoorState.Closed)
+            {
+                State = DoorState.Opening;
+                StateTimer = 0;
+            }
+
             switch (State)
             {
                 case DoorState.Opening:
@@ -350,7 +384,7 @@ namespace OvermorrowMod.Common.RoomManager
                     }
                     break;
                 case DoorState.Open:
-                    if (IsDisabled) break;
+                    if (IsDisabled || AwaitingSummon) break;
                     StateTimer++;
                     if (StateTimer >= OpenDurationTicks || closeRequested)
                     {

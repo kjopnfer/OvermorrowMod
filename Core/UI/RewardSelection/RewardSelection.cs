@@ -332,8 +332,8 @@ namespace OvermorrowMod.Core.UI
 
             IsInteractive = !isClosing && popoutTimer >= OpenAnimationTicks;
 
-            Vector2 chestUI = WorldToUI(lastWorldAnchor);
-            Vector2 rowCenterUI = WorldToUI(lastWorldAnchor + new Vector2(0, -VerticalOffsetAboveChest));
+            Vector2 chestUI = ModUtils.WorldToUI(lastWorldAnchor);
+            Vector2 rowCenterUI = ModUtils.WorldToUI(lastWorldAnchor + new Vector2(0, -VerticalOffsetAboveChest));
             int totalWidth = SlotWidth * 3 + SlotSpacing * 2;
             float fadeOutMul = isClosing ? (drawCounter / (float)FadeTicks) : 1f;
 
@@ -405,14 +405,6 @@ namespace OvermorrowMod.Core.UI
             button.animOpacity = holderOpacity;
         }
 
-        private static Vector2 WorldToUI(Vector2 worldPos)
-        {
-            Vector2 result = (worldPos - Main.screenPosition) * Main.GameViewMatrix.Zoom;
-            result += new Vector2(Main.screenWidth, Main.screenHeight) / 2f * (Vector2.One - Main.GameViewMatrix.Zoom);
-            result /= Main.UIScale;
-            return result;
-        }
-
         public override void Draw(SpriteBatch spriteBatch)
         {
             if (visible)
@@ -432,7 +424,7 @@ namespace OvermorrowMod.Core.UI
             if (flightType == 0) return;
 
             float progress = EasingUtils.EaseInCubic(flightTimer / (float)FlightTicks);
-            Vector2 position = Vector2.Lerp(flightStart, WorldToUI(Main.LocalPlayer.Center), progress);
+            Vector2 position = Vector2.Lerp(flightStart, ModUtils.WorldToUI(Main.LocalPlayer.Center), progress);
             RunStatsPanel.DrawItemIcon(spriteBatch, flightType, position, MathHelper.Lerp(FlightStartSize, FlightEndSize, progress), Color.White);
         }
 

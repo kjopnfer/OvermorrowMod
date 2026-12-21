@@ -12,8 +12,8 @@ namespace OvermorrowMod.Content.Tiles.Archives
 {
     public class SummoningCircle : CustomTileCollision
     {
-        private const int Width = 30;
-        private const int Height = 3;
+        public const int Width = 30;
+        public const int Height = 3;
 
         public override string Texture => AssetDirectory.ArchiveTiles + Name;
         public override bool CanExplode(int i, int j) => false;
