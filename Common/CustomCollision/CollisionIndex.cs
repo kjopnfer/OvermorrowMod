@@ -1,6 +1,7 @@
 using CollisionLib;
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
+using OvermorrowMod.Core;
 using System;
 using System.Collections.Generic;
 using Terraria;
@@ -64,67 +65,56 @@ namespace OvermorrowMod.Common.CustomCollision
             for (int i = 0; i < Main.npc.Length; i++)
             {
                 NPC npc = Main.npc[i];
-                if (!npc.active || npc.ModNPC is not OvermorrowNPC overmorrowNPC) continue;
+                if (!npc.active) continue;
 
-                if (!overmorrowNPC.UsesCustomGrounding || overmorrowNPC.DropThroughActive)
+                if (npc.ModNPC is OvermorrowNPC overmorrowNPC)
                 {
-                    overmorrowNPC.SetCurrentSupportY(null);
-                    continue;
+                    bool grounded = overmorrowNPC.UsesCustomGrounding && !overmorrowNPC.DropThroughActive && GroundNPC(npc);
+                    overmorrowNPC.SetCurrentSupportY(grounded ? npc.Bottom.Y : null);
                 }
-
-                ApplyGroundingTo(npc, overmorrowNPC);
+                else if (npc.ModNPC?.Mod is OvermorrowModFile && !npc.noGravity && !npc.noTileCollide)
+                {
+                    GroundNPC(npc);
+                }
             }
         }
 
-        private static void ApplyGroundingTo(NPC npc, OvermorrowNPC overmorrowNPC)
-        {
-            float curFeetY = npc.Bottom.Y;
-            float prevFeetY = npc.oldPosition.Y + npc.height;
+        private static bool GroundNPC(NPC npc) => Ground(npc, npc.oldPosition.Y + npc.height, Math.Abs(npc.position.X - npc.oldPosition.X));
 
-            Rectangle hb = npc.Hitbox;
+        /// <summary>
+        /// Stands <paramref name="entity"/> on the collider surface its feet crossed or rest on this tick.
+        /// </summary>
+        public static bool Ground(Entity entity, float prevFeetY, float horizontalStep)
+        {
+            float curFeetY = entity.Bottom.Y;
+            if (curFeetY < prevFeetY) return false;
+
+            Rectangle hb = entity.Hitbox;
             float leftX = hb.Left + 1;
             float centerX = hb.Left + hb.Width * 0.5f;
             float rightX = hb.Right - 1;
 
-            bool movingDown = curFeetY >= prevFeetY;
+            bool found = false;
+            float groundY = 0f;
+            TryLand(leftX, prevFeetY, curFeetY, ref found, ref groundY);
+            TryLand(centerX, prevFeetY, curFeetY, ref found, ref groundY);
+            TryLand(rightX, prevFeetY, curFeetY, ref found, ref groundY);
 
-            if (movingDown)
+            if (!found)
             {
-                bool landed = false;
-                float landingY = 0f;
-                TryLand(leftX, prevFeetY, curFeetY, ref landed, ref landingY);
-                TryLand(centerX, prevFeetY, curFeetY, ref landed, ref landingY);
-                TryLand(rightX, prevFeetY, curFeetY, ref landed, ref landingY);
-
-                if (landed)
-                {
-                    npc.position.Y = landingY - npc.height;
-                    npc.velocity.Y = Math.Min(npc.velocity.Y, 0f);
-                    npc.collideY = true;
-                    overmorrowNPC.SetCurrentSupportY(landingY);
-                    return;
-                }
-
                 // Up to a 45 degree climb at the current horizontal speed.
-                float maxRise = 4f + Math.Abs(npc.position.X - npc.oldPosition.X);
-
-                bool resting = false;
-                float restingY = 0f;
-                TryRest(leftX, curFeetY, maxRise, ref resting, ref restingY);
-                TryRest(centerX, curFeetY, maxRise, ref resting, ref restingY);
-                TryRest(rightX, curFeetY, maxRise, ref resting, ref restingY);
-
-                if (resting)
-                {
-                    npc.position.Y = restingY - npc.height;
-                    npc.velocity.Y = 0f;
-                    npc.collideY = true;
-                    overmorrowNPC.SetCurrentSupportY(restingY);
-                    return;
-                }
+                float maxRise = 4f + horizontalStep;
+                TryRest(leftX, curFeetY, maxRise, ref found, ref groundY);
+                TryRest(centerX, curFeetY, maxRise, ref found, ref groundY);
+                TryRest(rightX, curFeetY, maxRise, ref found, ref groundY);
             }
 
-            overmorrowNPC.SetCurrentSupportY(null);
+            if (!found) return false;
+
+            entity.position.Y = groundY - entity.height;
+            entity.velocity.Y = Math.Min(entity.velocity.Y, 0f);
+            if (entity is NPC npc) npc.collideY = true;
+            return true;
         }
 
         private static void TryLand(float worldX, float prevFeetY, float curFeetY, ref bool found, ref float bestY)

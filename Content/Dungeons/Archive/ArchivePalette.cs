@@ -25,6 +25,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive
 
         public static readonly (byte R, byte G, byte B) Chandelier = (153, 229, 80);
 
+        public static readonly (byte R, byte G, byte B) SummoningAltar = (120, 134, 155);
+
         public static readonly (byte R, byte G, byte B) LongTable = (85, 37, 84);
         public static readonly (byte R, byte G, byte B) DiningTable = (88, 52, 88);
 
@@ -56,6 +58,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [(179, 36, 136)] = TexPlaceAction.PlaceObject(ModContent.TileType<WoodenPillar2>()),
             [(74, 15, 56)] = TexPlaceAction.PlaceObject(ModContent.TileType<WoodenPillar>()),
             [(148, 109, 65)] = TexPlaceAction.PlaceObject(ModContent.TileType<WaxCandleholder>()),
+            [(229, 224, 138)] = TexPlaceAction.PlaceObject(ModContent.TileType<WaxCandleholder>()),
             [(135, 28, 66)] = TexPlaceAction.PlaceObject(ModContent.TileType<WoodenArch>()),
             [(199, 158, 59)] = TexPlaceAction.PlaceObject(ModContent.TileType<ArchiveBanner>()),
             [(69, 40, 60)] = TexPlaceAction.PlaceObject(ModContent.TileType<BanquetTable>(), styleRange: 2),
@@ -89,6 +92,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [(143, 119, 54)] = TexPlaceAction.PlaceObject(ModContent.TileType<SmallArchiveBanner>()),
             [(54, 125, 143)] = TexPlaceAction.PlaceObject(ModContent.TileType<StarBanner>()),
             [(84, 235, 207)] = TexPlaceAction.PlaceObject(ModContent.TileType<GreenBanner>()),
+            [(126, 39, 65)] = TexPlaceAction.PlaceObject(ModContent.TileType<SummoningBanner>()),
+            [SummoningAltar] = TexPlaceAction.PlaceObject(ModContent.TileType<SummoningCircle>()),
             [(100, 61, 41)] = TexPlaceAction.PlaceObject(ModContent.TileType<LeftShelf>()),
             [(108, 108, 224)] = TexPlaceAction.PlaceObject(ModContent.TileType<MeebooBall>()),
             [(255, 215, 193)] = TexPlaceAction.PlaceObject(ModContent.TileType<LegLamp>()),
@@ -117,15 +122,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive
                 int[] pool = PaintingPool.Width8;
                 WorldGen.PlaceObject(x, y, pool[Main.rand.Next(pool.Length)]);
             }),
-            [(229, 224, 138)] = TexPlaceAction.CustomPlaceObject((x, y) =>
-            {
-                if (!Main.rand.NextBool()) return;
-
-                int tile = Main.rand.NextBool() ? ModContent.TileType<ArchivePot>() : ModContent.TileType<ArchivePotBig>();
-                WorldGen.PlaceObject(x, y, tile);
-            }),
-
             [(91, 110, 225)] = TexPlaceAction.CustomPlaceObject((x, y) => PlaceBookshelfArch(x, y)),
+            [(212, 96, 160)] = TexPlaceAction.CustomPlaceObject(OzempicArchColumn.Place),
         };
 
         /// <summary>

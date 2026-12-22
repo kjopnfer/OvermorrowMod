@@ -31,6 +31,14 @@ namespace OvermorrowMod.Common.RoomManager
         public int EnemiesPerWave = CombatOrchestrator.DefaultEnemiesPerWave;
         public bool FoodRewards;
 
+        /// <summary>
+        /// Stays open until <see cref="Summon"/> picks a difficulty.
+        /// </summary>
+        public bool Summoning;
+        public SummonDifficulty Difficulty;
+
+        public bool AwaitingSummon => Summoning && !HasBeenInteracted && !IsDisabled;
+
         public DoorState State = DoorState.Closed;
         public int StateTimer = 0;
 
@@ -134,6 +142,19 @@ namespace OvermorrowMod.Common.RoomManager
             }
         }
 
+        public void Summon(SummonDifficulty difficulty)
+        {
+            var sibling = Sibling;
+            if (!AwaitingSummon || sibling == null) return;
+
+            Difficulty = sibling.Difficulty = difficulty;
+            HasBeenInteracted = sibling.HasBeenInteracted = true;
+            RunSave.Checkpoint();
+            SpawnOrchestrator(OrchestratorTilesAboveFloor);
+            CloseNow();
+            sibling.CloseNow();
+        }
+
         public void MarkRewardPending()
         {
             RewardPending = true;
@@ -149,7 +170,9 @@ namespace OvermorrowMod.Common.RoomManager
         {
             IsLocked = false;
             DisableAfterOpen = true;
-            if (State != DoorState.Opening && State != DoorState.Open)
+            if (State == DoorState.Open)
+                IsDisabled = true;
+            else if (State != DoorState.Opening)
             {
                 State = DoorState.Opening;
                 StateTimer = 0;
@@ -187,6 +210,7 @@ namespace OvermorrowMod.Common.RoomManager
                 orch.MinibossType = MinibossType;
                 orch.EnemiesPerWave = EnemiesPerWave;
                 orch.FoodRewards = FoodRewards;
+                orch.Difficulty = Difficulty;
                 return orch;
             }
             return null;
@@ -207,6 +231,8 @@ namespace OvermorrowMod.Common.RoomManager
             if (MinibossType > 0) tag["Miniboss"] = NPCLoader.GetNPC(MinibossType).FullName;
             tag["EnemiesPerWave"] = EnemiesPerWave;
             tag["FoodRewards"] = FoodRewards;
+            tag["Summoning"] = Summoning;
+            tag["Difficulty"] = (int)Difficulty;
             tag["Disabled"] = IsDisabled || DisableAfterOpen;
             tag["RewardPending"] = RewardPending;
             tag["RewardOffers"] = RewardOffers;
@@ -220,6 +246,8 @@ namespace OvermorrowMod.Common.RoomManager
             MinibossType = tag.TryGet("Miniboss", out string name) && ModContent.TryFind(name, out ModNPC miniboss) ? miniboss.Type : 0;
             if (tag.TryGet("EnemiesPerWave", out int enemiesPerWave)) EnemiesPerWave = enemiesPerWave;
             FoodRewards = tag.GetBool("FoodRewards");
+            Summoning = tag.GetBool("Summoning");
+            Difficulty = (SummonDifficulty)tag.GetInt("Difficulty");
             IsDisabled = tag.Get<bool>("Disabled");
             RewardPending = tag.GetBool("RewardPending");
             RewardOffers = tag.GetIntArray("RewardOffers");
@@ -301,43 +329,46 @@ namespace OvermorrowMod.Common.RoomManager
             BeginVanish();
         }
 
+        /// <summary>
+        /// Null on the right door, so room-wide effects run once per room.
+        /// </summary>
+        public Rectangle? Room
+        {
+            get
+            {
+                var sibling = Sibling;
+                if (sibling == null || Position.X >= sibling.Position.X) return null;
+
+                int top = Position.Y - ArchiveLights.CombatRoomHeight;
+                return new Rectangle(Position.X, top, sibling.Position.X - Position.X, ArchiveLights.CombatRoomHeight);
+            }
+        }
+
         private void IgniteRoom()
         {
-            var sibling = Sibling;
-            if (sibling == null) return;
-            if (Position.X >= sibling.Position.X) return;
-
-            int leftX = Position.X;
-            int rightX = sibling.Position.X;
-            int top = Position.Y - ArchiveLights.CombatRoomHeight;
-
-            var roomRect = new Rectangle(leftX, top, rightX - leftX, ArchiveLights.CombatRoomHeight);
-            ArchiveLights.SetRegion(roomRect, 1f, ModUtils.SecondsToTicks(1.5f));
+            if (Room is Rectangle room) ArchiveLights.SetRegion(room, 1f, ModUtils.SecondsToTicks(1.5f));
         }
 
         private void InitializeRoomLighting()
         {
             if (lightsInitialized) return;
             if (IsDisabled) { lightsInitialized = true; return; }
-
-            var sibling = Sibling;
-            if (sibling == null) return;
+            if (Sibling == null) return;
 
             lightsInitialized = true;
-            if (Position.X >= sibling.Position.X) return;
-
-            int leftX = Position.X;
-            int rightX = sibling.Position.X;
-            int top = Position.Y - ArchiveLights.CombatRoomHeight;
-
-            var roomRect = new Rectangle(leftX, top, rightX - leftX, ArchiveLights.CombatRoomHeight);
-            ArchiveLights.SetRegion(roomRect, 0f, 0, instant: true);
+            if (Room is Rectangle room) ArchiveLights.SetRegion(room, Summoning ? 1f : 0f, 0, instant: true);
         }
 
         public override bool IsTileValidForEntity(int x, int y) => true;
 
         private void AdvanceStateMachine()
         {
+            if (AwaitingSummon && State == DoorState.Closed)
+            {
+                State = DoorState.Opening;
+                StateTimer = 0;
+            }
+
             switch (State)
             {
                 case DoorState.Opening:
@@ -350,7 +381,7 @@ namespace OvermorrowMod.Common.RoomManager
                     }
                     break;
                 case DoorState.Open:
-                    if (IsDisabled) break;
+                    if (IsDisabled || AwaitingSummon) break;
                     StateTimer++;
                     if (StateTimer >= OpenDurationTicks || closeRequested)
                     {

@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
+using OvermorrowMod.Common.MapMarkers;
 using OvermorrowMod.Content.Tiles.Archives;
 using Terraria;
 using Terraria.DataStructures;
@@ -21,7 +22,8 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Armor
             foreach (var te in TileEntity.ByID.Values)
             {
                 if (te is not BigChest_TE chest || chest.HasOpened) continue;
-                context.Draw(icon, new Vector2(chest.Position.X + 2f, chest.Position.Y - 0.5f), Color.White, frame, 1f, 1.2f, Alignment.Center);
+                Vector2 position = new(chest.Position.X + 2f, chest.Position.Y - 0.5f);
+                MapPin.MakePinnable(context.Draw(icon, position, Color.White, frame, 1f, 1.2f, Alignment.Center), position, icon, Alignment.Center, ref text);
             }
         }
     }

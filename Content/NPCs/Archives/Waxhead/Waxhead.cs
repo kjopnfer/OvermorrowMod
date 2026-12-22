@@ -29,6 +29,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;
         public override bool CanBeStunned => false;
 
+        private const int BodyHeight = 300;
+
         public WaxheadRig Rig { get; private set; }
         public bool Awake;
         public float FlameScale;
@@ -78,7 +80,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public override void SafeSetDefaults()
         {
             NPC.width = 120;
-            NPC.height = 300;
+            NPC.height = BodyHeight;
             NPC.lifeMax = 2000;
             NPC.defense = 16;
             NPC.damage = 30;
@@ -144,7 +146,13 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Rig.Update();
 
             NPC.velocity = Vector2.Zero;
-            NPC.Bottom = new Vector2(Rig.Hip.X, Math.Min(Rig.GroundAt(Rig.Hip.X), Rig.Hip.Y + Rig.Gait.HipHeight));
+            Rectangle bounds = Rig.Hurtboxes[0];
+            foreach (Rectangle hurtbox in Rig.Hurtboxes)
+                bounds = Rectangle.Union(bounds, hurtbox);
+
+            NPC.position = bounds.TopLeft();
+            NPC.width = bounds.Width;
+            NPC.height = bounds.Height;
             NPC.direction = NPC.spriteDirection = Rig.Facing;
 
             SpawnWickFlame();
@@ -200,29 +208,29 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private static Rectangle KneeBox(WaxheadRig.Foot foot) => Utils.CenteredRectangle(foot.Knee, new Vector2(44));
 
-        private WaxheadRig.Foot KneeStruckBy(Rectangle hitbox)
+        private WaxheadRig.Foot KneeStruckBy(Func<Rectangle, bool> hits)
         {
             foreach (WaxheadRig.Foot foot in Rig.Feet)
             {
-                if (foot.Near && hitbox.Intersects(KneeBox(foot)))
+                if (foot.Near && hits(KneeBox(foot)))
                     return foot;
             }
 
             return null;
         }
 
-        private void StrikeKnee(Rectangle hitbox, int damage)
+        private void StrikeKnee(Func<Rectangle, bool> hits, int damage)
         {
-            if (brokenKnee != null || KneeStruckBy(hitbox) is not WaxheadRig.Foot knee) return;
+            if (brokenKnee != null || KneeStruckBy(hits) is not WaxheadRig.Foot knee) return;
 
             kneeDamage[knee] = kneeDamage.GetValueOrDefault(knee) + damage;
             if (kneeDamage[knee] >= KneeHealth)
                 brokenKnee = knee;
         }
 
-        private void ModifyHit(bool fromBehind, Rectangle hitbox, ref NPC.HitModifiers modifiers)
+        private void ModifyHit(bool fromBehind, Func<Rectangle, bool> hits, ref NPC.HitModifiers modifiers)
         {
-            bool keyHit = hitbox.Intersects(Rig.KeyHurtbox);
+            bool keyHit = hits(Rig.KeyHurtbox);
             if (fromBehind)
                 modifiers.FinalDamage *= 1.25f;
             if (keyHit)
@@ -234,13 +242,13 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             if (stagger != null)
                 modifiers.Defense *= 0.25f;
-            else if (!fromBehind && !keyHit && KneeStruckBy(hitbox) == null)
+            else if (!fromBehind && !keyHit && KneeStruckBy(hits) == null)
                 modifiers.Defense.Base += 20;
         }
 
-        public override void ModifyHitByProjectile(Projectile projectile, ref NPC.HitModifiers modifiers) => ModifyHit(projectile.velocity.X * Rig.Facing > 0, projectile.Hitbox, ref modifiers);
+        public override void ModifyHitByProjectile(Projectile projectile, ref NPC.HitModifiers modifiers) => ModifyHit(projectile.velocity.X * Rig.Facing > 0, box => projectile.Colliding(projectile.Hitbox, box), ref modifiers);
 
-        public override void ModifyHitByItem(Player player, Item item, ref NPC.HitModifiers modifiers) => ModifyHit((player.Center.X - Rig.Hip.X) * Rig.Facing < 0, MeleeHitbox.Of(player), ref modifiers);
+        public override void ModifyHitByItem(Player player, Item item, ref NPC.HitModifiers modifiers) => ModifyHit((player.Center.X - Rig.Hip.X) * Rig.Facing < 0, MeleeHitbox.Of(player).Intersects, ref modifiers);
 
         public override bool? CanBeHitByProjectile(Projectile projectile)
         {
@@ -269,13 +277,13 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
         {
-            StrikeKnee(projectile.Hitbox, damageDone);
+            StrikeKnee(box => projectile.Colliding(projectile.Hitbox, box), damageDone);
             base.OnHitByProjectile(projectile, hit, damageDone);
         }
 
         public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone)
         {
-            StrikeKnee(MeleeHitbox.Of(player), damageDone);
+            StrikeKnee(MeleeHitbox.Of(player).Intersects, damageDone);
             base.OnHitByItem(player, item, hit, damageDone);
         }
 
@@ -337,36 +345,34 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private void BlockPlayer()
         {
             Player player = Main.LocalPlayer;
-            if (Main.dedServ || !Awake || death != null || player.dead || player.GetModPlayer<DashPlayer>().Dashing) return;
+            if (Main.dedServ || !Awake || death != null || player.dead || player.GetModPlayer<DashPlayer>().Dashing || player.GetModPlayer<MeleePlayer>().PassThroughTicks > 0) return;
 
-            Rectangle body = BodyBlock();
-            if (!player.Hitbox.Intersects(body)) return;
+            float bottom = Math.Min(Rig.GroundAt(Rig.Hip.X), Rig.Hip.Y + Rig.Gait.HipHeight);
+            PushOut(player, new Rectangle((int)Rig.BodyLeft, (int)bottom - BodyHeight, (int)(Rig.BodyRight - Rig.BodyLeft), BodyHeight));
 
-            int side = player.Center.X < body.Center.X ? -1 : 1;
-            if (!TryPushOut(player, body, side))
-                TryPushOut(player, body, -side);
-        }
-
-        private Rectangle BodyBlock()
-        {
-            float left = Rig.Hip.X - NPC.width / 2f;
-            float right = Rig.Hip.X + NPC.width / 2f;
-
-            (WaxheadRig.Foot back, WaxheadRig.Foot front) = Rig.BackAndFront();
-            foreach (WaxheadRig.Foot foot in new[] { back, front })
+            const int FootBlockHeight = 24;
+            WaxheadRig.Foot backFoot = Rig.BackAndFront().back;
+            bool flamethrowing = AIStateMachine.GetCurrentSubstate() is WaxheadFlamethrower;
+            foreach (WaxheadRig.Foot foot in Rig.Feet)
             {
-                if (foot.InAir) continue;
+                if (foot.InAir || (flamethrowing && foot == backFoot)) continue;
 
-                left = Math.Min(left, foot.Position.X - 12);
-                right = Math.Max(right, foot.Position.X + 12);
+                PushOut(player, new Rectangle((int)foot.Position.X - 12, (int)foot.Ground - FootBlockHeight, 24, FootBlockHeight));
             }
-
-            return new Rectangle((int)left, (int)NPC.Top.Y, (int)(right - left), NPC.height);
         }
 
-        private static bool TryPushOut(Player player, Rectangle body, int side)
+        private static void PushOut(Player player, Rectangle block)
         {
-            float x = side > 0 ? body.Right : body.Left - player.width;
+            if (!player.Hitbox.Intersects(block)) return;
+
+            int side = player.Center.X < block.Center.X ? -1 : 1;
+            if (!TryPushOut(player, block, side))
+                TryPushOut(player, block, -side);
+        }
+
+        private static bool TryPushOut(Player player, Rectangle block, int side)
+        {
+            float x = side > 0 ? block.Right : block.Left - player.width;
             if (Collision.SolidCollision(new Vector2(x, player.position.Y), player.width, player.height)) return false;
 
             player.position.X = x;

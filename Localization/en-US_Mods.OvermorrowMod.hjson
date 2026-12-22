@@ -27,6 +27,19 @@ UI: {
 		Reroll: Reroll ({0} left)
 	}
 
+	Summoning: {
+		Normal: Normal
+		Hard: Hard
+		VeryHard: Very Hard
+		Waves: "{0} {^0:wave;waves}"
+	}
+
+	Divination: {
+		Shop: Shop
+		SummoningChamber: Summoning Chamber
+		Treasure: Treasure Room
+	}
+
 	UpgradeScreen: {
 		VendorName: Upgrade NPC
 		Message: UPGRADE_NPC_DIALOGUE_01
@@ -301,9 +314,14 @@ Buffs: {
 			'''
 	}
 
-	ChiaroscuroStance: {
-		DisplayName: Chiaroscuro Stance
-		Description: Mods.OvermorrowMod.Buffs.ChiaroscuroStance.Description
+	ShadowForm: {
+		DisplayName: Shadow Form
+		Description: Your shadows follow your blade
+	}
+
+	Bleeding: {
+		DisplayName: Bleeding
+		Description: A knife is still in the wound
 	}
 
 	BlackEchoes: {
@@ -420,6 +438,15 @@ TooltipEntities: {
 		Description.Line0: + Gain {RegenPerSecond} mana per second
 	}
 
+	ShadowForm: {
+		DisplayName: Shadow Form
+
+		Description: {
+			Line0: • While in Shadow Form, attacks against enemies are repeated at half damage
+			Line1: • During a Focus strike, a shadow mirrors your attacks
+		}
+	}
+
 	BlackEchoes: {
 		DisplayName: Black Echoes
 
@@ -450,17 +477,6 @@ TooltipEntities: {
 		Description: {
 			Line0: • This projectile's damage is increased by {DamagePerCandle} per Candle
 			Line1: • Deals strong knockback to all nearby enemies
-		}
-	}
-
-	ChiaroscuroShadow: {
-		DisplayName: Twinshade
-
-		Description: {
-			Line0: • On spawn, hover idly above the player
-			Line1: • While <Buff:Chiaroscuro Form> is active, attack any targets hit by your <Projectile:Chiaroscuro>
-			Line2: • When <Buff:Chiaroscuro Form> expires, remove all <Projectile:Twinshades>
-			Line3: • Only a maximum of three may be active at a time
 		}
 	}
 
@@ -671,7 +687,7 @@ Keywords: {
 
 	Focus: {
 		DisplayName: Focus
-		Description: Triggers when firing a shot while the weapon is fully charged and flashing white
+		Description: Triggers when attacking while the weapon is fully charged and flashing white
 	}
 
 	MindDown: {
@@ -726,6 +742,11 @@ Keywords: {
 }
 
 Items: {
+	TrainingDummyItem: {
+		DisplayName: Practice Stupid
+		Tooltip: Fires bolts to practice counters on
+	}
+
 	Spellshot: {
 		DisplayName: Spellshot
 		Tooltip: "{Keyword:Reload}: Converts the last bullet in your magazine to an <Projectile:Arcane Shot>"
@@ -958,10 +979,8 @@ Items: {
 		DisplayName: Chiaroscuro
 		Tooltip:
 			'''
-			{Keyword:Strike}: 20% chance to manifest a <Projectile:Twinshade>.
-			{Keyword:Secondary}:
-			• If you have any <Projectile:Twinshades>, gain <Buff:Chiaroscuro Form>.
-			• While active, you will not spawn new <Projectile:Twinshades>.
+			{Keyword:Strike}: Gain Shadow points to fill up a bar.
+			At maximum Shadow points, [c/808080:[Right Click][c/808080:]] to enter <Buff:Shadow Form>.
 			'''
 		Flavor: Light reveals form. Shadow gives it meaning.
 	}
@@ -1055,6 +1074,12 @@ Items: {
 	WhisperingCandlestand: {
 		DisplayName: Whispering Candlestand
 		Tooltip: Flings balls of fire at your enemies
+	}
+
+	HerosBlade: {
+		DisplayName: Hero's Blade
+		Tooltip: ""
+		Flavor: Forged long ago for a battle it'd never see. Its new destiny now lies with you.
 	}
 
 	Fireball: {
@@ -1242,17 +1267,10 @@ Items: {
 		DisplayName: Carving Knife
 		Tooltip:
 			'''
-			{Keyword:Secondary}:
-			• Throw the knife towards the cursor
-			• Retrieving the knife after a {Keyword:Strike} grants <Buff:Invisibility> for 4 seconds
-			While under <Buff:Invisibility>, gain 15% increased movement speed
+			Right click to throw daggers
+			Strikes from behind deal increased damage
 			'''
 		Flavor: Let's cut to the cheese.
-	}
-
-	CarvingKnifeNew: {
-		DisplayName: Carving Knife
-		Tooltip: ""
 	}
 
 	LockedSlot: {
@@ -1498,6 +1516,7 @@ ArmorSets: {
 
 NPCs: {
 	ArchiveRat.DisplayName: Rat Rogue
+	TrainingDummy.DisplayName: Practice Stupid
 	RatWizard.DisplayName: Rat Wizard
 	WaxBearer.DisplayName: Wax Bearer
 	BridgeCollision.DisplayName: Bridge Collision
@@ -1534,6 +1553,7 @@ NPCs: {
 	SmolBridgeCollision.DisplayName: Smol Bridge Collision
 	SpiralStairLeftCollision.DisplayName: Spiral Stair Left Collision
 	SpiralStairRightCollision.DisplayName: Spiral Stair Right Collision
+	SummoningCircleCollision.DisplayName: Summoning Circle Collision
 }
 
 Dialogue: {
@@ -1571,6 +1591,7 @@ Bestiary: {
 }
 
 Projectiles: {
+	TrainingDummyBolt.DisplayName: Training Bolt
 	MirageEcho.DisplayName: Mirage
 	PlacedBearTrap.DisplayName: Bear Trap
 	SnackMushroom.DisplayName: Mushroom
@@ -1603,9 +1624,8 @@ Projectiles: {
 	FlameRing.DisplayName: Flame Ring
 	HomingFlame.DisplayName: Spirit Flame
 	FlameOrbiter.DisplayName: Flame Orbiter
-	ChiaroscuroProjectile.DisplayName: Chiaroscuro Projectile
-	ChiaroscuroShadow.DisplayName: Twinshade
-	ChiaroscuroStance.DisplayName: Chiaroscuro Form
+	ChiaroscuroHeld.DisplayName: Chiaroscuro
+	ChiaroscuroEcho.DisplayName: Chiaroscuro Echo
 	BlackEcho.DisplayName: Black Echo
 	ShadowGrasp.DisplayName: Shadow Grasp
 	PatronusBow_Held.DisplayName: Patronus Bow_ Held
@@ -1622,17 +1642,12 @@ Projectiles: {
 	TaintedAthame.DisplayName: Tainted Athame
 	HammerSwing.DisplayName: Hammer Swing
 	WandOrb.DisplayName: Fae Orb
-	CarvingKnife_Held.DisplayName: Carving Knife_ Held
-	CarvingKnife_Thrown.DisplayName: Carving Knife_ Thrown
 	CurvedDiagonalSlash.DisplayName: Curved Diagonal Slash
 	AnimatedRing.DisplayName: Animated Ring
 	PrimitiveRing.DisplayName: Primitive Ring
 	ChainBall.DisplayName: Chain Ball
-	TestSlashProjectile.DisplayName: Test Slash Projectile
-	CarvingKnifeThrownNew.DisplayName: Carving Knife Thrown New
 	CarvingKnifeThrown.DisplayName: Carving Knife Thrown
-	CarvingKnifeSlashNew.DisplayName: Carving Knife Slash New
-	CarvingKnifeSlash.DisplayName: Carving Knife Slash
+	CarvingKnifeHeld.DisplayName: Carving Knife
 	DisplayItem.DisplayName: Display Item
 	SpawnTelegraph.DisplayName: Spawn Telegraph
 	RestLight.DisplayName: Rest Light
@@ -1669,6 +1684,7 @@ Projectiles: {
 	WhisperFlame.DisplayName: Whisper Flame
 	WhisperBraidFlame.DisplayName: Whisper Flame
 	CandlestandHeld.DisplayName: Whispering Candlestand
+	HerosBladeHeld.DisplayName: Hero's Blade
 	RazorgleamHeld.DisplayName: Razorgleam Staff
 	RazorgleamShard.DisplayName: Razorgleam Shard
 	RazorgleamShuriken.DisplayName: Razorgleam Star

@@ -44,13 +44,13 @@ namespace OvermorrowMod.Content.Tiles.Archives
 
         public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
         {
-            float brightness = ArchiveLights.GetBrightness(i, j);
-            r = 0.9f * brightness;
-            g = 0.675f * brightness;
-            b = 0f;
+            Vector3 light = ArchiveLights.FlameLight(i, j, new Vector3(0.9f, 0.675f, 0f));
+            r = light.X;
+            g = light.Y;
+            b = light.Z;
         }
 
-        public static void CreateEmberParticle(Vector2 position, Vector2 velocity, float scale)
+        public static void CreateEmberParticle(Vector2 position, Vector2 velocity, float scale, float spectral = 0f)
         {
             Texture2D texture = ModContent.Request<Texture2D>("Terraria/Images/Projectile_" + ProjectileID.StardustTowerMark).Value;
 
@@ -59,7 +59,7 @@ namespace OvermorrowMod.Content.Tiles.Archives
             velocity = velocity.RotatedBy(Main.rand.NextFloat(MathHelper.ToRadians(-5), MathHelper.ToRadians(5)));
             //velocity = velocity.RotatedBy(MathHelper.ToRadians(-5));
 
-            ParticleManager.CreateParticleDirect(emberParticle, position, velocity, Color.DarkOrange, 1f, scale, 0f, ParticleDrawLayer.BehindNPCs, useAdditiveBlending: true);
+            ParticleManager.CreateParticleDirect(emberParticle, position, velocity, Color.Lerp(Color.DarkOrange, Color.DarkBlue, spectral), 1f, scale, 0f, ParticleDrawLayer.BehindNPCs, useAdditiveBlending: true);
             ParticleManager.CreateParticleDirect(emberParticle, position, velocity, Color.White * 0.45f, 1f, scale, 0f, ParticleDrawLayer.BehindNPCs, useAdditiveBlending: true);
         }
 
@@ -67,15 +67,16 @@ namespace OvermorrowMod.Content.Tiles.Archives
         {
             Tile tile = Framing.GetTileSafely(i, j);
             float brightness = ArchiveLights.GetBrightness(i, j);
+            float spectral = ArchiveLights.GetSpectral(i, j);
             if (tile.TileFrameX == 0 && tile.TileFrameY == 0 && !Main.gamePaused && brightness > 0.05f)
             {
                 float scale = 0.15f * brightness;
                 Vector2 velocity = -Vector2.UnitY * 0.55f;
 
                 // Create particles at different positions
-                CreateEmberParticle(new Vector2(i + 1, j + 0.5f) * 16, velocity, scale);
-                CreateEmberParticle(new Vector2(i + 0.55f, j + 0.75f) * 16, velocity, scale);
-                CreateEmberParticle(new Vector2(i + 1.5f, j + 0.5f) * 16, velocity, scale);
+                CreateEmberParticle(new Vector2(i + 1, j + 0.5f) * 16, velocity, scale, spectral);
+                CreateEmberParticle(new Vector2(i + 0.55f, j + 0.75f) * 16, velocity, scale, spectral);
+                CreateEmberParticle(new Vector2(i + 1.5f, j + 0.5f) * 16, velocity, scale, spectral);
             }
 
             base.DrawEffects(i, j, spriteBatch, ref drawData);

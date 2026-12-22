@@ -37,6 +37,9 @@ namespace OvermorrowMod.Core
         internal UserInterface ShopInterface;
         public ShopDialogue ShopDialogue;
 
+        public SummoningChoice SummoningChoice;
+        public DivinationChoice DivinationChoice;
+
         internal UserInterface UpgradeInterface;
         public UpgradeScreen UpgradeScreen;
 
@@ -78,6 +81,9 @@ namespace OvermorrowMod.Core
                 ShopInterface = new UserInterface();
                 ShopDialogue = new ShopDialogue();
                 ShopInterface.SetState(ShopDialogue);
+
+                SummoningChoice = new SummoningChoice();
+                DivinationChoice = new DivinationChoice();
 
                 UpgradeInterface = new UserInterface();
                 UpgradeScreen = new UpgradeScreen();
@@ -142,6 +148,8 @@ namespace OvermorrowMod.Core
                 AddInterfaceLayer(layers, ClassSelection, mouseTextIndex, ClassSelection.visible, "Class Selection");
                 AddInterfaceLayer(layers, RunResumePrompt, mouseTextIndex, RunResumePrompt.visible, "Run Resume");
                 AddInterfaceLayer(layers, ShopDialogue, mouseTextIndex, ShopDialogue.IsActive, "Shop Dialogue");
+                AddInterfaceLayer(layers, SummoningChoice, mouseTextIndex, SummoningChoice.Altar != null, "Summoning Choice");
+                AddInterfaceLayer(layers, DivinationChoice, mouseTextIndex, DivinationChoice.Ball != null, "Divination Choice");
                 AddInterfaceLayer(layers, UpgradeScreen, mouseTextIndex, UpgradeScreen.Visible, "Upgrade Screen");
                 AddInterfaceLayer(layers, RunStatsPanel, mouseTextIndex, RunStatsPanel.PopupVisible || RunStatsPanel.TabVisible, "Stats");
                 AddInterfaceLayer(layers, MonkeyStoneDisplay, mouseTextIndex, true, "Monkey Stones");

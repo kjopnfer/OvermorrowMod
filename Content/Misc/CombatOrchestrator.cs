@@ -39,6 +39,10 @@ namespace OvermorrowMod.Content.Misc
         public int EnemiesPerWave = DefaultEnemiesPerWave;
         public bool FoodRewards;
 
+        public SummonDifficulty Difficulty;
+        private SummonTier? Tier => Difficulty == SummonDifficulty.None ? null : SummonTier.Of(Difficulty);
+        private int WaveSize => Tier?.EnemiesPerWave ?? EnemiesPerWave;
+
         private Phase phase = Phase.Setup;
         private int entrySide;
         private readonly List<int> spawnedNPCs = new();
@@ -48,12 +52,13 @@ namespace OvermorrowMod.Content.Misc
         private int lastPlayerLife;
 
         private const int TotalWaves = 2;
-        private int Waves => MinibossType > 0 ? 1 : TotalWaves;
+        private int Waves => MinibossType > 0 ? 1 : Tier?.Waves ?? TotalWaves;
         private int currentWave = 0;
         private int waveDelayTimer = 0;
         private const int WaveDelayTicks = 90;
         private const float WaveBookChance = 0.35f;
-        private bool waveEliteSpawned;
+        private int elitesSpawned;
+        private int MaxElites => Tier?.MaxElites ?? 1;
 
         private const int TelegraphDuration = 70;
         private int telegraphTimer = 0;
@@ -116,11 +121,25 @@ namespace OvermorrowMod.Content.Misc
             (ItemKind.Consumable, 10),
         };
 
-        private bool BossReward => MinibossType > 0;
+        private RewardGrade Grade
+        {
+            get
+            {
+                if (MinibossType > 0) return RewardGrade.Boss;
+                RewardGrade earned = eliteFought ? RewardGrade.Elite : RewardGrade.Standard;
+                RewardGrade chosen = Tier?.Reward ?? RewardGrade.Standard;
+                return chosen > earned ? chosen : earned;
+            }
+        }
 
-        private (ItemKind Kind, int Weight)[] Categories => BossReward || eliteFought ? EliteRewardCategories : RewardCategories;
+        private (ItemKind Kind, int Weight)[] Categories => Grade == RewardGrade.Standard ? RewardCategories : EliteRewardCategories;
 
-        private RarityModifier GearModifier => BossReward ? BossRewardModifier : eliteFought ? EliteRewardModifier : RewardModifier;
+        private RarityModifier GearModifier => Grade switch
+        {
+            RewardGrade.Boss => BossRewardModifier,
+            RewardGrade.Elite => EliteRewardModifier,
+            _ => RewardModifier,
+        };
 
         public override string Texture => AssetDirectory.Misc + "RewardChest";
 
@@ -325,7 +344,7 @@ namespace OvermorrowMod.Content.Misc
 
             var offers = new List<int>(RewardOfferCount);
             var used = exclude == null ? new HashSet<int>() : new HashSet<int>(exclude);
-            Rarity rewardFloor = BossReward || eliteFought ? Rarity.Rare : Rarity.Common;
+            Rarity rewardFloor = Grade == RewardGrade.Standard ? Rarity.Common : Rarity.Rare;
 
             for (int slot = 0; slot < RewardOfferCount; slot++)
             {
@@ -364,7 +383,7 @@ namespace OvermorrowMod.Content.Misc
         private int RollCategory(ItemKind kind, LootPool gear, LootPool collectibles, HashSet<int> used, Rarity minRarity)
         {
             if (kind == ItemKind.Consumable)
-                return LootRoller.RollOne(collectibles, ItemKind.Consumable, BossReward ? BossRewardModifier : default, Main.LocalPlayer, used, minRarity);
+                return LootRoller.RollOne(collectibles, ItemKind.Consumable, Grade == RewardGrade.Boss ? BossRewardModifier : default, Main.LocalPlayer, used, minRarity);
 
             return LootRoller.RollOne(gear, kind, GearModifier, Main.LocalPlayer, used, minRarity);
         }
@@ -655,10 +674,10 @@ namespace OvermorrowMod.Content.Misc
             for (int x = minX; x <= maxX; x++)
                 if (System.Math.Abs(x - playerX) >= minDistance) open.Add(x);
 
-            float share = open.Count / (float)EnemiesPerWave;
+            float share = open.Count / (float)WaveSize;
             int jitter = (int)(share / 4);
-            var columns = new List<int>(EnemiesPerWave);
-            for (int i = 0; i < EnemiesPerWave; i++)
+            var columns = new List<int>(WaveSize);
+            for (int i = 0; i < WaveSize; i++)
             {
                 int index = (int)(share * (i + 0.5f)) + Main.rand.Next(-jitter, jitter + 1);
                 columns.Add(open[System.Math.Clamp(index, 0, open.Count - 1)]);
@@ -669,9 +688,10 @@ namespace OvermorrowMod.Content.Misc
         private int PickWaveEnemy()
         {
             SpawnPool pool = ArchiveSpawnPool.GroundPoolFor(Zone);
-            if (!waveEliteSpawned && Main.rand.NextFloat() < pool.WaveEliteChance)
+            float eliteChance = Tier?.EliteChance ?? pool.WaveEliteChance;
+            if (elitesSpawned < MaxElites && Main.rand.NextFloat() < eliteChance)
             {
-                waveEliteSpawned = true;
+                elitesSpawned++;
                 return SpawnPool.PickWeighted(pool.Elites, Main.rand.NextDouble()).NpcType;
             }
 
@@ -792,7 +812,7 @@ namespace OvermorrowMod.Content.Misc
 
             Main.NewText("Room cleared!", Color.Gold);
             Main.LocalPlayer.GetModPlayer<RunRecordPlayer>().RoomsCleared++;
-            SubworldTimer.AddTime(MinibossType > 0 ? 75 : 30);
+            SubworldTimer.AddTime(MinibossType > 0 ? 75 : Tier?.BonusSeconds ?? 30);
 
             Texture2D circleTex = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_01", AssetRequestMode.ImmediateLoad).Value;
             Texture2D pulseTex = ModContent.Request<Texture2D>(AssetDirectory.Textures + "pulse", AssetRequestMode.ImmediateLoad).Value;

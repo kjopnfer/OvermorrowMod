@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using OvermorrowMod.Content.Items.AdventurersGuild.Weapons;
 using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.Runs;
 using OvermorrowMod.Core.WorldGeneration.TestSubworld;
@@ -9,6 +10,7 @@ using System.Collections.Generic;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
+using Terraria.ModLoader;
 using Terraria.UI;
 using Terraria.UI.Chat;
 
@@ -30,15 +32,15 @@ namespace OvermorrowMod.Core.UI.ClassSelection
 
         private static readonly CharacterClass[] Classes = { CharacterClass.Warrior, CharacterClass.Mage, CharacterClass.Ranger, CharacterClass.Summoner };
 
-        private static readonly Dictionary<CharacterClass, (int type, int stack)[]> Loadouts = new()
+        private static (int type, int stack)[] Loadout(CharacterClass c) => c switch
         {
-            [CharacterClass.Warrior] = new (int, int)[] { (ItemID.GoldBroadsword, 1), (ItemID.EnchantedBoomerang, 1), (ItemID.LesserHealingPotion, 2) },
-            [CharacterClass.Mage] = new (int, int)[] { (ItemID.DiamondStaff, 1), (ItemID.WandofSparking, 1), (ItemID.LesserHealingPotion, 2) },
-            [CharacterClass.Ranger] = new (int, int)[] { (ItemID.GoldBow, 1), (ItemID.Musket, 1), (ItemID.LesserHealingPotion, 2), (ItemID.WoodenArrow, 150), (ItemID.MusketBall, 150) },
-            [CharacterClass.Summoner] = new (int, int)[] { (ItemID.SlimeStaff, 1), (ItemID.BlandWhip, 1), (ItemID.LesserHealingPotion, 2) },
+            CharacterClass.Warrior => new (int, int)[] { (ModContent.ItemType<HerosBlade>(), 1), (ItemID.EnchantedBoomerang, 1), (ItemID.LesserHealingPotion, 2) },
+            CharacterClass.Mage => new (int, int)[] { (ItemID.DiamondStaff, 1), (ItemID.WandofSparking, 1), (ItemID.LesserHealingPotion, 2) },
+            CharacterClass.Ranger => new (int, int)[] { (ItemID.GoldBow, 1), (ItemID.Musket, 1), (ItemID.LesserHealingPotion, 2), (ItemID.WoodenArrow, 150), (ItemID.MusketBall, 150) },
+            CharacterClass.Summoner => new (int, int)[] { (ItemID.SlimeStaff, 1), (ItemID.BlandWhip, 1), (ItemID.LesserHealingPotion, 2) },
         };
 
-        public static int MainWeaponType(CharacterClass c) => Loadouts[c][0].type;
+        public static int MainWeaponType(CharacterClass c) => Loadout(c)[0].type;
 
         public CharacterClass selectedClass = CharacterClass.Warrior;
 
@@ -110,7 +112,7 @@ namespace OvermorrowMod.Core.UI.ClassSelection
 
             var sp = player.GetModPlayer<SubworldPlayer>();
             sp.pendingClassItems = new List<Item>();
-            foreach (var (type, stack) in Loadouts[characterClass])
+            foreach (var (type, stack) in Loadout(characterClass))
             {
                 var item = new Item();
                 item.SetDefaults(type);

@@ -38,6 +38,9 @@ namespace OvermorrowMod.Core.Runs
         {
             if (!RunState.InRun) return true;
 
+            // Another mod's PreKill already cancelled this death and refilled life.
+            if (Player.statLife > 0) return true;
+
             Player.statLife = 0;
             if (RunDead || Player.whoAmI != Main.myPlayer) return false;
 

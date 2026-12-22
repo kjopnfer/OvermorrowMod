@@ -52,11 +52,6 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
         private ref float Counter => ref Projectile.ai[0];
 
-        /// <summary>
-        /// Shallow copy. Arrays like armor and the ModPlayer instances are shared with the real player.
-        /// </summary>
-        private static readonly Func<object, object> ShallowCopy = (Func<object, object>)Delegate.CreateDelegate(typeof(Func<object, object>), typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic));
-
         public static bool CanSpawn(Player player) => player.ownedProjectileCounts[ModContent.ProjectileType<MirageEcho>()] == 0 && player.GetModPlayer<MirageEchoPlayer>().Cooldown == 0;
 
         public static void Spawn(Player player, IEntitySource source, float damageShare)
@@ -66,9 +61,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
             Projectile projectile = Projectile.NewProjectileDirect(source, player.Center, Vector2.Zero, ModContent.ProjectileType<MirageEcho>(), 0, 0f, player.whoAmI);
             if (projectile.ModProjectile is not MirageEcho echo) return;
 
-            echo.snapshot = (Player)ShallowCopy(player);
-            echo.snapshot.heldProj = -1;
-            echo.snapshot.immuneAlpha = 0;
+            echo.snapshot = MiragePose.Snapshot(player);
             echo.shotTick = Main.GameUpdateCount;
             echo.damageShare = damageShare;
         }
@@ -228,6 +221,19 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
     public readonly record struct MiragePose(uint Tick, Vector2 Position, float GfxOffY, int Direction, float GravDir, Rectangle HeadFrame, Rectangle BodyFrame, Rectangle LegFrame, float FullRotation, Vector2 FullRotationOrigin, float HeadRotation, float BodyRotation, float LegRotation, Player.CompositeArmData FrontArm, Player.CompositeArmData BackArm, int WingFrame, int BowType, Vector2 BowOffset, float BowRotation)
     {
+        /// <summary>
+        /// Shallow copy. Arrays like armor and the ModPlayer instances are shared with the real player.
+        /// </summary>
+        private static readonly Func<object, object> ShallowCopy = (Func<object, object>)Delegate.CreateDelegate(typeof(Func<object, object>), typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic));
+
+        public static Player Snapshot(Player player)
+        {
+            Player copy = (Player)ShallowCopy(player);
+            copy.heldProj = -1;
+            copy.immuneAlpha = 0;
+            return copy;
+        }
+
         public static MiragePose Capture(Player player)
         {
             Projectile held = player.heldProj >= 0 ? Main.projectile[player.heldProj] : null;

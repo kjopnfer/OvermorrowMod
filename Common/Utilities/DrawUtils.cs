@@ -67,6 +67,14 @@ namespace OvermorrowMod.Common.Utilities
             spriteBatch.Draw(texture, position, null, color * alpha, rotation, texture.Size() * 0.5f, new Vector2(0.05f * widthScale, 0.25f), SpriteEffects.None, 0);
         }
 
+        public static void DrawStreak(SpriteBatch spriteBatch, Vector2 from, Vector2 to, float width, Color color)
+        {
+            Texture2D streak = ModContent.Request<Texture2D>(AssetDirectory.Textures + "trace_01").Value;
+            Vector2 visibleStreak = new(64f, 335f);
+            Vector2 scale = new(width / visibleStreak.X, Vector2.Distance(from, to) / visibleStreak.Y);
+            spriteBatch.Draw(streak, (from + to) / 2f - Main.screenPosition, null, color, (to - from).ToRotation() + MathHelper.PiOver2, streak.Size() / 2f, scale, SpriteEffects.None, 0f);
+        }
+
         public static bool HasParameter(this Effect effect, string name)
         {
             return effect.Parameters[name] != null;
@@ -134,6 +142,16 @@ namespace OvermorrowMod.Common.Utilities
             Effect effect = (Effect)spriteBatch.GetField("customEffect");
             Matrix matrix = (Matrix)spriteBatch.GetField("transformMatrix");
             spriteBatch.Begin(sortMode, blendState, state, state2, state3, effect, matrix);
+        }
+
+        public readonly record struct SpriteBatchState(SpriteSortMode SortMode, BlendState Blend, SamplerState Sampler, DepthStencilState DepthStencil, RasterizerState Rasterizer, Effect Effect, Matrix Matrix);
+
+        public static SpriteBatchState CaptureState(this SpriteBatch spriteBatch) => new((SpriteSortMode)spriteBatch.GetField("sortMode"), (BlendState)spriteBatch.GetField("blendState"), (SamplerState)spriteBatch.GetField("samplerState"), (DepthStencilState)spriteBatch.GetField("depthStencilState"), (RasterizerState)spriteBatch.GetField("rasterizerState"), (Effect)spriteBatch.GetField("customEffect"), (Matrix)spriteBatch.GetField("transformMatrix"));
+
+        public static void Restore(this SpriteBatch spriteBatch, SpriteBatchState state)
+        {
+            if (spriteBatch.HasBegun()) spriteBatch.End();
+            spriteBatch.Begin(state.SortMode, state.Blend, state.Sampler, state.DepthStencil, state.Rasterizer, state.Effect, state.Matrix);
         }
     }
 }

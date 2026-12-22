@@ -27,7 +27,7 @@ namespace OvermorrowMod.Common.MapMarkers
 
                 Texture2D texture = ModContent.Request<Texture2D>(AssetDirectory.Misc + icon).Value;
                 Vector2 position = MapReveal.TileAreaOf(entity).Value.Center.ToVector2();
-                context.Draw(texture, position, Color.White, new SpriteFrame(1, 1), 1f, 1.2f, Alignment.Center);
+                MapPin.MakePinnable(context.Draw(texture, position, Color.White, new SpriteFrame(1, 1), 1f, 1.2f, Alignment.Center), position, texture, Alignment.Center, ref text);
             }
         }
     }

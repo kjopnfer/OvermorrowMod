@@ -80,6 +80,9 @@ namespace OvermorrowMod.Core.Globals
         public string Result { get; private set; }
         public uint ResultTick { get; private set; }
 
+        public int CounterTicks { get; private set; }
+        public NPC CounterTarget { get; private set; }
+
         public Rectangle NearMissBox
         {
             get
@@ -154,9 +157,16 @@ namespace OvermorrowMod.Core.Globals
                 ShowResult("Too early");
         }
 
+        public void ConsumeCounter()
+        {
+            CounterTicks = 0;
+            CounterTarget = null;
+        }
+
         public override void PostUpdate()
         {
             if (hurtImmuneTicks > 0) hurtImmuneTicks--;
+            if (CounterTicks > 0 && --CounterTicks == 0) CounterTarget = null;
             if (!IsLocal || Player.dead) return;
 
             RefillMana();
@@ -184,7 +194,7 @@ namespace OvermorrowMod.Core.Globals
                 if (settledNPCs.Contains(npc.whoAmI) || !npc.Hitbox.Intersects(NearMissBox) || !Striking(npc)) continue;
 
                 settledNPCs.Add(npc.whoAmI);
-                Credit(npc.Hitbox.Intersects(Player.Hitbox) ? "passed through" : "near miss");
+                Credit(npc.Hitbox.Intersects(Player.Hitbox) ? "passed through" : "near miss", npc);
             }
         }
 
@@ -216,10 +226,12 @@ namespace OvermorrowMod.Core.Globals
 
         private bool Targets(NPC npc) => npc.ModNPC is OvermorrowNPC overmorrow ? overmorrow.TargetingModule.Target == Player : npc.target == Player.whoAmI;
 
-        private void Credit(string reason)
+        private void Credit(string reason, NPC attacker = null)
         {
             manaBurstTicks = 30;
             manaBurstPerTick = Player.statManaMax2 * 0.15f / manaBurstTicks;
+            CounterTicks = 45;
+            if (attacker != null) CounterTarget = attacker;
             ShowResult("Credit: " + reason);
 
             if (creditedThisDash) return;

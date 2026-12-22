@@ -140,5 +140,13 @@ namespace OvermorrowMod.Core.Elements
                 _ => [],
             };
         }
+
+        public override void PostAI(Projectile projectile)
+        {
+            if (projectile.owner >= Main.maxPlayers) return;
+
+            Player owner = Main.player[projectile.owner];
+            if (owner.heldProj == projectile.whoAmI) Elements = owner.GetModPlayer<ElementPlayer>().ElementsFor(owner.HeldItem);
+        }
     }
 }

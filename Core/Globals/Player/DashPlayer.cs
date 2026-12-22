@@ -57,7 +57,9 @@ namespace OvermorrowMod.Core.Globals
 
         public override void UpdateDead() => ResetDash();
 
-        public override bool CanBeHitByNPC(NPC npc, ref int cooldownSlot) => npc.type == ModContent.NPCType<GhostCrawler>() || npc.type == ModContent.NPCType<GhostHead>() || !Dodged();
+        public static bool IgnoresDodges(NPC npc) => npc.type == ModContent.NPCType<GhostCrawler>() || npc.type == ModContent.NPCType<GhostHead>();
+
+        public override bool CanBeHitByNPC(NPC npc, ref int cooldownSlot) => IgnoresDodges(npc) || !Dodged();
 
         public override bool CanBeHitByProjectile(Projectile proj) => !Dodged();
 
@@ -72,12 +74,12 @@ namespace OvermorrowMod.Core.Globals
 
         public override void PostUpdateEquips()
         {
-            if (RunState.InRun) Player.dashType = 0;
+            if (RunState.SubworldRulesActive(Player)) Player.dashType = 0;
         }
 
         public override void SetControls()
         {
-            if (!RunState.InRun) return;
+            if (!RunState.SubworldRulesActive(Player)) return;
 
             bool pressed = DashKeyBound ? OvermorrowKeybinds.DashKey.JustPressed : PlayerInput.Triggers.JustPressed.SmartSelect;
             if (!DashKeyBound) Player.controlTorch = false;
@@ -93,7 +95,7 @@ namespace OvermorrowMod.Core.Globals
 
         public override void PreUpdateMovement()
         {
-            if (!RunState.InRun) return;
+            if (!RunState.SubworldRulesActive(Player)) return;
 
             if (bufferTicksLeft > 0)
             {
@@ -107,7 +109,7 @@ namespace OvermorrowMod.Core.Globals
 
         public override void PostUpdate()
         {
-            if (RunState.InRun) Player.AddBuff(ModContent.BuffType<DashBuff>(), 2);
+            if (RunState.SubworldRulesActive(Player)) Player.AddBuff(ModContent.BuffType<DashBuff>(), 2);
 
             if (dodgeTicksLeft > 0) dodgeTicksLeft--;
 
@@ -164,7 +166,7 @@ namespace OvermorrowMod.Core.Globals
             if (rechargeTicksLeft > 0) rechargeTicksLeft = Math.Max(1, rechargeTicksLeft - ticks);
         }
 
-        private void EndDash()
+        public void EndDash()
         {
             dashTicksLeft = 0;
             sliding = false;

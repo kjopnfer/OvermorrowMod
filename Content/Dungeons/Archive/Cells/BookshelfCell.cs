@@ -9,6 +9,7 @@ using OvermorrowMod.Content.Tiles.Archives;
 using OvermorrowMod.Core.NPCs;
 using Terraria;
 using Terraria.ModLoader;
+using Terraria.Utilities;
 
 using OvermorrowMod.Core.WorldGeneration.Procedural.Grid;
 
@@ -40,7 +41,32 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         internal const string AsepritePath = AssetDirectory.GrandArchives + "BookshelfCell.aseprite";
 
+        private const string PlainAsepritePath = AssetDirectory.GrandArchives + "PlainCell.aseprite";
+        private const string WindowAsepritePath = AssetDirectory.GrandArchives + "WindowCell.aseprite";
+
+        private enum PlainSetup
+        {
+            TableAndChairs,
+            Books,
+            Crates,
+            BooksAndCrates,
+            JunkPile,
+        }
+
+        private const float BreakableBookChance = 0.45f;
+
+        private const int JunkLeft = 4;
+        private const int JunkWidth = 10;
+
+        // Keyed by cell origin. Room kit instances are shared between cells.
+        private static readonly Dictionary<Point, string> sheets = new();
+
         private const int ShelfInset = 3;
+
+        /// <summary>
+        /// Set on cells that diagonal stairs pass through or land on.
+        /// </summary>
+        public bool OnStairs { get; init; }
 
         public override void Build(BuildContext ctx)
         {
@@ -49,9 +75,10 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             int cw = DungeonGrid.CellTileWidth;
             int ch = DungeonGrid.CellTileHeight;
 
-            TexGen.PaintClearLayer(AsepritePath, ctx.Origin.X, ctx.Origin.Y, hp, vp, cw, ch);
-            TexGen.PaintAsepriteLayer(SheetLayer.Walls, AsepritePath, ctx.Origin.X, ctx.Origin.Y, ctx.Palette.Walls, hp, vp, cw, ch);
-            TexGen.PaintAsepriteLayer(SheetLayer.Tiles, AsepritePath, ctx.Origin.X, ctx.Origin.Y, ctx.Palette.Tiles, hp, vp, cw, ch);
+            string sheet = sheets[ctx.Origin] = RollSheet();
+            TexGen.PaintClearLayer(sheet, ctx.Origin.X, ctx.Origin.Y, hp, vp, cw, ch);
+            TexGen.PaintAsepriteLayer(SheetLayer.Walls, sheet, ctx.Origin.X, ctx.Origin.Y, ctx.Palette.Walls, hp, vp, cw, ch);
+            TexGen.PaintAsepriteLayer(SheetLayer.Tiles, sheet, ctx.Origin.X, ctx.Origin.Y, ctx.Palette.Tiles, hp, vp, cw, ch);
         }
 
         public override void BuildPadding(PaddingContext ctx)
@@ -114,9 +141,10 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
                     return;
             }
 
-            TexGen.PaintClearLayer(AsepritePath, worldX, worldY, srcX, srcY, srcW, srcH);
-            TexGen.PaintAsepriteLayer(SheetLayer.Walls, AsepritePath, worldX, worldY, ctx.Palette.Walls, srcX, srcY, srcW, srcH);
-            TexGen.PaintAsepriteLayer(SheetLayer.Tiles, AsepritePath, worldX, worldY, ctx.Palette.Tiles, srcX, srcY, srcW, srcH);
+            string sheet = sheets[ctx.Grid.GridToWorld(ctx.Col, ctx.Row)];
+            TexGen.PaintClearLayer(sheet, worldX, worldY, srcX, srcY, srcW, srcH);
+            TexGen.PaintAsepriteLayer(SheetLayer.Walls, sheet, worldX, worldY, ctx.Palette.Walls, srcX, srcY, srcW, srcH);
+            TexGen.PaintAsepriteLayer(SheetLayer.Tiles, sheet, worldX, worldY, ctx.Palette.Tiles, srcX, srcY, srcW, srcH);
 
             if (ctx.Side == Direction.Top || ctx.Side == Direction.Bottom)
                 PaddingBuilder.FillWoodFloor(ctx.X, ctx.Y, ctx.Width, ctx.Height);
@@ -126,15 +154,23 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         {
             int paintX = ctx.Origin.X - DungeonGrid.HorizontalPadding;
             int paintY = ctx.Origin.Y - DungeonGrid.VerticalPadding;
-            TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, paintX, paintY, ctx.Palette.Objects);
+            string sheet = sheets[ctx.Origin];
+            bool plain = sheet != AsepritePath;
 
             var above = ctx.Grid.GetSlot(ctx.Col, ctx.Row - 1);
             var below = ctx.Grid.GetSlot(ctx.Col, ctx.Row + 1);
             bool shaftAbove = above != null && !above.IsEmpty && above.Room is ShaftCell;
             bool shaftBelow = below != null && !below.IsEmpty && below.Room is ShaftCell;
 
-            if (!shaftAbove)
-                PlaceBookshelfArch(ctx.Origin.X + ShelfInset, ctx.Origin.Y);
+            if (plain)
+            {
+                FurnishPlain(ctx, sheet, paintX, paintY);
+            }
+            else
+            {
+                TexGen.PaintAsepriteLayer(SheetLayer.Objects, AsepritePath, paintX, paintY, ctx.Palette.Objects);
+                if (!shaftAbove) PlaceBookshelfArch(ctx.Origin.X + ShelfInset, ctx.Origin.Y);
+            }
 
             if (shaftAbove || shaftBelow)
             {
@@ -147,6 +183,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
                 WorldGen.PlaceObject(rightStripCol, sconceRow, sconceType);
                 return;
             }
+
+            if (plain) return;
 
             int pileBottomY = ctx.Origin.Y + DungeonGrid.CellTileHeight - 1;
             int pileStartX = ctx.Origin.X + 1;
@@ -173,16 +211,148 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
             PlaceMultiBookPiles(pileStartX, pileBottomY, pileSpaceWidth, blockedColumns);
         }
 
-        public override void PlaceSpawns(FurnitureContext ctx, List<SpawnSlot> slots) => HarvestSpawns(ctx, slots, AsepritePath);
+        public override void PlaceSpawns(FurnitureContext ctx, List<SpawnSlot> slots) => HarvestSpawns(ctx, slots, sheets[ctx.Origin]);
+
+        private string RollSheet()
+        {
+            if (OnStairs) return PlainAsepritePath;
+
+            var pool = new WeightedRandom<string>(Main.rand);
+            pool.Add(AsepritePath, 0.5);
+            pool.Add(PlainAsepritePath, 0.3);
+            pool.Add(WindowAsepritePath, 0.2);
+            return pool.Get();
+        }
+
+        private void FurnishPlain(FurnitureContext ctx, string sheet, int paintX, int paintY)
+        {
+            var tableSetup = TableSetupObjects(ctx.Palette);
+            var withoutTable = ctx.Palette.Objects.Where(entry => !tableSetup.ContainsKey(entry.Key)).ToDictionary(entry => entry.Key, entry => entry.Value);
+            TexGen.PaintAsepriteLayer(SheetLayer.Objects, sheet, paintX, paintY, withoutTable);
+            if (OnStairs) return;
+
+            int junkLeft = ctx.Origin.X + JunkLeft;
+            int floorY = ctx.Origin.Y + DungeonGrid.CellTileHeight - 1;
+            int junkPileWidth = 6;
+
+            PlainSetup setup = RollPlainSetup();
+            if (setup == PlainSetup.TableAndChairs)
+                TexGen.PaintAsepriteLayer(SheetLayer.Objects, sheet, paintX, paintY, tableSetup);
+            else if (setup == PlainSetup.JunkPile)
+                WorldGen.PlaceObject(junkLeft + (JunkWidth - junkPileWidth) / 2, floorY, ModContent.TileType<JunkPile>(), true);
+            else
+                PlaceJunk(junkLeft, floorY, setup);
+        }
+
+        private static Dictionary<(byte R, byte G, byte B), TexPlaceFunction> TableSetupObjects(DungeonPalette palette)
+        {
+            int chairType = palette.ObjectType(ModContent.TileType<SmallChair>());
+            return new()
+            {
+                [(62, 60, 38)] = TexPlaceAction.CustomPlaceObject((x, y) => WorldGen.PlaceObject(x, y, Main.rand.NextBool() ? ModContent.TileType<ArchiveTable1>() : ModContent.TileType<ArchiveTablePink>(), true)),
+                [(131, 42, 134)] = TexPlaceAction.PlaceObject(chairType, direction: 1),
+                [(134, 42, 104)] = TexPlaceAction.PlaceObject(chairType),
+                [(75, 105, 47)] = TexPlaceAction.PlaceObject(ModContent.TileType<BookPileTable>()),
+            };
+        }
+
+        private static PlainSetup RollPlainSetup()
+        {
+            var setups = new WeightedRandom<PlainSetup>(Main.rand);
+            setups.Add(PlainSetup.TableAndChairs, 1f);
+            setups.Add(PlainSetup.Books, 0.8f);
+            setups.Add(PlainSetup.Crates, 1.2f);
+            setups.Add(PlainSetup.BooksAndCrates, 1f);
+            setups.Add(PlainSetup.JunkPile, 0.8f);
+            return setups.Get();
+        }
+
+        private static void PlaceJunk(int left, int floorY, PlainSetup setup)
+        {
+            int right = left + JunkWidth;
+            int x = left + Main.rand.Next(2);
+            while (x < right)
+            {
+                bool crates = setup == PlainSetup.Crates || (setup == PlainSetup.BooksAndCrates && Main.rand.NextFloat() < 0.6f);
+                int used = crates ? PlaceCratePile(x, floorY, right - x, booksOnTop: setup == PlainSetup.BooksAndCrates) : PlaceBookStack(x, floorY, right - x);
+                if (used == 0) return;
+
+                x += used + Main.rand.Next(2);
+            }
+        }
+
+        /// <returns>
+        /// The width used, or 0 when <paramref name="room"/> is too narrow.
+        /// </returns>
+        private static int PlaceCratePile(int x, int floorY, int room, bool booksOnTop)
+        {
+            int crateWidth = 3;
+            int crateHeight = 2;
+            int smallCrateWidth = 2;
+            int crateType = ModContent.TileType<BreakableCrate>();
+
+            if (room >= smallCrateWidth && (room < crateWidth || Main.rand.NextBool(5)))
+            {
+                WorldGen.PlaceObject(x, floorY, ModContent.TileType<BreakableCrateSmall>(), true);
+                return smallCrateWidth;
+            }
+
+            if (room < crateWidth) return 0;
+
+            if (room >= 2 * crateWidth && Main.rand.NextBool(3))
+            {
+                WorldGen.PlaceObject(x, floorY, crateType, true);
+                WorldGen.PlaceObject(x + crateWidth, floorY, crateType, true);
+                WorldGen.PlaceObject(x + Main.rand.Next(1, 3), floorY - crateHeight, crateType, true);
+                return 2 * crateWidth;
+            }
+
+            int top = floorY;
+            int crates = Main.rand.Next(1, 4);
+            for (int k = 0; k < crates && WorldGen.PlaceObject(x, top, crateType, true); k++)
+                top -= crateHeight;
+
+            if (booksOnTop && top < floorY && Main.rand.NextBool())
+                StackBooks(x + Main.rand.Next(2), top, RollPileType(), Main.rand.Next(1, 3));
+
+            return crateWidth;
+        }
+
+        /// <returns>
+        /// The width used, or 0 when <paramref name="room"/> is too narrow.
+        /// </returns>
+        private static int PlaceBookStack(int x, int floorY, int room)
+        {
+            int pileWidth = 2;
+            if (room < pileWidth) return 0;
+
+            int pileType = RollPileType();
+            int height = pileType == ModContent.TileType<BreakableBookPile>() ? Main.rand.Next(1, 8) : Main.rand.Next(4, 9);
+            StackBooks(x, floorY, pileType, height);
+            return pileWidth;
+        }
+
+        private static int RollPileType() => Main.rand.NextFloat() < BreakableBookChance ? ModContent.TileType<BreakableBookPile>() : ModContent.TileType<BookPile>();
+
+        /// <returns>
+        /// The row above the top pile placed.
+        /// </returns>
+        private static int StackBooks(int x, int bottomY, int pileType, int height)
+        {
+            int y = bottomY;
+            while (y > bottomY - height && WorldGen.PlaceObject(x, y, pileType, true, Main.rand.Next(4)))
+                y--;
+            return y;
+        }
 
         private static void PlaceBookshelfArch(int x, int y)
         {
             OzempicArchColumn.Place(x, y);
 
             if (Main.rand.NextBool())
-                WorldGen.PlaceObject(x + 1, y + 5, ModContent.TileType<BookPile>(), true, Main.rand.Next(0, 4));
+                WorldGen.PlaceObject(x + 1, y + 5, RollPileType(), true, Main.rand.Next(0, 4));
             if (Main.rand.NextBool())
-                WorldGen.PlaceObject(x + 9, y + 5, ModContent.TileType<BookPile>(), true, Main.rand.Next(0, 4));
+                WorldGen.PlaceObject(x + 9, y + 5, RollPileType(), true, Main.rand.Next(0, 4));
 
             PlaceShelfArchObjects(x + 3, y + 5);
             PlaceShelfArchObjects(x + 5, y + 5);
@@ -200,10 +370,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
                     WorldGen.PlaceObject(x, y, ModContent.TileType<Telescope>());
                     break;
                 case 2:
-                    WorldGen.PlaceObject(x, y, ModContent.TileType<BookPile>(), true, Main.rand.Next(0, 4));
-                    WorldGen.PlaceObject(x, y - 1, ModContent.TileType<BookPile>(), true, Main.rand.Next(0, 4));
-                    if (Main.rand.NextBool())
-                        WorldGen.PlaceObject(x, y - 2, ModContent.TileType<BookPile>(), true, Main.rand.Next(0, 4));
+                    StackBooks(x, y, RollPileType(), Main.rand.Next(2, 4));
                     break;
                 case 3:
                     WorldGen.PlaceObject(x, y, ModContent.TileType<Crates>(), true, Main.rand.Next(0, 3));
@@ -215,14 +382,12 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
         {
             if (stackSize < 1) stackSize = 1;
 
-            bool success = WorldGen.PlaceObject(x, y, ModContent.TileType<BookPile>(), true, Main.rand.Next(0, 4));
-            if (!success) return false;
-
-            for (int i = 1; i < stackSize; i++)
-                WorldGen.PlaceObject(x, y - i, ModContent.TileType<BookPile>(), true, Main.rand.Next(0, 4));
+            int pileType = withCandle ? ModContent.TileType<BookPile>() : RollPileType();
+            int top = StackBooks(x, y, pileType, stackSize);
+            if (top == y) return false;
 
             if (withCandle)
-                WorldGen.PlaceObject(x, y - stackSize, ModContent.TileType<BookCandleholder>(), true);
+                WorldGen.PlaceObject(x, top, ModContent.TileType<BookCandleholder>(), true);
 
             return true;
         }
