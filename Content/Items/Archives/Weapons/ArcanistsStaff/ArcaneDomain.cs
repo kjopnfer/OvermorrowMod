@@ -31,6 +31,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private const float CenterLift = 185f;
 
         public static readonly Color[] Gradient = [new(255, 214, 110), new(255, 96, 194), new(138, 64, 197), new(90, 100, 255)];
+        private static readonly Color[] CoreGradient = [ArcanistsStaff.GemPink, new(138, 64, 197), new(255, 200, 240)];
+
+        private const int SunTeeth = 18;
+        private const int PlanetTeeth = 12;
+        private const int RingTeeth = SunTeeth + 2 * PlanetTeeth;
+        private const int Planets = 3;
 
         private sealed class Spark(Vector2 position, Vector2 velocity, Color color, float size)
         {
@@ -124,8 +130,10 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             List<VertexPositionColorTexture> vertices = [];
             List<Vector2> gear = GearOutline(CircleCenter, (MainPitchRadius - ToothDepth / 2f) * scale, (MainPitchRadius + ToothDepth / 2f) * scale, MainTeeth, spin + twist, sweep);
-            AddGlowLine(vertices, gear, sweep >= 1f, 1.2f, 0.9f * alpha, CircleCenter, flow);
-            AddGlowLine(vertices, Circle(CircleCenter, MainPitchRadius * 0.95f * scale, sweep), sweep >= 1f, 1f, 0.7f * alpha, CircleCenter, flow);
+            AddGlowLine(vertices, gear, sweep >= 1f, 1.2f, 0.9f * alpha, CircleCenter, flow, Gradient);
+            AddGlowLine(vertices, Circle(CircleCenter, MainPitchRadius * 0.95f * scale, sweep), sweep >= 1f, 1f, 0.7f * alpha, CircleCenter, flow, Gradient);
+            AddGlowLine(vertices, Circle(CircleCenter, MainPitchRadius * 0.7f * scale, sweep), sweep >= 1f, 0.9f, 0.6f * alpha, CircleCenter, flow, Gradient);
+            AddPlanetarySet(vertices, MainPitchRadius * 0.6f * scale, age * 0.0015f + twist, sweep, alpha, flow);
             AddHeptagonEdges(vertices, scale, sweep, twist, alpha, flow);
 
             float cornerGlowRadius = 39f;
@@ -137,9 +145,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 corners[k] = corner;
                 ArcanistsStaff.DrawGlow(corner, cornerGlowRadius * scale, Gradient[k % Gradient.Length], 0.4f * alpha);
 
-                List<Vector2> cornerGear = GearOutline(corner, (CornerPitchRadius - ToothDepth / 2f) * scale, (CornerPitchRadius + ToothDepth / 2f) * scale, CornerTeeth, CornerRotation(angle, spin) + twist, 1f);
-                AddGlowLine(vertices, cornerGear, true, 1f, 0.9f * alpha, corner, flow + k);
-                AddGlowLine(vertices, Circle(corner, (CornerPitchRadius - ToothDepth - 3f) * scale, 1f), true, 0.7f, 0.5f * alpha, corner, flow + k);
+                List<Vector2> cornerGear = GearOutline(corner, (CornerPitchRadius - ToothDepth / 2f) * scale, (CornerPitchRadius + ToothDepth / 2f) * scale, CornerTeeth, MeshedRotation(angle, spin, MainTeeth, CornerTeeth) + twist, 1f);
+                AddGlowLine(vertices, cornerGear, true, 1f, 0.9f * alpha, corner, flow + k, Gradient);
+                AddGlowLine(vertices, Circle(corner, (CornerPitchRadius - ToothDepth - 3f) * scale, 1f), true, 0.7f, 0.5f * alpha, corner, flow + k, Gradient);
             }
 
             if (age <= ImpactRingTicks)
@@ -186,12 +194,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             ArcanistsStaff.DrawGlow(gem, 14f + MathF.Sin(age * 0.08f) * 2f, ArcanistsStaff.GemPink, 0.85f);
         }
 
-        private static float CornerRotation(float cornerAngle, float mainRotation)
+        private static float MeshedRotation(float contactAngle, float driverRotation, int driverTeeth, int teeth)
         {
             float meshOffset = 0.2f;
 
-            float mainTeethPassed = (cornerAngle - mainRotation) / (MathHelper.TwoPi / MainTeeth);
-            return cornerAngle + MathHelper.Pi + MathHelper.TwoPi / CornerTeeth * (mainTeethPassed - meshOffset);
+            float driverTeethPassed = (contactAngle - driverRotation) / (MathHelper.TwoPi / driverTeeth);
+            return contactAngle + MathHelper.Pi + MathHelper.TwoPi / teeth * (driverTeethPassed - meshOffset);
         }
 
         private static List<Vector2> GearOutline(Vector2 center, float innerRadius, float outerRadius, int teeth, float rotation, float sweep)
@@ -212,10 +220,41 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             return points;
         }
 
+        private void AddPlanetarySet(List<VertexPositionColorTexture> vertices, float ringPitchRadius, float carrier, float sweep, float alpha, float flow)
+        {
+            float coreToothPitch = MathHelper.TwoPi * ringPitchRadius / RingTeeth;
+            float sunPitchRadius = SunTeeth * coreToothPitch / MathHelper.TwoPi;
+            float planetPitchRadius = PlanetTeeth * coreToothPitch / MathHelper.TwoPi;
+            float depth = coreToothPitch * 0.32f;
+            float planetTooth = MathHelper.TwoPi / PlanetTeeth;
+            float ringTooth = MathHelper.TwoPi / RingTeeth;
+            bool closed = sweep >= 1f;
+
+            float sunRotation = carrier * (1f + RingTeeth / (float)SunTeeth);
+            AddGlowLine(vertices, GearOutline(CircleCenter, sunPitchRadius - depth / 2f, sunPitchRadius + depth / 2f, SunTeeth, sunRotation, sweep), closed, 1f, 0.85f * alpha, CircleCenter, flow, CoreGradient);
+            AddGlowLine(vertices, Circle(CircleCenter, sunPitchRadius * 0.35f, sweep), closed, 0.8f, 0.6f * alpha, CircleCenter, flow, CoreGradient);
+
+            for (int k = 0; k < Planets; k++)
+            {
+                float orbit = carrier + k * MathHelper.TwoPi / Planets;
+                Vector2 planet = CircleCenter + orbit.ToRotationVector2() * (sunPitchRadius + planetPitchRadius);
+                float planetRotation = MeshedRotation(orbit, sunRotation, SunTeeth, PlanetTeeth);
+
+                AddGlowLine(vertices, GearOutline(planet, planetPitchRadius - depth / 2f, planetPitchRadius + depth / 2f, PlanetTeeth, planetRotation, sweep), closed, 1f, 0.85f * alpha, planet, flow + k, CoreGradient);
+                AddGlowLine(vertices, Circle(planet, planetPitchRadius * 0.3f, sweep), closed, 0.8f, 0.6f * alpha, planet, flow + k, CoreGradient);
+            }
+
+            float planetTeethPassed = (carrier - MeshedRotation(carrier, sunRotation, SunTeeth, PlanetTeeth)) / planetTooth;
+            float ringRotation = carrier - ringTooth * (planetTeethPassed - MathF.Floor(planetTeethPassed) + 0.5f);
+            AddGlowLine(vertices, GearOutline(CircleCenter, ringPitchRadius + depth / 2f, ringPitchRadius - depth / 2f, RingTeeth, ringRotation, sweep), closed, 1f, 0.75f * alpha, CircleCenter, -flow, CoreGradient);
+            AddGlowLine(vertices, Circle(CircleCenter, ringPitchRadius + depth / 2f + 6f, sweep), closed, 0.8f, 0.55f * alpha, CircleCenter, -flow, CoreGradient);
+        }
+
         private void AddHeptagonEdges(List<VertexPositionColorTexture> vertices, float scale, float sweep, float twist, float alpha, float flow)
         {
             float cornerDistance = (MainPitchRadius + CornerPitchRadius) * scale;
             float gap = (CornerPitchRadius + ToothDepth + 4f) * scale;
+            float edgeOffset = 16f * scale;
 
             for (int k = 0; k < Corners * sweep; k++)
             {
@@ -223,8 +262,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 Vector2 from = CircleCenter + angle.ToRotationVector2() * cornerDistance;
                 Vector2 to = CircleCenter + (angle + MathHelper.TwoPi / Corners).ToRotationVector2() * cornerDistance;
                 Vector2 along = (to - from).SafeNormalize(Vector2.UnitX);
+                Vector2 outward = ((from + to) / 2f - CircleCenter).SafeNormalize(Vector2.UnitY) * edgeOffset;
 
-                AddGlowLine(vertices, [from + along * gap, to - along * gap], false, 1f, 0.55f * alpha, CircleCenter, flow);
+                AddGlowLine(vertices, [from + along * gap + outward, to - along * gap + outward], false, 1f, 0.55f * alpha, CircleCenter, flow, Gradient);
             }
         }
 
@@ -243,17 +283,17 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             return points;
         }
 
-        private static void AddGlowLine(List<VertexPositionColorTexture> vertices, IReadOnlyList<Vector2> points, bool closed, float width, float alpha, Vector2 center, float flow)
+        private static void AddGlowLine(List<VertexPositionColorTexture> vertices, IReadOnlyList<Vector2> points, bool closed, float width, float alpha, Vector2 center, float flow, Color[] palette)
         {
-            AddStrip(vertices, points, closed, width * 3f, point => FlowingColor(point, center, flow, 0f, alpha * 0.12f));
-            AddStrip(vertices, points, closed, width * 1.2f, point => FlowingColor(point, center, flow, 0.1f, alpha * 0.32f));
-            AddStrip(vertices, points, closed, width * 0.5f, point => FlowingColor(point, center, flow, 0.5f, alpha * 0.85f));
+            AddStrip(vertices, points, closed, width * 3f, point => FlowingColor(point, center, flow, palette, 0f, alpha * 0.12f));
+            AddStrip(vertices, points, closed, width * 1.2f, point => FlowingColor(point, center, flow, palette, 0.1f, alpha * 0.32f));
+            AddStrip(vertices, points, closed, width * 0.5f, point => FlowingColor(point, center, flow, palette, 0.5f, alpha * 0.85f));
         }
 
-        private static Color FlowingColor(Vector2 point, Vector2 center, float flow, float whiten, float alpha)
+        private static Color FlowingColor(Vector2 point, Vector2 center, float flow, Color[] palette, float whiten, float alpha)
         {
             float angle = (point - center).ToRotation();
-            return Color.Lerp(GradientAt(angle - flow), Color.White, whiten) with { A = (byte)(alpha * 255) };
+            return Color.Lerp(GradientAt(palette, angle - flow), Color.White, whiten) with { A = (byte)(alpha * 255) };
         }
 
         private static void AddStrip(List<VertexPositionColorTexture> vertices, IReadOnlyList<Vector2> points, bool closed, float halfWidth, Func<Vector2, Color> colorAt)
@@ -287,11 +327,11 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             }
         }
 
-        private static Color GradientAt(float angle)
+        private static Color GradientAt(Color[] palette, float angle)
         {
-            float position = (angle / MathHelper.TwoPi % 1f + 1f) % 1f * Gradient.Length;
+            float position = (angle / MathHelper.TwoPi % 1f + 1f) % 1f * palette.Length;
             int index = (int)position;
-            return Color.Lerp(Gradient[index % Gradient.Length], Gradient[(index + 1) % Gradient.Length], position - index);
+            return Color.Lerp(palette[index % palette.Length], palette[(index + 1) % palette.Length], position - index);
         }
 
         private static void DrawPrimitives(List<VertexPositionColorTexture> vertices)
