@@ -16,7 +16,7 @@ using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.Archives.Weapons
 {
-    [Loot<ArchivePool>(ItemType.Magic, Rarity.Rare)]
+    [Loot<ArchivePool>(ItemType.Magic, Rarity.Epic)]
     public class ArcanistsStaff : ModItem, ITooltipEntities
     {
         public override string Texture => AssetDirectory.ArchiveItems + Name;
@@ -48,7 +48,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Item.noMelee = true;
             Item.noUseGraphic = true;
             Item.DamageType = DamageClass.Magic;
-            Item.rare = ItemRarityID.Blue;
+            Item.rare = ItemRarityID.Green;
             Item.value = Item.sellPrice(gold: 1);
 
             Item.shoot = ModContent.ProjectileType<ArcanistsStaffHeld>();
