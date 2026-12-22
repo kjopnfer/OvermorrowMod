@@ -59,6 +59,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private int age;
         private int unattended;
+        private float manaOwed;
         private readonly List<Spark> sparks = [];
 
         private Player Owner => Main.player[Projectile.owner];
@@ -68,6 +69,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private bool Imploding => ImplodeTimer > 0f;
 
         public bool StaffPlanted { get; private set; } = true;
+
+        public bool Powered { get; private set; }
 
         private Vector2 CircleCenter => Projectile.Center - new Vector2(0f, CenterLift);
 
@@ -96,6 +99,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public void Implode()
         {
+            Powered = false;
             ImplodeTimer = 1f;
             Projectile.netUpdate = true;
         }
@@ -134,9 +138,28 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (age == 1)
                 Owner.AddBuff(buffType, 2);
 
-            unattended = Contains(Owner.Center) ? 0 : unattended + 1;
+            Powered = Contains(Owner.Center) && Owner.statMana > 0 && PayUpkeep();
+            if (Powered)
+                Owner.manaRegenDelay = (int)Owner.maxRegenDelay;
+
+            unattended = Powered ? 0 : unattended + 1;
             if (unattended >= UnattendedTicks || !Owner.HasBuff(buffType))
                 Implode();
+        }
+
+        private bool PayUpkeep()
+        {
+            float manaPerTick = 0.05f;
+
+            manaOwed += manaPerTick;
+            while (manaOwed >= 1f)
+            {
+                manaOwed--;
+                if (!Owner.CheckMana(1, pay: true))
+                    return false;
+            }
+
+            return true;
         }
 
         private bool Contains(Vector2 point)

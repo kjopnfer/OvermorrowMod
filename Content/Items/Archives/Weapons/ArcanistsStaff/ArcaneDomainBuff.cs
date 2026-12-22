@@ -16,14 +16,19 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override void Update(Player player, ref int buffIndex)
         {
-            if (ArcaneDomain.FindOwnedBy(player) != null)
+            int defense = 8;
+
+            ArcaneDomain domain = ArcaneDomain.FindOwnedBy(player);
+            if (domain == null)
             {
-                player.buffTime[buffIndex] = 2;
+                player.DelBuff(buffIndex);
+                buffIndex--;
                 return;
             }
 
-            player.DelBuff(buffIndex);
-            buffIndex--;
+            player.buffTime[buffIndex] = 2;
+            if (domain.Powered)
+                player.statDefense += defense;
         }
     }
 }
