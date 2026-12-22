@@ -1,0 +1,253 @@
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using OvermorrowMod.Common;
+using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Core;
+using System;
+using System.Collections.Generic;
+using Terraria;
+using Terraria.Audio;
+using Terraria.Graphics.CameraModifiers;
+using Terraria.ModLoader;
+
+namespace OvermorrowMod.Content.Items.Archives.Weapons
+{
+    public class ArcaneDomain : ModProjectile
+    {
+        public override string Texture => AssetDirectory.Empty;
+
+        private const float Radius = 328f;
+        private const float CornerPitchRadius = 33f;
+        private const int CornerTeeth = 12;
+        private const float ToothDepth = 6f;
+
+        private static readonly float ToothPitch = MathHelper.TwoPi * CornerPitchRadius / CornerTeeth;
+        private static readonly int MainTeeth = (int)MathF.Round(MathHelper.TwoPi * (Radius - CornerPitchRadius) / ToothPitch);
+        private static readonly float MainPitchRadius = MainTeeth * ToothPitch / MathHelper.TwoPi;
+
+        private const float CenterLift = 235f;
+
+        public static readonly Color[] Gradient = [new(255, 214, 110), new(255, 96, 194), new(138, 64, 197), new(90, 100, 255)];
+
+        private sealed class Spark(Vector2 position, Vector2 velocity, Color color, float size)
+        {
+            public const int Lifetime = 30;
+
+            public Vector2 Position = position;
+            public Vector2 Velocity = velocity;
+            public readonly Color Color = color;
+            public readonly float Size = size;
+            public int Life = Lifetime;
+        }
+
+        private const int ImpactRingTicks = 18;
+
+        private int age;
+        private readonly List<Spark> sparks = [];
+
+        public bool StaffPlanted { get; private set; } = true;
+
+        private Vector2 CircleCenter => Projectile.Center - new Vector2(0f, CenterLift);
+
+        public void RecallStaff() => StaffPlanted = false;
+
+        public static ArcaneDomain FindOwnedBy(Player player)
+        {
+            foreach (Projectile projectile in Main.ActiveProjectiles)
+            {
+                if (projectile.owner == player.whoAmI && projectile.ModProjectile is ArcaneDomain domain)
+                    return domain;
+            }
+
+            return null;
+        }
+
+        public override void SetDefaults()
+        {
+            Projectile.width = 16;
+            Projectile.height = 16;
+            Projectile.penetrate = -1;
+            Projectile.tileCollide = false;
+            Projectile.ignoreWater = true;
+            Projectile.hide = true;
+            Projectile.timeLeft = 1800;
+        }
+
+        public override void AI()
+        {
+            age++;
+            if (age == 1)
+                Impact();
+
+            foreach (Spark spark in sparks)
+            {
+                spark.Position += spark.Velocity;
+                spark.Velocity.X *= 0.96f;
+                spark.Velocity.Y += 0.12f;
+                spark.Life--;
+            }
+
+            sparks.RemoveAll(spark => spark.Life <= 0);
+        }
+
+        private void Impact()
+        {
+            SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/WaxheadStomp") { Volume = 0.8f, Pitch = 0.2f }, Projectile.Center);
+            Main.instance.CameraModifiers.Add(new PunchCameraModifier(Projectile.Center, Vector2.UnitY, 7f, 20f, 14, 1000f));
+
+            if (Main.dedServ)
+                return;
+
+            for (int i = 0; i < 26; i++)
+            {
+                Vector2 velocity = Main.rand.NextFloat(MathHelper.Pi, MathHelper.TwoPi).ToRotationVector2() * Main.rand.NextFloat(1f, 4f);
+                sparks.Add(new Spark(Projectile.Center, velocity, Gradient[i % 3], Main.rand.NextFloat(1f, 2.4f)));
+            }
+        }
+
+        public override void DrawBehind(int index, List<int> behindNPCsAndTiles, List<int> behindNPCs, List<int> behindProjectiles, List<int> overPlayers, List<int> overWiresUI) => behindNPCs.Add(index);
+
+        public override bool PreDraw(ref Color lightColor)
+        {
+            int openTicks = 45;
+            float open = EasingUtils.EaseOutCubic(Math.Min(1f, age / (float)openTicks));
+            float scale = MathHelper.Lerp(0.72f, 1f, open);
+            float sweep = Math.Min(1f, open * 1.25f);
+            float twist = (1f - open) * 1.6f;
+            float alpha = Math.Min(1f, age / 10f);
+
+            float spin = age * 0.0025f;
+            float flow = age * 0.006f;
+
+            List<Vector2> gear = GearOutline((MainPitchRadius - ToothDepth / 2f) * scale, (MainPitchRadius + ToothDepth / 2f) * scale, MainTeeth, spin + twist, sweep);
+            List<VertexPositionColorTexture> vertices = [];
+            AddGlowLine(vertices, gear, sweep >= 1f, 1.2f, 0.9f * alpha, flow);
+
+            if (age <= ImpactRingTicks)
+            {
+                float ringFade = 1f - age / (float)ImpactRingTicks;
+                Color ringColor = Gradient[0] with { A = (byte)(ringFade * 0.8f * 255) };
+                AddStrip(vertices, Circle(Projectile.Center - new Vector2(0f, 4f), 6f + 9f * age), true, 0.75f, _ => ringColor);
+            }
+
+            Main.spriteBatch.End();
+            DrawPrimitives(vertices);
+            Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
+
+            if (StaffPlanted)
+                DrawPlantedStaff();
+
+            foreach (Spark spark in sparks)
+                ArcanistsStaff.DrawGlow(spark.Position, spark.Size * 3f, spark.Color, 0.9f * spark.Life / Spark.Lifetime);
+
+            return false;
+        }
+
+        private void DrawPlantedStaff()
+        {
+            float lean = 86f;
+            int direction = (int)Projectile.ai[0];
+            Vector2 butt = Projectile.Center + new Vector2(0f, 8f);
+            Vector2 gem = butt + ArcanistsStaff.Offset(ArcanistsStaff.Butt, ArcanistsStaff.Gem, lean, direction);
+
+            ArcanistsStaff.DrawStaff(butt, ArcanistsStaff.Butt, lean, direction, Lighting.GetColor(gem.ToTileCoordinates()));
+            ArcanistsStaff.DrawGlow(gem, 14f + MathF.Sin(age * 0.08f) * 2f, ArcanistsStaff.GemPink, 0.85f);
+        }
+
+        private List<Vector2> GearOutline(float innerRadius, float outerRadius, int teeth, float rotation, float sweep)
+        {
+            float toothAngle = MathHelper.TwoPi / teeth;
+            int drawnTeeth = (int)MathF.Ceiling(teeth * sweep);
+
+            List<Vector2> points = [];
+            for (int i = 0; i < drawnTeeth; i++)
+            {
+                float angle = rotation + i * toothAngle;
+                points.Add(CircleCenter + angle.ToRotationVector2() * innerRadius);
+                points.Add(CircleCenter + (angle + toothAngle * 0.2f).ToRotationVector2() * outerRadius);
+                points.Add(CircleCenter + (angle + toothAngle * 0.5f).ToRotationVector2() * outerRadius);
+                points.Add(CircleCenter + (angle + toothAngle * 0.7f).ToRotationVector2() * innerRadius);
+            }
+
+            return points;
+        }
+
+        private static List<Vector2> Circle(Vector2 center, float radius)
+        {
+            int segments = 48;
+
+            List<Vector2> points = [];
+            for (int i = 0; i < segments; i++)
+                points.Add(center + (MathHelper.TwoPi * i / segments).ToRotationVector2() * radius);
+
+            return points;
+        }
+
+        private void AddGlowLine(List<VertexPositionColorTexture> vertices, IReadOnlyList<Vector2> points, bool closed, float width, float alpha, float flow)
+        {
+            AddStrip(vertices, points, closed, width * 3f, point => FlowingColor(point, flow, 0f, alpha * 0.12f));
+            AddStrip(vertices, points, closed, width * 1.2f, point => FlowingColor(point, flow, 0.1f, alpha * 0.32f));
+            AddStrip(vertices, points, closed, width * 0.5f, point => FlowingColor(point, flow, 0.5f, alpha * 0.85f));
+        }
+
+        private Color FlowingColor(Vector2 point, float flow, float whiten, float alpha)
+        {
+            float angle = (point - CircleCenter).ToRotation();
+            return Color.Lerp(GradientAt(angle - flow), Color.White, whiten) with { A = (byte)(alpha * 255) };
+        }
+
+        private static void AddStrip(List<VertexPositionColorTexture> vertices, IReadOnlyList<Vector2> points, bool closed, float halfWidth, Func<Vector2, Color> colorAt)
+        {
+            int count = points.Count;
+            Vector2[] left = new Vector2[count];
+            Vector2[] right = new Vector2[count];
+            Color[] colors = new Color[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 previous = closed || i > 0 ? points[(i - 1 + count) % count] : points[i];
+                Vector2 next = closed || i < count - 1 ? points[(i + 1) % count] : points[i];
+                Vector2 tangent = (next - previous).SafeNormalize(Vector2.UnitX);
+                Vector2 side = new Vector2(-tangent.Y, tangent.X) * halfWidth;
+                left[i] = points[i] + side;
+                right[i] = points[i] - side;
+                colors[i] = colorAt(points[i]);
+            }
+
+            int segments = closed ? count : count - 1;
+            for (int i = 0; i < segments; i++)
+            {
+                int j = (i + 1) % count;
+                vertices.Add(new(new Vector3(left[i], 0f), colors[i], Vector2.Zero));
+                vertices.Add(new(new Vector3(right[i], 0f), colors[i], Vector2.Zero));
+                vertices.Add(new(new Vector3(left[j], 0f), colors[j], Vector2.Zero));
+                vertices.Add(new(new Vector3(right[i], 0f), colors[i], Vector2.Zero));
+                vertices.Add(new(new Vector3(right[j], 0f), colors[j], Vector2.Zero));
+                vertices.Add(new(new Vector3(left[j], 0f), colors[j], Vector2.Zero));
+            }
+        }
+
+        private static Color GradientAt(float angle)
+        {
+            float position = (angle / MathHelper.TwoPi % 1f + 1f) % 1f * Gradient.Length;
+            int index = (int)position;
+            return Color.Lerp(Gradient[index % Gradient.Length], Gradient[(index + 1) % Gradient.Length], position - index);
+        }
+
+        private static void DrawPrimitives(List<VertexPositionColorTexture> vertices)
+        {
+            if (vertices.Count == 0)
+                return;
+
+            Effect effect = OvermorrowModFile.Instance.TrailShader.Value;
+            Matrix toScreen = Matrix.CreateTranslation(-Main.screenPosition.X, -Main.screenPosition.Y, 0f);
+            effect.Parameters["WorldViewProjection"].SetValue(toScreen * Main.GameViewMatrix.TransformationMatrix * Matrix.CreateOrthographicOffCenter(0, Main.screenWidth, Main.screenHeight, 0, -1, 1));
+            effect.CurrentTechnique.Passes["Basic"].Apply();
+
+            GraphicsDevice device = Main.instance.GraphicsDevice;
+            device.BlendState = BlendState.Additive;
+            device.RasterizerState = RasterizerState.CullNone;
+            device.DrawUserPrimitives(PrimitiveType.TriangleList, vertices.ToArray(), 0, vertices.Count / 3);
+        }
+    }
+}

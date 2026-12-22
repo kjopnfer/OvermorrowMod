@@ -1106,6 +1106,11 @@ Items: {
 			'''
 	}
 
+	ArcanistsStaff: {
+		DisplayName: Arcanist's Staff
+		Tooltip: Slam it down to raise a clockwork domain
+	}
+
 	Pentacle: {
 		DisplayName: Pentacle
 		Tooltip: Enchants the accessory in the slot above, increasing every number on it by {EnchantBonus}
@@ -1690,6 +1695,8 @@ Projectiles: {
 	RazorgleamShuriken.DisplayName: Razorgleam Star
 	RazorgleamSaw.DisplayName: Razorgleam Saw
 	RazorgleamPiece.DisplayName: Razorgleam Piece
+	ArcanistsStaffHeld.DisplayName: Arcanist's Staff
+	ArcaneDomain.DisplayName: Arcane Domain
 	FireballHeld.DisplayName: Fireball
 	FireballShot.DisplayName: Fireball
 	FireballBlast.DisplayName: Fireball Blast
