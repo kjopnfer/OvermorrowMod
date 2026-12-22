@@ -219,6 +219,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
                 cornerFire[k] = CornerFireTicks;
                 cornerFlash[k] = FlashTicks;
+                if (!Main.dedServ)
+                    DomainBolt.EmitPulse(corner, Gradient[k % Gradient.Length], 1.6f);
+
                 if (Projectile.owner == Main.myPlayer)
                     FireBolt(k, corner, target);
             }

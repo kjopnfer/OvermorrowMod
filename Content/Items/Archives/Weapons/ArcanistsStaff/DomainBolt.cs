@@ -64,23 +64,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (Main.dedServ)
                 return;
 
-            ParticleEmitter.EmitWorld(new ParticleSpec
-            {
-                Count = 1,
-                SpeedMin = 0f,
-                SpeedMax = 0f,
-                LifetimeMin = 18,
-                LifetimeMax = 22,
-                StartScaleMin = 0.08f,
-                StartScaleMax = 0.1f,
-                EndScale = 0.22f,
-                ScaleEasing = ParticleEasing.EaseOut,
-                AlphaFadeOutFrac = 0.85f,
-                StartColor = Color.White,
-                EndColor = BoltColor,
-                Orientation = ParticleOrientation.Fixed,
-                Texture = "pulse",
-            }, Projectile.Center);
+            EmitPulse(Projectile.Center, BoltColor, 1f);
 
             ParticleEmitter.EmitWorld(new ParticleSpec
             {
@@ -96,6 +80,27 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 EndColor = BoltColor,
                 RotationOffsetDeg = 90f,
             }, Projectile.Center);
+        }
+
+        public static void EmitPulse(Vector2 position, Color color, float size)
+        {
+            ParticleEmitter.EmitWorld(new ParticleSpec
+            {
+                Count = 1,
+                SpeedMin = 0f,
+                SpeedMax = 0f,
+                LifetimeMin = 18,
+                LifetimeMax = 22,
+                StartScaleMin = 0.08f * size,
+                StartScaleMax = 0.1f * size,
+                EndScale = 0.22f * size,
+                ScaleEasing = ParticleEasing.EaseOut,
+                AlphaFadeOutFrac = 0.85f,
+                StartColor = Color.White,
+                EndColor = color,
+                Orientation = ParticleOrientation.Fixed,
+                Texture = "pulse",
+            }, position);
         }
 
         public override bool PreDraw(ref Color lightColor)
