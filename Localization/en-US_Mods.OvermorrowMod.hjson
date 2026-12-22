@@ -385,7 +385,7 @@ Buffs: {
 	}
 
 	ArcaneDomainBuff: {
-		DisplayName: Arcane Domain
+		DisplayName: Clockwork Domain
 		Description: Right click to cancel your domain
 	}
 }
@@ -422,6 +422,17 @@ TooltipEntities: {
 	ArcanePulse: {
 		DisplayName: Arcane Pulse
 		Description.Line0: • Hits nearby enemies, dealing strong knockback
+	}
+
+	ClockworkDomain: {
+		DisplayName: Clockwork Domain
+
+		Description: {
+			Line0: • While inside this domain, gain increased defense but at the cost of mana
+			Line1: • The circle attacks any enemies that enter it
+			Line2: • While out of range of the domain, it becomes inactive
+			Line3: • Right click the buff to cancel your domain
+		}
 	}
 
 	ArcanistsHammer: {
@@ -1113,7 +1124,7 @@ Items: {
 
 	ArcanistsStaff: {
 		DisplayName: Arcanist's Staff
-		Tooltip: Slam it down to raise a clockwork domain
+		Tooltip: Hold down attack to create a <Projectile:Clockwork Domain>
 	}
 
 	Pentacle: {
@@ -1701,7 +1712,7 @@ Projectiles: {
 	RazorgleamSaw.DisplayName: Razorgleam Saw
 	RazorgleamPiece.DisplayName: Razorgleam Piece
 	ArcanistsStaffHeld.DisplayName: Arcanist's Staff
-	ArcaneDomain.DisplayName: Arcane Domain
+	ArcaneDomain.DisplayName: Clockwork Domain
 	DomainBolt.DisplayName: Domain Bolt
 	DomainPulse.DisplayName: Domain Pulse
 	FireballHeld.DisplayName: Fireball

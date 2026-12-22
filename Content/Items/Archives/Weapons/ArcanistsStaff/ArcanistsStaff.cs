@@ -1,18 +1,23 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
+using OvermorrowMod.Common.Tooltips;
+using OvermorrowMod.Core.Interfaces;
 using OvermorrowMod.Core.Loot;
 using OvermorrowMod.Core.Loot.Pools;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.Archives.Weapons
 {
     [Loot<ArchivePool>(ItemType.Magic, Rarity.Rare)]
-    public class ArcanistsStaff : ModItem
+    public class ArcanistsStaff : ModItem, ITooltipEntities
     {
         public override string Texture => AssetDirectory.ArchiveItems + Name;
 
@@ -21,6 +26,13 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         public static readonly Vector2 Gem = new(38, 25);
 
         public static readonly Color GemPink = new(255, 96, 194);
+
+        public List<TooltipEntity> TooltipObjects()
+        {
+            string path = LocalizationPath.TooltipEntities + "ClockworkDomain";
+            string[] description = [.. Enumerable.Range(0, 4).Select(line => Language.GetTextValue($"{path}.Description.Line{line}"))];
+            return [TooltipEntity.CreateProjectileTooltip(Language.GetTextValue(path + ".DisplayName"), description, Item.damage, DamageClass.Magic)];
+        }
 
         public override void SetDefaults()
         {
