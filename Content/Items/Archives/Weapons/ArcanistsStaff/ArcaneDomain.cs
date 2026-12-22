@@ -23,6 +23,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private const int Corners = 7;
         private const int RuneSize = 22;
         private const int RuneColumns = 5;
+        private const int BandRunes = 14;
 
         private static readonly float ToothPitch = MathHelper.TwoPi * CornerPitchRadius / CornerTeeth;
         private static readonly int MainTeeth = (int)MathF.Round(MathHelper.TwoPi * (Radius - CornerPitchRadius) / ToothPitch);
@@ -32,6 +33,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public static readonly Color[] Gradient = [new(255, 214, 110), new(255, 96, 194), new(138, 64, 197), new(90, 100, 255)];
         private static readonly Color[] CoreGradient = [ArcanistsStaff.GemPink, new(138, 64, 197), new(255, 200, 240)];
+        private static readonly Color RuneGlow = new(255, 107, 242);
 
         private const int SunTeeth = 18;
         private const int PlanetTeeth = 12;
@@ -145,6 +147,13 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             AddPlanetarySet(vertices, MainPitchRadius * 0.6f * scale, age * 0.0015f + twist, sweep, alpha, flow);
             AddHeptagonEdges(vertices, scale, sweep, twist, alpha, flow);
 
+            float bandTurn = -age * 0.0015f + twist;
+            for (int i = 0; i < BandRunes * sweep; i++)
+            {
+                Vector2 direction = (bandTurn + (i + 0.5f) * MathHelper.TwoPi / BandRunes).ToRotationVector2();
+                AddGlowLine(vertices, [CircleCenter + direction * MainPitchRadius * 0.735f * scale, CircleCenter + direction * MainPitchRadius * 0.915f * scale], false, 0.9f, 0.6f * alpha, CircleCenter, flow, Gradient);
+            }
+
             Vector2[] corners = new Vector2[Corners];
             for (int k = 0; k < Corners; k++)
             {
@@ -169,6 +178,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             DrawPrimitives(vertices, BlendState.Additive);
             Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
 
+            DrawRuneBand(bandTurn, scale, sweep, alpha);
             DrawCorners(corners, scale, alpha);
 
             if (StaffPlanted)
@@ -180,18 +190,40 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             return false;
         }
 
+        private void DrawRuneBand(float turn, float scale, float sweep, float alpha)
+        {
+            int glintPeriod = 300;
+            int glintTicks = 40;
+            int glintStagger = 10;
+
+            for (int i = 0; i < BandRunes * sweep; i++)
+            {
+                Vector2 position = CircleCenter + (turn + i * MathHelper.TwoPi / BandRunes).ToRotationVector2() * MainPitchRadius * 0.8f * scale;
+                int glintTick = ((age - i * glintStagger) % glintPeriod + glintPeriod) % glintPeriod;
+                float glint = glintTick < glintTicks ? MathF.Sin(MathHelper.Pi * glintTick / glintTicks) : 0f;
+
+                ArcanistsStaff.DrawGlow(position, (15f + 8f * glint) * scale, RuneGlow, (0.3f + 0.5f * glint) * alpha);
+                DrawRune(i % RuneColumns, position, Color.White * alpha);
+                DrawRune(i % RuneColumns, position, Color.White with { A = 0 } * (glint * 0.6f * alpha));
+            }
+        }
+
         private static void DrawCorners(Vector2[] corners, float scale, float alpha)
         {
-            Texture2D runes = ModContent.Request<Texture2D>(AssetDirectory.ArchiveItems + "ArcaneRunes").Value;
             float glowRadius = 39f;
 
             for (int k = 0; k < corners.Length; k++)
             {
                 ArcanistsStaff.DrawGlow(corners[k], glowRadius * scale, Gradient[k % Gradient.Length], 0.4f * alpha);
-
-                Rectangle frame = new(k % RuneColumns * RuneSize, 0, RuneSize, RuneSize);
-                Main.EntitySpriteDraw(runes, (corners[k] - Main.screenPosition).Floor(), frame, Color.White * alpha, 0f, frame.Size() / 2f, 1f, SpriteEffects.None);
+                DrawRune(k % RuneColumns, corners[k], Color.White * alpha);
             }
+        }
+
+        private static void DrawRune(int column, Vector2 position, Color color)
+        {
+            Texture2D runes = ModContent.Request<Texture2D>(AssetDirectory.ArchiveItems + "ArcaneRunes").Value;
+            Rectangle frame = new(column * RuneSize, 0, RuneSize, RuneSize);
+            Main.EntitySpriteDraw(runes, (position - Main.screenPosition).Floor(), frame, color, 0f, frame.Size() / 2f, 1f, SpriteEffects.None);
         }
 
         private void DrawPlantedStaff()
