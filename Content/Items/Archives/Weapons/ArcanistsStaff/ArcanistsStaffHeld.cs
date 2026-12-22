@@ -5,7 +5,6 @@ using OvermorrowMod.Core.Items;
 using System;
 using System.Collections.Generic;
 using Terraria;
-using Terraria.Audio;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.Archives.Weapons
@@ -169,9 +168,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private void UpdateSlam()
         {
             int slamTicks = 5;
-
-            if (timer == 1)
-                SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/Woosh2") { Volume = 0.7f, Pitch = -0.3f }, Owner.Center);
 
             float slam = EasingUtils.EaseInCubic(timer / (float)slamTicks);
             armAngle = MathHelper.Lerp(startArmAngle, SlamArmAngle, slam);

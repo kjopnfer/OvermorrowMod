@@ -10,6 +10,7 @@ using System.Linq;
 using Terraria;
 using Terraria.Audio;
 using Terraria.Graphics.CameraModifiers;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.Archives.Weapons
@@ -219,6 +220,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
                 cornerFire[k] = CornerFireTicks;
                 cornerFlash[k] = FlashTicks;
+                SoundEngine.PlaySound(SoundID.Item8 with { Volume = 0.35f, Pitch = 0.4f, PitchVariance = 0.15f, MaxInstances = 3 }, corner);
                 if (!Main.dedServ)
                     DomainBolt.EmitPulse(corner, Gradient[k % Gradient.Length], 1.6f);
 
@@ -231,6 +233,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             pulseTimer = pulseEvery;
             pulseAge = 0;
+            SoundEngine.PlaySound(SoundID.DD2_WitherBeastAuraPulse with { MaxInstances = 2 }, CircleCenter);
             if (Projectile.owner == Main.myPlayer)
                 SpawnAttack(ModContent.ProjectileType<DomainPulse>(), CircleCenter, Vector2.Zero, 0.5f, Projectile.knockBack);
         }
@@ -291,7 +294,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private void Impact()
         {
-            SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/WaxheadStomp") { Volume = 0.8f, Pitch = 0.2f }, Projectile.Center);
+            SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/MagicAppear") { Volume = 0.8f, Pitch = -0.2f }, CircleCenter);
+            SoundEngine.PlaySound(SoundID.DD2_EtherianPortalOpen with { Volume = 0.7f }, CircleCenter);
             Main.instance.CameraModifiers.Add(new PunchCameraModifier(Projectile.Center, Vector2.UnitY, 7f, 20f, 14, 1000f));
 
             if (Main.dedServ)
