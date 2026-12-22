@@ -11,7 +11,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         public override void SetStaticDefaults()
         {
             Main.buffNoSave[Type] = true;
-            Main.buffNoTimeDisplay[Type] = true;
         }
 
         public override void Update(Player player, ref int buffIndex)
@@ -26,7 +25,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 return;
             }
 
-            player.buffTime[buffIndex] = 2;
+            player.buffTime[buffIndex] = domain.TicksLeft;
             if (domain.Powered)
                 player.statDefense += defense;
         }

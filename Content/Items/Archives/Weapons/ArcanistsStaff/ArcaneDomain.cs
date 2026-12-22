@@ -86,6 +86,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public bool Powered { get; private set; }
 
+        public int TicksLeft => UnattendedTicks - unattended;
+
         private Vector2 CircleCenter => Projectile.Center - new Vector2(0f, CenterLift);
 
         public void RecallStaff() => StaffPlanted = false;
