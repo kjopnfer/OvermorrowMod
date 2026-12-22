@@ -20,12 +20,15 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private const float CornerPitchRadius = 33f;
         private const int CornerTeeth = 12;
         private const float ToothDepth = 6f;
+        private const int Corners = 7;
+        private const int RuneSize = 22;
+        private const int RuneColumns = 5;
 
         private static readonly float ToothPitch = MathHelper.TwoPi * CornerPitchRadius / CornerTeeth;
         private static readonly int MainTeeth = (int)MathF.Round(MathHelper.TwoPi * (Radius - CornerPitchRadius) / ToothPitch);
         private static readonly float MainPitchRadius = MainTeeth * ToothPitch / MathHelper.TwoPi;
 
-        private const float CenterLift = 235f;
+        private const float CenterLift = 185f;
 
         public static readonly Color[] Gradient = [new(255, 214, 110), new(255, 96, 194), new(138, 64, 197), new(90, 100, 255)];
 
@@ -119,9 +122,23 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             float spin = age * 0.0025f;
             float flow = age * 0.006f;
 
-            List<Vector2> gear = GearOutline((MainPitchRadius - ToothDepth / 2f) * scale, (MainPitchRadius + ToothDepth / 2f) * scale, MainTeeth, spin + twist, sweep);
             List<VertexPositionColorTexture> vertices = [];
-            AddGlowLine(vertices, gear, sweep >= 1f, 1.2f, 0.9f * alpha, flow);
+            List<Vector2> gear = GearOutline(CircleCenter, (MainPitchRadius - ToothDepth / 2f) * scale, (MainPitchRadius + ToothDepth / 2f) * scale, MainTeeth, spin + twist, sweep);
+            AddGlowLine(vertices, gear, sweep >= 1f, 1.2f, 0.9f * alpha, CircleCenter, flow);
+
+            float cornerGlowRadius = 39f;
+            Vector2[] corners = new Vector2[Corners];
+            for (int k = 0; k < Corners; k++)
+            {
+                float angle = -MathHelper.PiOver2 + k * MathHelper.TwoPi / Corners;
+                Vector2 corner = CircleCenter + (angle + twist).ToRotationVector2() * (MainPitchRadius + CornerPitchRadius) * scale;
+                corners[k] = corner;
+                ArcanistsStaff.DrawGlow(corner, cornerGlowRadius * scale, Gradient[k % Gradient.Length], 0.4f * alpha);
+
+                List<Vector2> cornerGear = GearOutline(corner, (CornerPitchRadius - ToothDepth / 2f) * scale, (CornerPitchRadius + ToothDepth / 2f) * scale, CornerTeeth, CornerRotation(angle, spin) + twist, 1f);
+                AddGlowLine(vertices, cornerGear, true, 1f, 0.9f * alpha, corner, flow + k);
+                AddGlowLine(vertices, Circle(corner, (CornerPitchRadius - ToothDepth - 3f) * scale), true, 0.7f, 0.5f * alpha, corner, flow + k);
+            }
 
             if (age <= ImpactRingTicks)
             {
@@ -134,6 +151,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             DrawPrimitives(vertices);
             Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
 
+            DrawCornerRunes(corners, alpha);
+
             if (StaffPlanted)
                 DrawPlantedStaff();
 
@@ -141,6 +160,17 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 ArcanistsStaff.DrawGlow(spark.Position, spark.Size * 3f, spark.Color, 0.9f * spark.Life / Spark.Lifetime);
 
             return false;
+        }
+
+        private static void DrawCornerRunes(Vector2[] corners, float alpha)
+        {
+            Texture2D runes = ModContent.Request<Texture2D>(AssetDirectory.ArchiveItems + "ArcaneRunes").Value;
+
+            for (int k = 0; k < corners.Length; k++)
+            {
+                Rectangle frame = new(k % RuneColumns * RuneSize, 0, RuneSize, RuneSize);
+                Main.EntitySpriteDraw(runes, (corners[k] - Main.screenPosition).Floor(), frame, Color.White * alpha, 0f, frame.Size() / 2f, 1f, SpriteEffects.None);
+            }
         }
 
         private void DrawPlantedStaff()
@@ -154,7 +184,15 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             ArcanistsStaff.DrawGlow(gem, 14f + MathF.Sin(age * 0.08f) * 2f, ArcanistsStaff.GemPink, 0.85f);
         }
 
-        private List<Vector2> GearOutline(float innerRadius, float outerRadius, int teeth, float rotation, float sweep)
+        private static float CornerRotation(float cornerAngle, float mainRotation)
+        {
+            float meshOffset = 0.2f;
+
+            float mainTeethPassed = (cornerAngle - mainRotation) / (MathHelper.TwoPi / MainTeeth);
+            return cornerAngle + MathHelper.Pi + MathHelper.TwoPi / CornerTeeth * (mainTeethPassed - meshOffset);
+        }
+
+        private static List<Vector2> GearOutline(Vector2 center, float innerRadius, float outerRadius, int teeth, float rotation, float sweep)
         {
             float toothAngle = MathHelper.TwoPi / teeth;
             int drawnTeeth = (int)MathF.Ceiling(teeth * sweep);
@@ -163,10 +201,10 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             for (int i = 0; i < drawnTeeth; i++)
             {
                 float angle = rotation + i * toothAngle;
-                points.Add(CircleCenter + angle.ToRotationVector2() * innerRadius);
-                points.Add(CircleCenter + (angle + toothAngle * 0.2f).ToRotationVector2() * outerRadius);
-                points.Add(CircleCenter + (angle + toothAngle * 0.5f).ToRotationVector2() * outerRadius);
-                points.Add(CircleCenter + (angle + toothAngle * 0.7f).ToRotationVector2() * innerRadius);
+                points.Add(center + angle.ToRotationVector2() * innerRadius);
+                points.Add(center + (angle + toothAngle * 0.2f).ToRotationVector2() * outerRadius);
+                points.Add(center + (angle + toothAngle * 0.5f).ToRotationVector2() * outerRadius);
+                points.Add(center + (angle + toothAngle * 0.7f).ToRotationVector2() * innerRadius);
             }
 
             return points;
@@ -183,16 +221,16 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             return points;
         }
 
-        private void AddGlowLine(List<VertexPositionColorTexture> vertices, IReadOnlyList<Vector2> points, bool closed, float width, float alpha, float flow)
+        private static void AddGlowLine(List<VertexPositionColorTexture> vertices, IReadOnlyList<Vector2> points, bool closed, float width, float alpha, Vector2 center, float flow)
         {
-            AddStrip(vertices, points, closed, width * 3f, point => FlowingColor(point, flow, 0f, alpha * 0.12f));
-            AddStrip(vertices, points, closed, width * 1.2f, point => FlowingColor(point, flow, 0.1f, alpha * 0.32f));
-            AddStrip(vertices, points, closed, width * 0.5f, point => FlowingColor(point, flow, 0.5f, alpha * 0.85f));
+            AddStrip(vertices, points, closed, width * 3f, point => FlowingColor(point, center, flow, 0f, alpha * 0.12f));
+            AddStrip(vertices, points, closed, width * 1.2f, point => FlowingColor(point, center, flow, 0.1f, alpha * 0.32f));
+            AddStrip(vertices, points, closed, width * 0.5f, point => FlowingColor(point, center, flow, 0.5f, alpha * 0.85f));
         }
 
-        private Color FlowingColor(Vector2 point, float flow, float whiten, float alpha)
+        private static Color FlowingColor(Vector2 point, Vector2 center, float flow, float whiten, float alpha)
         {
-            float angle = (point - CircleCenter).ToRotation();
+            float angle = (point - center).ToRotation();
             return Color.Lerp(GradientAt(angle - flow), Color.White, whiten) with { A = (byte)(alpha * 255) };
         }
 
