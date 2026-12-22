@@ -254,6 +254,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive
                 if (!LowerFloorConnected(grid, anchor)) ReplaceGroupRoom(grid, anchor, new WritingRoom());
                 else ReplaceGroupRoom(grid, anchor, new MiddleStair { Layout = rand.Next(MiddleStair.LayoutCount) });
             }
+
+            MarkStairCells(grid);
         }
 
         /// <summary>
@@ -281,10 +283,14 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             grid.Place(newRoom, anchor.X, anchor.Y, anchorSlot.GroupId);
         }
 
-        public override void Decorate(DungeonGrid grid)
+        /// <summary>
+        /// Shaft rows in one column, with rooms above TopRow and below BottomRow for the stairs to join.
+        /// </summary>
+        private readonly record struct StairPassage(int Col, int TopRow, int BottomRow);
+
+        private static List<StairPassage> FindStairPassages(DungeonGrid grid)
         {
-            int diagonalStairsType = ModContent.TileType<DiagonalStairs>();
-            int stairCapType = ModContent.TileType<StairCap>();
+            var passages = new List<StairPassage>();
 
             // A passage spans consecutive shafts and any bookshelf landings between them.
             var resolved = new HashSet<Point>();
@@ -358,31 +364,54 @@ namespace OvermorrowMod.Content.Dungeons.Archive
 
                     var topRoom = grid.GetSlot(col, topRow - 1);
                     var bottomRoom = grid.GetSlot(col, bottomRow + 1);
-
-                    // Skip decoration if either end is empty; nothing for stairs to lead to.
                     if (topRoom == null || topRoom.IsEmpty || bottomRoom == null || bottomRoom.IsEmpty)
                         continue;
 
-                    Point topRoomOrigin = grid.GridToWorld(col, topRow - 1);
-                    Point bottomRoomOrigin = grid.GridToWorld(col, bottomRow + 1);
-
-                    int topY = topRoomOrigin.Y + DungeonGrid.CellTileHeight - 1;
-                    int bottomY = bottomRoomOrigin.Y + DungeonGrid.CellTileHeight - 1;
-
-                    int segmentCount = (bottomY - topY) / 10;
-                    int shaftCenterX = grid.GridToWorld(col, topRow).X + DungeonGrid.CellTileWidth / 2;
-                    int stairX = shaftCenterX - 7;
-
-                    for (int s = segmentCount - 1; s >= 0; s--)
-                    {
-                        int sy = topY + s * 10 + 10;
-                        ClearObjectFootprint(stairX, sy, 14, 10);
-                        WorldGen.PlaceObject(stairX, sy, diagonalStairsType);
-                    }
-
-                    ClearObjectFootprint(stairX, topY, 4, 4);
-                    WorldGen.PlaceObject(stairX, topY, stairCapType);
+                    passages.Add(new StairPassage(col, topRow, bottomRow));
                 }
+            }
+
+            return passages;
+        }
+
+        private static void MarkStairCells(DungeonGrid grid)
+        {
+            foreach (var passage in FindStairPassages(grid))
+            {
+                for (int row = passage.TopRow - 1; row <= passage.BottomRow + 1; row++)
+                {
+                    if (grid.GetSlot(passage.Col, row).Room is BookshelfCell shelf)
+                        ReplaceGroupRoom(grid, new Point(passage.Col, row), new BookshelfCell { IsFeature = shelf.IsFeature, OnStairs = true });
+                }
+            }
+        }
+
+        public override void Decorate(DungeonGrid grid)
+        {
+            int diagonalStairsType = ModContent.TileType<DiagonalStairs>();
+            int stairCapType = ModContent.TileType<StairCap>();
+
+            foreach (var passage in FindStairPassages(grid))
+            {
+                Point topRoomOrigin = grid.GridToWorld(passage.Col, passage.TopRow - 1);
+                Point bottomRoomOrigin = grid.GridToWorld(passage.Col, passage.BottomRow + 1);
+
+                int topY = topRoomOrigin.Y + DungeonGrid.CellTileHeight - 1;
+                int bottomY = bottomRoomOrigin.Y + DungeonGrid.CellTileHeight - 1;
+
+                int segmentCount = (bottomY - topY) / 10;
+                int shaftCenterX = grid.GridToWorld(passage.Col, passage.TopRow).X + DungeonGrid.CellTileWidth / 2;
+                int stairX = shaftCenterX - 7;
+
+                for (int s = segmentCount - 1; s >= 0; s--)
+                {
+                    int sy = topY + s * 10 + 10;
+                    ClearObjectFootprint(stairX, sy, 14, 10);
+                    WorldGen.PlaceObject(stairX, sy, diagonalStairsType);
+                }
+
+                ClearObjectFootprint(stairX, topY, 4, 4);
+                WorldGen.PlaceObject(stairX, topY, stairCapType);
             }
         }
 
