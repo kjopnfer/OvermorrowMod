@@ -125,6 +125,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             List<VertexPositionColorTexture> vertices = [];
             List<Vector2> gear = GearOutline(CircleCenter, (MainPitchRadius - ToothDepth / 2f) * scale, (MainPitchRadius + ToothDepth / 2f) * scale, MainTeeth, spin + twist, sweep);
             AddGlowLine(vertices, gear, sweep >= 1f, 1.2f, 0.9f * alpha, CircleCenter, flow);
+            AddGlowLine(vertices, Circle(CircleCenter, MainPitchRadius * 0.95f * scale, sweep), sweep >= 1f, 1f, 0.7f * alpha, CircleCenter, flow);
+            AddHeptagonEdges(vertices, scale, sweep, twist, alpha, flow);
 
             float cornerGlowRadius = 39f;
             Vector2[] corners = new Vector2[Corners];
@@ -137,14 +139,14 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
                 List<Vector2> cornerGear = GearOutline(corner, (CornerPitchRadius - ToothDepth / 2f) * scale, (CornerPitchRadius + ToothDepth / 2f) * scale, CornerTeeth, CornerRotation(angle, spin) + twist, 1f);
                 AddGlowLine(vertices, cornerGear, true, 1f, 0.9f * alpha, corner, flow + k);
-                AddGlowLine(vertices, Circle(corner, (CornerPitchRadius - ToothDepth - 3f) * scale), true, 0.7f, 0.5f * alpha, corner, flow + k);
+                AddGlowLine(vertices, Circle(corner, (CornerPitchRadius - ToothDepth - 3f) * scale, 1f), true, 0.7f, 0.5f * alpha, corner, flow + k);
             }
 
             if (age <= ImpactRingTicks)
             {
                 float ringFade = 1f - age / (float)ImpactRingTicks;
                 Color ringColor = Gradient[0] with { A = (byte)(ringFade * 0.8f * 255) };
-                AddStrip(vertices, Circle(Projectile.Center - new Vector2(0f, 4f), 6f + 9f * age), true, 0.75f, _ => ringColor);
+                AddStrip(vertices, Circle(Projectile.Center - new Vector2(0f, 4f), 6f + 9f * age, 1f), true, 0.75f, _ => ringColor);
             }
 
             Main.spriteBatch.End();
@@ -210,13 +212,33 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             return points;
         }
 
-        private static List<Vector2> Circle(Vector2 center, float radius)
+        private void AddHeptagonEdges(List<VertexPositionColorTexture> vertices, float scale, float sweep, float twist, float alpha, float flow)
         {
-            int segments = 48;
+            float cornerDistance = (MainPitchRadius + CornerPitchRadius) * scale;
+            float gap = (CornerPitchRadius + ToothDepth + 4f) * scale;
+
+            for (int k = 0; k < Corners * sweep; k++)
+            {
+                float angle = -MathHelper.PiOver2 + k * MathHelper.TwoPi / Corners + twist;
+                Vector2 from = CircleCenter + angle.ToRotationVector2() * cornerDistance;
+                Vector2 to = CircleCenter + (angle + MathHelper.TwoPi / Corners).ToRotationVector2() * cornerDistance;
+                Vector2 along = (to - from).SafeNormalize(Vector2.UnitX);
+
+                AddGlowLine(vertices, [from + along * gap, to - along * gap], false, 1f, 0.55f * alpha, CircleCenter, flow);
+            }
+        }
+
+        private static List<Vector2> Circle(Vector2 center, float radius, float sweep)
+        {
+            int segments = Math.Max(24, (int)(radius / 2f));
+            int drawnSegments = (int)MathF.Ceiling(segments * sweep);
 
             List<Vector2> points = [];
-            for (int i = 0; i < segments; i++)
+            for (int i = 0; i < drawnSegments; i++)
                 points.Add(center + (MathHelper.TwoPi * i / segments).ToRotationVector2() * radius);
+
+            if (sweep < 1f)
+                points.Add(center + (MathHelper.TwoPi * sweep).ToRotationVector2() * radius);
 
             return points;
         }
