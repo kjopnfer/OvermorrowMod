@@ -212,7 +212,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (Projectile.owner != Main.myPlayer)
                 return;
 
-            ArcaneDomain.FindOwnedBy(Owner)?.Projectile.Kill();
+            ArcaneDomain.FindOwnedBy(Owner)?.Implode();
 
             Vector2 plant = new(Owner.Center.X + direction * 16f, Owner.Bottom.Y);
             Projectile.NewProjectile(Projectile.GetSource_FromThis(), plant, Vector2.Zero, ModContent.ProjectileType<ArcaneDomain>(), 0, 0f, Projectile.owner, direction);

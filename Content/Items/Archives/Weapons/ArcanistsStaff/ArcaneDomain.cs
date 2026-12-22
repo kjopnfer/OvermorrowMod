@@ -54,9 +54,18 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         }
 
         private const int ImpactRingTicks = 18;
+        private const int ImplodeTicks = 20;
+        private const int UnattendedTicks = 1800;
 
         private int age;
+        private int unattended;
         private readonly List<Spark> sparks = [];
+
+        private Player Owner => Main.player[Projectile.owner];
+
+        private ref float ImplodeTimer => ref Projectile.ai[1];
+
+        private bool Imploding => ImplodeTimer > 0f;
 
         public bool StaffPlanted { get; private set; } = true;
 
@@ -68,7 +77,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             foreach (Projectile projectile in Main.ActiveProjectiles)
             {
-                if (projectile.owner == player.whoAmI && projectile.ModProjectile is ArcaneDomain domain)
+                if (projectile.owner == player.whoAmI && projectile.ModProjectile is ArcaneDomain { Imploding: false } domain)
                     return domain;
             }
 
@@ -83,14 +92,30 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Projectile.tileCollide = false;
             Projectile.ignoreWater = true;
             Projectile.hide = true;
-            Projectile.timeLeft = 1800;
+        }
+
+        public void Implode()
+        {
+            ImplodeTimer = 1f;
+            Projectile.netUpdate = true;
         }
 
         public override void AI()
         {
+            Projectile.timeLeft = 2;
             age++;
             if (age == 1)
                 Impact();
+
+            if (Imploding)
+            {
+                if (++ImplodeTimer > ImplodeTicks)
+                    Projectile.Kill();
+            }
+            else if (Projectile.owner == Main.myPlayer)
+            {
+                UpdateLifetime();
+            }
 
             foreach (Spark spark in sparks)
             {
@@ -102,6 +127,33 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             sparks.RemoveAll(spark => spark.Life <= 0);
         }
+
+        private void UpdateLifetime()
+        {
+            int buffType = ModContent.BuffType<ArcaneDomainBuff>();
+            if (age == 1)
+                Owner.AddBuff(buffType, 2);
+
+            unattended = Contains(Owner.Center) ? 0 : unattended + 1;
+            if (unattended >= UnattendedTicks || !Owner.HasBuff(buffType))
+                Implode();
+        }
+
+        private bool Contains(Vector2 point)
+        {
+            bool inside = false;
+            for (int i = 0, j = Corners - 1; i < Corners; j = i++)
+            {
+                Vector2 a = CircleCenter + CornerAngle(i).ToRotationVector2() * Radius;
+                Vector2 b = CircleCenter + CornerAngle(j).ToRotationVector2() * Radius;
+                if ((a.Y > point.Y) != (b.Y > point.Y) && point.X < (b.X - a.X) * (point.Y - a.Y) / (b.Y - a.Y) + a.X)
+                    inside = !inside;
+            }
+
+            return inside;
+        }
+
+        private static float CornerAngle(int corner) => -MathHelper.PiOver2 + corner * MathHelper.TwoPi / Corners;
 
         private void Impact()
         {
@@ -128,6 +180,15 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             float sweep = Math.Min(1f, open * 1.25f);
             float twist = (1f - open) * 1.6f;
             float alpha = Math.Min(1f, age / 10f);
+
+            if (Imploding)
+            {
+                float implode = EasingUtils.EaseInCubic(Math.Min(1f, ImplodeTimer / ImplodeTicks));
+                scale = 1f - implode;
+                sweep = 1f;
+                twist = implode * 2f;
+                alpha = 1f;
+            }
 
             float spin = age * 0.0025f;
             float flow = age * 0.006f;
@@ -157,7 +218,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Vector2[] corners = new Vector2[Corners];
             for (int k = 0; k < Corners; k++)
             {
-                float angle = -MathHelper.PiOver2 + k * MathHelper.TwoPi / Corners;
+                float angle = CornerAngle(k);
                 Vector2 corner = CircleCenter + (angle + twist).ToRotationVector2() * (MainPitchRadius + CornerPitchRadius) * scale;
                 corners[k] = corner;
 
@@ -181,7 +242,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             DrawRuneBand(bandTurn, scale, sweep, alpha);
             DrawCorners(corners, scale, alpha);
 
-            if (StaffPlanted)
+            if (StaffPlanted && !Imploding)
                 DrawPlantedStaff();
 
             foreach (Spark spark in sparks)
@@ -301,9 +362,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             for (int k = 0; k < Corners * sweep; k++)
             {
-                float angle = -MathHelper.PiOver2 + k * MathHelper.TwoPi / Corners + twist;
-                Vector2 from = CircleCenter + angle.ToRotationVector2() * cornerDistance;
-                Vector2 to = CircleCenter + (angle + MathHelper.TwoPi / Corners).ToRotationVector2() * cornerDistance;
+                Vector2 from = CircleCenter + (CornerAngle(k) + twist).ToRotationVector2() * cornerDistance;
+                Vector2 to = CircleCenter + (CornerAngle(k + 1) + twist).ToRotationVector2() * cornerDistance;
                 Vector2 along = (to - from).SafeNormalize(Vector2.UnitX);
                 Vector2 outward = ((from + to) / 2f - CircleCenter).SafeNormalize(Vector2.UnitY) * edgeOffset;
 

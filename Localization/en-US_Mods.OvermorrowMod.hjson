@@ -383,6 +383,11 @@ Buffs: {
 		DisplayName: Cohort of Wisps
 		Description: The candles will fight for you
 	}
+
+	ArcaneDomainBuff: {
+		DisplayName: Arcane Domain
+		Description: Right click to cancel your domain
+	}
 }
 
 TooltipEntities: {
