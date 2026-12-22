@@ -1702,6 +1702,8 @@ Projectiles: {
 	RazorgleamPiece.DisplayName: Razorgleam Piece
 	ArcanistsStaffHeld.DisplayName: Arcanist's Staff
 	ArcaneDomain.DisplayName: Arcane Domain
+	DomainBolt.DisplayName: Domain Bolt
+	DomainPulse.DisplayName: Domain Pulse
 	FireballHeld.DisplayName: Fireball
 	FireballShot.DisplayName: Fireball
 	FireballBlast.DisplayName: Fireball Blast

@@ -5,6 +5,8 @@ using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core;
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using Terraria;
 using Terraria.Audio;
 using Terraria.Graphics.CameraModifiers;
@@ -16,7 +18,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
     {
         public override string Texture => AssetDirectory.Empty;
 
-        private const float Radius = 328f;
+        public const float Radius = 328f;
         private const float CornerPitchRadius = 33f;
         private const int CornerTeeth = 12;
         private const float ToothDepth = 6f;
@@ -53,14 +55,24 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             public int Life = Lifetime;
         }
 
+        private const int OpenTicks = 45;
         private const int ImpactRingTicks = 18;
         private const int ImplodeTicks = 20;
         private const int UnattendedTicks = 1800;
+        private const int CornerFireTicks = 168;
+        private const int FlashTicks = 12;
+        private const int PulseFadeTicks = 12;
+        public const int PulseTravelTicks = 24;
 
         private int age;
         private int unattended;
         private float manaOwed;
         private readonly List<Spark> sparks = [];
+
+        private readonly int[] cornerFire = [.. Enumerable.Range(0, Corners).Select(k => k * CornerFireTicks / Corners)];
+        private readonly int[] cornerFlash = new int[Corners];
+        private int pulseTimer = 40;
+        private int pulseAge = -1;
 
         private Player Owner => Main.player[Projectile.owner];
 
@@ -95,6 +107,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Projectile.tileCollide = false;
             Projectile.ignoreWater = true;
             Projectile.hide = true;
+            Projectile.DamageType = DamageClass.Magic;
+            Projectile.ContinuouslyUpdateDamageStats = true;
         }
 
         public void Implode()
@@ -121,6 +135,18 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 UpdateLifetime();
             }
 
+            for (int k = 0; k < Corners; k++)
+            {
+                if (cornerFlash[k] > 0)
+                    cornerFlash[k]--;
+            }
+
+            if (pulseAge >= 0 && ++pulseAge > PulseTravelTicks + PulseFadeTicks)
+                pulseAge = -1;
+
+            if (Powered && !Imploding && age >= OpenTicks * 0.6f)
+                UpdateAttacks();
+
             foreach (Spark spark in sparks)
             {
                 spark.Position += spark.Velocity;
@@ -138,7 +164,11 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (age == 1)
                 Owner.AddBuff(buffType, 2);
 
-            Powered = Contains(Owner.Center) && Owner.statMana > 0 && PayUpkeep();
+            bool powered = HeptagonContains(CircleCenter, Radius, Owner.Center) && Owner.statMana > 0 && PayUpkeep();
+            if (powered != Powered)
+                Projectile.netUpdate = true;
+
+            Powered = powered;
             if (Powered)
                 Owner.manaRegenDelay = (int)Owner.maxRegenDelay;
 
@@ -162,13 +192,84 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             return true;
         }
 
-        private bool Contains(Vector2 point)
+        private void UpdateAttacks()
+        {
+            int retargetTicks = 10;
+            int pulseEvery = 100;
+
+            for (int k = 0; k < Corners; k++)
+            {
+                if (--cornerFire[k] > 0)
+                    continue;
+
+                Vector2 corner = CircleCenter + CornerAngle(k).ToRotationVector2() * Radius;
+                NPC target = FindBoltTarget(corner);
+                if (target == null)
+                {
+                    cornerFire[k] = retargetTicks;
+                    continue;
+                }
+
+                cornerFire[k] = CornerFireTicks;
+                cornerFlash[k] = FlashTicks;
+                if (Projectile.owner == Main.myPlayer)
+                    FireBolt(k, corner, target);
+            }
+
+            if (--pulseTimer > 0)
+                return;
+
+            pulseTimer = pulseEvery;
+            pulseAge = 0;
+            if (Projectile.owner == Main.myPlayer)
+                SpawnAttack(ModContent.ProjectileType<DomainPulse>(), CircleCenter, Vector2.Zero, 0.5f, Projectile.knockBack);
+        }
+
+        private NPC FindBoltTarget(Vector2 corner)
+        {
+            float reach = Radius * 1.15f;
+
+            NPC best = null;
+            float bestDistance = float.MaxValue;
+            foreach (NPC npc in Main.ActiveNPCs)
+            {
+                if (!npc.CanBeChasedBy(Projectile) || npc.Distance(CircleCenter) > reach)
+                    continue;
+
+                float distance = npc.Distance(corner);
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = npc;
+                }
+            }
+
+            return best;
+        }
+
+        private void FireBolt(int corner, Vector2 position, NPC target)
+        {
+            Vector2 velocity = (position - CircleCenter).SafeNormalize(Vector2.UnitY) * DomainBolt.Speed;
+            SpawnAttack(ModContent.ProjectileType<DomainBolt>(), position, velocity, 1f, 0f, target.whoAmI, corner);
+        }
+
+        private void SpawnAttack(int type, Vector2 position, Vector2 velocity, float damageScale, float knockback, float ai0 = 0f, float ai1 = 0f)
+        {
+            Projectile attack = Projectile.NewProjectileDirect(Projectile.GetSource_FromThis(), position, velocity, type, (int)(Projectile.damage * damageScale), knockback, Projectile.owner, ai0, ai1);
+            attack.CritChance = Projectile.CritChance;
+        }
+
+        public override void SendExtraAI(BinaryWriter writer) => writer.Write(Powered);
+
+        public override void ReceiveExtraAI(BinaryReader reader) => Powered = reader.ReadBoolean();
+
+        public static bool HeptagonContains(Vector2 center, float radius, Vector2 point)
         {
             bool inside = false;
             for (int i = 0, j = Corners - 1; i < Corners; j = i++)
             {
-                Vector2 a = CircleCenter + CornerAngle(i).ToRotationVector2() * Radius;
-                Vector2 b = CircleCenter + CornerAngle(j).ToRotationVector2() * Radius;
+                Vector2 a = center + CornerAngle(i).ToRotationVector2() * radius;
+                Vector2 b = center + CornerAngle(j).ToRotationVector2() * radius;
                 if ((a.Y > point.Y) != (b.Y > point.Y) && point.X < (b.X - a.X) * (point.Y - a.Y) / (b.Y - a.Y) + a.X)
                     inside = !inside;
             }
@@ -197,8 +298,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override bool PreDraw(ref Color lightColor)
         {
-            int openTicks = 45;
-            float open = EasingUtils.EaseOutCubic(Math.Min(1f, age / (float)openTicks));
+            float open = EasingUtils.EaseOutCubic(Math.Min(1f, age / (float)OpenTicks));
             float scale = MathHelper.Lerp(0.72f, 1f, open);
             float sweep = Math.Min(1f, open * 1.25f);
             float twist = (1f - open) * 1.6f;
@@ -238,6 +338,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 AddGlowLine(vertices, [CircleCenter + direction * MainPitchRadius * 0.735f * scale, CircleCenter + direction * MainPitchRadius * 0.915f * scale], false, 0.9f, 0.6f * alpha, CircleCenter, flow, Gradient);
             }
 
+            if (pulseAge >= 0 && !Imploding)
+                AddPulse(vertices, scale, twist, alpha);
+
             Vector2[] corners = new Vector2[Corners];
             for (int k = 0; k < Corners; k++)
             {
@@ -248,6 +351,10 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 List<Vector2> cornerGear = GearOutline(corner, (CornerPitchRadius - ToothDepth / 2f) * scale, (CornerPitchRadius + ToothDepth / 2f) * scale, CornerTeeth, MeshedRotation(angle, spin, MainTeeth, CornerTeeth) + twist, 1f);
                 AddGlowLine(vertices, cornerGear, true, 1f, 0.9f * alpha, corner, flow + k, Gradient);
                 AddGlowLine(vertices, Circle(corner, (CornerPitchRadius - ToothDepth - 3f) * scale, 1f), true, 0.7f, 0.5f * alpha, corner, flow + k, Gradient);
+
+                float flash = cornerFlash[k] / (float)FlashTicks;
+                if (flash > 0f)
+                    AddFlareRays(vertices, corner, flash, Gradient[k % Gradient.Length], scale);
             }
 
             if (age <= ImpactRingTicks)
@@ -292,15 +399,45 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             }
         }
 
-        private static void DrawCorners(Vector2[] corners, float scale, float alpha)
+        private void DrawCorners(Vector2[] corners, float scale, float alpha)
         {
             float glowRadius = 39f;
 
             for (int k = 0; k < corners.Length; k++)
             {
-                ArcanistsStaff.DrawGlow(corners[k], glowRadius * scale, Gradient[k % Gradient.Length], 0.4f * alpha);
+                float flash = cornerFlash[k] / (float)FlashTicks;
+                ArcanistsStaff.DrawGlow(corners[k], glowRadius * (1f + 0.5f * flash) * scale, Gradient[k % Gradient.Length], (0.4f + 0.5f * flash) * alpha);
                 DrawRune(k % RuneColumns, corners[k], Color.White * alpha);
+                DrawRune(k % RuneColumns, corners[k], Color.White with { A = 0 } * (flash * 0.8f * alpha));
             }
+        }
+
+        private static void AddFlareRays(List<VertexPositionColorTexture> vertices, Vector2 corner, float flash, Color color, float scale)
+        {
+            float rayStart = 45f;
+            float rayLength = 18f;
+
+            Color rayColor = Glow(Color.Lerp(color, Color.White, 0.6f), flash * 0.9f);
+            for (int i = 0; i < 4; i++)
+            {
+                Vector2 direction = (i * MathHelper.PiOver2).ToRotationVector2();
+                AddStrip(vertices, [corner + direction * rayStart * scale, corner + direction * (rayStart + rayLength * flash) * scale], false, 0.6f, _ => rayColor);
+            }
+        }
+
+        private void AddPulse(List<VertexPositionColorTexture> vertices, float scale, float twist, float alpha)
+        {
+            float travel = EasingUtils.EaseOutCubic(Math.Min(1f, pulseAge / (float)PulseTravelTicks));
+            float fade = 1f - Math.Clamp((pulseAge - PulseTravelTicks) / (float)PulseFadeTicks, 0f, 1f);
+            float flow = age * 0.01f;
+            float bandWidth = Radius * 0.09f * (1f - travel * 0.6f);
+
+            List<Vector2> points = [];
+            for (int k = 0; k < Corners; k++)
+                points.Add(CircleCenter + (CornerAngle(k) + twist).ToRotationVector2() * Radius * travel * scale);
+
+            AddStrip(vertices, points, true, bandWidth / 2f, point => FlowingColor(point, CircleCenter, flow, Gradient, 0f, 0.16f * fade * alpha));
+            AddStrip(vertices, points, true, 0.8f, point => FlowingColor(point, CircleCenter, flow, Gradient, 0.6f, 0.9f * fade * alpha));
         }
 
         private static void DrawRune(int column, Vector2 position, Color color)
