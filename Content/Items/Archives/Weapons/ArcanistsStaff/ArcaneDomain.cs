@@ -38,6 +38,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private const int RingTeeth = SunTeeth + 2 * PlanetTeeth;
         private const int Planets = 3;
 
+        private readonly record struct RadialStop(float Distance, Color Color);
+
         private sealed class Spark(Vector2 position, Vector2 velocity, Color color, float size)
         {
             public const int Lifetime = 30;
@@ -128,7 +130,14 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             float spin = age * 0.0025f;
             float flow = age * 0.006f;
 
+            List<VertexPositionColorTexture> shade = [];
+            Color shadeColor = new(12, 6, 20);
+            AddDisc(shade, CircleCenter, Radius * 1.04f * scale, [new(0f, shadeColor * (0.45f * alpha)), new(0.85f, shadeColor * (0.35f * alpha)), new(1f, Color.Transparent)]);
+
             List<VertexPositionColorTexture> vertices = [];
+            AddDisc(vertices, CircleCenter, Radius * 1.5f, [new(0f, Glow(Color.Lerp(Gradient[1], Color.White, 0.6f), 0.07f * alpha)), new(0.35f, Glow(Gradient[1], 0.03f * alpha)), new(1f, Glow(Gradient[1], 0f))]);
+            AddDisc(vertices, CircleCenter, Radius * 1.04f * scale, [new(0f, Glow(Gradient[1], 0.16f * alpha)), new(0.6f, Glow(Gradient[0], 0.06f * alpha)), new(0.92f, Glow(Gradient[2], 0.08f * alpha)), new(1f, Glow(Gradient[2], 0f))]);
+
             List<Vector2> gear = GearOutline(CircleCenter, (MainPitchRadius - ToothDepth / 2f) * scale, (MainPitchRadius + ToothDepth / 2f) * scale, MainTeeth, spin + twist, sweep);
             AddGlowLine(vertices, gear, sweep >= 1f, 1.2f, 0.9f * alpha, CircleCenter, flow, Gradient);
             AddGlowLine(vertices, Circle(CircleCenter, MainPitchRadius * 0.95f * scale, sweep), sweep >= 1f, 1f, 0.7f * alpha, CircleCenter, flow, Gradient);
@@ -136,14 +145,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             AddPlanetarySet(vertices, MainPitchRadius * 0.6f * scale, age * 0.0015f + twist, sweep, alpha, flow);
             AddHeptagonEdges(vertices, scale, sweep, twist, alpha, flow);
 
-            float cornerGlowRadius = 39f;
             Vector2[] corners = new Vector2[Corners];
             for (int k = 0; k < Corners; k++)
             {
                 float angle = -MathHelper.PiOver2 + k * MathHelper.TwoPi / Corners;
                 Vector2 corner = CircleCenter + (angle + twist).ToRotationVector2() * (MainPitchRadius + CornerPitchRadius) * scale;
                 corners[k] = corner;
-                ArcanistsStaff.DrawGlow(corner, cornerGlowRadius * scale, Gradient[k % Gradient.Length], 0.4f * alpha);
 
                 List<Vector2> cornerGear = GearOutline(corner, (CornerPitchRadius - ToothDepth / 2f) * scale, (CornerPitchRadius + ToothDepth / 2f) * scale, CornerTeeth, MeshedRotation(angle, spin, MainTeeth, CornerTeeth) + twist, 1f);
                 AddGlowLine(vertices, cornerGear, true, 1f, 0.9f * alpha, corner, flow + k, Gradient);
@@ -153,15 +160,16 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (age <= ImpactRingTicks)
             {
                 float ringFade = 1f - age / (float)ImpactRingTicks;
-                Color ringColor = Gradient[0] with { A = (byte)(ringFade * 0.8f * 255) };
+                Color ringColor = Glow(Gradient[0], ringFade * 0.8f);
                 AddStrip(vertices, Circle(Projectile.Center - new Vector2(0f, 4f), 6f + 9f * age, 1f), true, 0.75f, _ => ringColor);
             }
 
             Main.spriteBatch.End();
-            DrawPrimitives(vertices);
+            DrawPrimitives(shade, BlendState.AlphaBlend);
+            DrawPrimitives(vertices, BlendState.Additive);
             Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
 
-            DrawCornerRunes(corners, alpha);
+            DrawCorners(corners, scale, alpha);
 
             if (StaffPlanted)
                 DrawPlantedStaff();
@@ -172,12 +180,15 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             return false;
         }
 
-        private static void DrawCornerRunes(Vector2[] corners, float alpha)
+        private static void DrawCorners(Vector2[] corners, float scale, float alpha)
         {
             Texture2D runes = ModContent.Request<Texture2D>(AssetDirectory.ArchiveItems + "ArcaneRunes").Value;
+            float glowRadius = 39f;
 
             for (int k = 0; k < corners.Length; k++)
             {
+                ArcanistsStaff.DrawGlow(corners[k], glowRadius * scale, Gradient[k % Gradient.Length], 0.4f * alpha);
+
                 Rectangle frame = new(k % RuneColumns * RuneSize, 0, RuneSize, RuneSize);
                 Main.EntitySpriteDraw(runes, (corners[k] - Main.screenPosition).Floor(), frame, Color.White * alpha, 0f, frame.Size() / 2f, 1f, SpriteEffects.None);
             }
@@ -293,7 +304,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private static Color FlowingColor(Vector2 point, Vector2 center, float flow, Color[] palette, float whiten, float alpha)
         {
             float angle = (point - center).ToRotation();
-            return Color.Lerp(GradientAt(palette, angle - flow), Color.White, whiten) with { A = (byte)(alpha * 255) };
+            return Glow(Color.Lerp(GradientAt(palette, angle - flow), Color.White, whiten), alpha);
         }
 
         private static void AddStrip(List<VertexPositionColorTexture> vertices, IReadOnlyList<Vector2> points, bool closed, float halfWidth, Func<Vector2, Color> colorAt)
@@ -334,7 +345,33 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             return Color.Lerp(palette[index % palette.Length], palette[(index + 1) % palette.Length], position - index);
         }
 
-        private static void DrawPrimitives(List<VertexPositionColorTexture> vertices)
+        private static Color Glow(Color color, float alpha) => color with { A = (byte)(alpha * 255) };
+
+        private static void AddDisc(List<VertexPositionColorTexture> vertices, Vector2 center, float radius, RadialStop[] stops)
+        {
+            int segments = 64;
+
+            for (int s = 0; s < stops.Length - 1; s++)
+            {
+                RadialStop inner = stops[s];
+                RadialStop outer = stops[s + 1];
+
+                for (int i = 0; i < segments; i++)
+                {
+                    Vector2 a = (MathHelper.TwoPi * i / segments).ToRotationVector2() * radius;
+                    Vector2 b = (MathHelper.TwoPi * (i + 1) / segments).ToRotationVector2() * radius;
+
+                    vertices.Add(new(new Vector3(center + a * inner.Distance, 0f), inner.Color, Vector2.Zero));
+                    vertices.Add(new(new Vector3(center + b * inner.Distance, 0f), inner.Color, Vector2.Zero));
+                    vertices.Add(new(new Vector3(center + a * outer.Distance, 0f), outer.Color, Vector2.Zero));
+                    vertices.Add(new(new Vector3(center + b * inner.Distance, 0f), inner.Color, Vector2.Zero));
+                    vertices.Add(new(new Vector3(center + b * outer.Distance, 0f), outer.Color, Vector2.Zero));
+                    vertices.Add(new(new Vector3(center + a * outer.Distance, 0f), outer.Color, Vector2.Zero));
+                }
+            }
+        }
+
+        private static void DrawPrimitives(List<VertexPositionColorTexture> vertices, BlendState blendState)
         {
             if (vertices.Count == 0)
                 return;
@@ -345,7 +382,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             effect.CurrentTechnique.Passes["Basic"].Apply();
 
             GraphicsDevice device = Main.instance.GraphicsDevice;
-            device.BlendState = BlendState.Additive;
+            device.BlendState = blendState;
             device.RasterizerState = RasterizerState.CullNone;
             device.DrawUserPrimitives(PrimitiveType.TriangleList, vertices.ToArray(), 0, vertices.Count / 3);
         }
