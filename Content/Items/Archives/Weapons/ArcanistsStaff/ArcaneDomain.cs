@@ -65,6 +65,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         public const int PulseTravelTicks = 24;
 
         private int age;
+        private float clock;
+        private float powerLevel;
         private int unattended;
         private float manaOwed;
         private readonly List<Spark> sparks = [];
@@ -134,6 +136,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             {
                 UpdateLifetime();
             }
+
+            clock += Powered ? 1f : 0.35f;
+            powerLevel += ((Powered ? 1f : 0.38f) - powerLevel) * 0.06f;
 
             for (int k = 0; k < Corners; k++)
             {
@@ -304,6 +309,10 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             float twist = (1f - open) * 1.6f;
             float alpha = Math.Min(1f, age / 10f);
 
+            int warningTicks = 180;
+            if (unattended > UnattendedTicks - warningTicks)
+                alpha *= 0.55f + 0.45f * Math.Abs(MathF.Sin(unattended * 0.2f));
+
             if (Imploding)
             {
                 float implode = EasingUtils.EaseInCubic(Math.Min(1f, ImplodeTimer / ImplodeTicks));
@@ -313,8 +322,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 alpha = 1f;
             }
 
-            float spin = age * 0.0025f;
-            float flow = age * 0.006f;
+            float restingOpacity = 0.5f * MathHelper.Lerp(0.3f, 1f, powerLevel);
+            float flare = Imploding ? 0f : MathF.Pow(Math.Clamp(1f - (age - 20f) / 70f, 0f, 1f), 2f);
+            alpha *= MathHelper.Lerp(restingOpacity, 1f, flare);
+
+            float spin = clock * 0.0025f;
+            float flow = clock * 0.006f;
 
             List<VertexPositionColorTexture> shade = [];
             Color shadeColor = new(12, 6, 20);
@@ -328,10 +341,10 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             AddGlowLine(vertices, gear, sweep >= 1f, 1.2f, 0.9f * alpha, CircleCenter, flow, Gradient);
             AddGlowLine(vertices, Circle(CircleCenter, MainPitchRadius * 0.95f * scale, sweep), sweep >= 1f, 1f, 0.7f * alpha, CircleCenter, flow, Gradient);
             AddGlowLine(vertices, Circle(CircleCenter, MainPitchRadius * 0.7f * scale, sweep), sweep >= 1f, 0.9f, 0.6f * alpha, CircleCenter, flow, Gradient);
-            AddPlanetarySet(vertices, MainPitchRadius * 0.6f * scale, age * 0.0015f + twist, sweep, alpha, flow);
+            AddPlanetarySet(vertices, MainPitchRadius * 0.6f * scale, clock * 0.0015f + twist, sweep, alpha, flow);
             AddHeptagonEdges(vertices, scale, sweep, twist, alpha, flow);
 
-            float bandTurn = -age * 0.0015f + twist;
+            float bandTurn = -clock * 0.0015f + twist;
             for (int i = 0; i < BandRunes * sweep; i++)
             {
                 Vector2 direction = (bandTurn + (i + 0.5f) * MathHelper.TwoPi / BandRunes).ToRotationVector2();
@@ -390,7 +403,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             for (int i = 0; i < BandRunes * sweep; i++)
             {
                 Vector2 position = CircleCenter + (turn + i * MathHelper.TwoPi / BandRunes).ToRotationVector2() * MainPitchRadius * 0.8f * scale;
-                int glintTick = ((age - i * glintStagger) % glintPeriod + glintPeriod) % glintPeriod;
+                int glintTick = (((int)clock - i * glintStagger) % glintPeriod + glintPeriod) % glintPeriod;
                 float glint = glintTick < glintTicks ? MathF.Sin(MathHelper.Pi * glintTick / glintTicks) : 0f;
 
                 ArcanistsStaff.DrawGlow(position, (15f + 8f * glint) * scale, RuneGlow, (0.3f + 0.5f * glint) * alpha);
@@ -429,7 +442,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             float travel = EasingUtils.EaseOutCubic(Math.Min(1f, pulseAge / (float)PulseTravelTicks));
             float fade = 1f - Math.Clamp((pulseAge - PulseTravelTicks) / (float)PulseFadeTicks, 0f, 1f);
-            float flow = age * 0.01f;
+            float flow = clock * 0.01f;
             float bandWidth = Radius * 0.09f * (1f - travel * 0.6f);
 
             List<Vector2> points = [];
