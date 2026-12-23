@@ -60,7 +60,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private const int ImpactRingTicks = 18;
         private const int ImplodeTicks = 20;
         private const int UnattendedTicks = 1800;
-        private const int CornerFireTicks = 168;
         private const int FlashTicks = 12;
         private const int PulseFadeTicks = 12;
         public const int PulseTravelTicks = 24;
@@ -72,7 +71,10 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private float manaOwed;
         private readonly List<Spark> sparks = [];
 
-        private readonly int[] cornerFire = [.. Enumerable.Range(0, Corners).Select(k => k * CornerFireTicks / Corners)];
+        private readonly int[] cornerOrder = [.. Enumerable.Range(0, Corners)];
+        private int nextShot = Corners;
+        private int shotTimer;
+        private Random shotRandom;
         private readonly int[] cornerFlash = new int[Corners];
         private int pulseTimer = 40;
         private int pulseAge = -1;
@@ -202,31 +204,10 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private void UpdateAttacks()
         {
-            int retargetTicks = 10;
             int pulseEvery = 100;
 
-            for (int k = 0; k < Corners; k++)
-            {
-                if (--cornerFire[k] > 0)
-                    continue;
-
-                Vector2 corner = CircleCenter + CornerAngle(k).ToRotationVector2() * Radius;
-                NPC target = FindBoltTarget(corner);
-                if (target == null)
-                {
-                    cornerFire[k] = retargetTicks;
-                    continue;
-                }
-
-                cornerFire[k] = CornerFireTicks;
-                cornerFlash[k] = FlashTicks;
-                SoundEngine.PlaySound(SoundID.Item8 with { Volume = 0.35f, Pitch = 0.4f, PitchVariance = 0.15f, MaxInstances = 3 }, corner);
-                if (!Main.dedServ)
-                    DomainBolt.EmitPulse(corner, Gradient[k % Gradient.Length], 1.6f);
-
-                if (Projectile.owner == Main.myPlayer)
-                    FireBolt(k, corner, target);
-            }
+            if (--shotTimer <= 0)
+                FireNextCorner();
 
             if (--pulseTimer > 0)
                 return;
@@ -236,6 +217,46 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             SoundEngine.PlaySound(SoundID.DD2_WitherBeastAuraPulse with { MaxInstances = 2 }, CircleCenter);
             if (Projectile.owner == Main.myPlayer)
                 SpawnAttack(ModContent.ProjectileType<DomainPulse>(), CircleCenter, Vector2.Zero, 0.5f, Projectile.knockBack);
+        }
+
+        private void FireNextCorner()
+        {
+            int shotTicks = 24;
+            int retargetTicks = 10;
+
+            if (nextShot == Corners)
+            {
+                ShuffleCornerOrder();
+                nextShot = 0;
+            }
+
+            int k = cornerOrder[nextShot];
+            Vector2 corner = CircleCenter + CornerAngle(k).ToRotationVector2() * Radius;
+            NPC target = FindBoltTarget(corner);
+            if (target == null)
+            {
+                shotTimer = retargetTicks;
+                return;
+            }
+
+            nextShot++;
+            shotTimer = shotTicks;
+            cornerFlash[k] = FlashTicks;
+            SoundEngine.PlaySound(SoundID.Item8 with { Volume = 0.35f, Pitch = 0.4f, PitchVariance = 0.15f, MaxInstances = 3 }, corner);
+            if (!Main.dedServ)
+                DomainBolt.EmitPulse(corner, Gradient[k % Gradient.Length], 1.6f);
+
+            if (Projectile.owner == Main.myPlayer)
+                FireBolt(k, corner, target);
+        }
+
+        private void ShuffleCornerOrder()
+        {
+            int lastFired = cornerOrder[^1];
+            shotRandom ??= new Random(Projectile.identity);
+            shotRandom.Shuffle(cornerOrder);
+            if (cornerOrder[0] == lastFired)
+                (cornerOrder[0], cornerOrder[^1]) = (cornerOrder[^1], cornerOrder[0]);
         }
 
         private NPC FindBoltTarget(Vector2 corner)
