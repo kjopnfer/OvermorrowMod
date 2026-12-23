@@ -16,6 +16,12 @@ namespace OvermorrowMod.Core.Globals
 {
     public class GlobalItems : GlobalItem
     {
+        public override bool CanUseItem(Item item, Player player)
+        {
+            bool hoveringInteractable = player.noThrow > 0;
+            return player.altFunctionUse != 2 || !hoveringInteractable;
+        }
+
         public override void UpdateAccessory(Item item, Player player, bool hideVisual)
         {
             if (item.ModItem is IBowModifier bowModifier)
