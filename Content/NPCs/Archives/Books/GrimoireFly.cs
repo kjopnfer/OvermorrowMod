@@ -12,6 +12,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public override bool CanExit => IsFinished;
 
         private static int TerrainMarginTiles = 4;
+        private static int TightMarginTiles = 1;
 
         private static int NormalMinDistanceTiles = 10;
         private static int NormalMaxDistanceTiles = 15;
@@ -27,6 +28,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private int activeTimer;
         private int pauseTimer;
         private int dodgeCooldown;
+        private int blockedTicks;
         private float dodgeFatigue;
         private uint lastDodgeTick;
         private bool savedNoGravity;
@@ -66,6 +68,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             pauseTimer = 0;
             dodgeCooldown = 0;
+            blockedTicks = 0;
             PickDestination();
         }
 
@@ -107,9 +110,14 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
             else
             {
-                Vector2 desired = (destination - NPC.Center).SafeNormalize(Vector2.Zero) * currentMoveSpeed;
-                NPC.velocity = Vector2.Lerp(NPC.velocity, desired, 0.3f);
-                ApplyCollisionGuards();
+                GrimoireFlight.SteerTowards(NPC, destination, currentMoveSpeed, 0.3f);
+
+                blockedTicks = GrimoireFlight.Blocked(NPC) ? blockedTicks + 1 : 0;
+                if (blockedTicks >= 20)
+                {
+                    blockedTicks = 0;
+                    PickDestination();
+                }
             }
         }
 
@@ -137,7 +145,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 Vector2 perp = threat.velocity.RotatedBy(MathHelper.PiOver2).SafeNormalize(Vector2.UnitX);
                 if (Vector2.Dot(perp, NPC.Center - threat.Center) < 0f) perp = -perp;
                 Vector2 sidestep = NPC.Center + perp * (MinDistanceTiles * 16f);
-                if (IsClearAndReachable(sidestep))
+                if (IsClearAndReachable(sidestep, TerrainMarginTiles))
                 {
                     destination = sidestep;
                     return;
@@ -147,13 +155,14 @@ namespace OvermorrowMod.Content.NPCs.Archives
             float pressureRadius = hoverDistanceTiles * 16f;
             float pressure = MathHelper.Clamp(1f - playerDist / pressureRadius, 0f, 1f);
 
-            if (PickRandomPosition(playerCenter, currentNormalMin, currentNormalMax, pressure, 8)) return;
-            if (PickRandomPosition(playerCenter, MinDistanceTiles, MaxDistanceTiles, pressure, 6)) return;
+            if (PickRandomPosition(playerCenter, currentNormalMin, currentNormalMax, pressure, 8, TerrainMarginTiles)) return;
+            if (PickRandomPosition(playerCenter, MinDistanceTiles, MaxDistanceTiles, pressure, 6, TerrainMarginTiles)) return;
+            if (PickRandomPosition(playerCenter, 1, MaxDistanceTiles, pressure, 8, TightMarginTiles)) return;
 
             destination = NPC.Center;
         }
 
-        private bool PickRandomPosition(Vector2 playerCenter, int minTiles, int maxTiles, float pressure, int attempts)
+        private bool PickRandomPosition(Vector2 playerCenter, int minTiles, int maxTiles, float pressure, int attempts, int marginTiles)
         {
             float minDistance = minTiles * 16f;
             float ringRadius = hoverDistanceTiles * (1f + pressure) * 16f;
@@ -178,7 +187,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 }
 
                 if (distance < minDistance) continue;
-                if (!IsClearAndReachable(ringPoint)) continue;
+                if (!IsClearAndReachable(ringPoint, marginTiles)) continue;
 
                 destination = ringPoint;
                 return true;
@@ -186,27 +195,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             return false;
         }
 
-        private bool IsClearAndReachable(Vector2 to)
-        {
-            int pad = TerrainMarginTiles * 16;
-            Vector2 topLeft = to - NPC.Size / 2f - new Vector2(pad, pad);
-            if (Collision.SolidCollision(topLeft, NPC.width + pad * 2, NPC.height + pad * 2))
-                return false;
-
-            return Collision.CanHitLine(NPC.Center, 1, 1, to, 1, 1);
-        }
-
-        private void ApplyCollisionGuards()
-        {
-            if (NPC.collideY)
-            {
-                if (NPC.oldVelocity.Y < 0f && NPC.velocity.Y < 0f) NPC.velocity.Y = 0f;
-                if (NPC.oldVelocity.Y > 0f && NPC.velocity.Y > 0f) NPC.velocity.Y = 0f;
-            }
-
-            if (NPC.collideX && Math.Sign(NPC.oldVelocity.X) == Math.Sign(NPC.velocity.X) && NPC.velocity.X != 0f)
-                NPC.velocity.X = 0f;
-        }
+        private bool IsClearAndReachable(Vector2 to, int marginTiles) => GrimoireFlight.HasRoom(NPC, to, marginTiles) && GrimoireFlight.CanFlyTo(NPC, to);
 
         private bool ProjectileIncoming(out Projectile incomingProjectile)
         {

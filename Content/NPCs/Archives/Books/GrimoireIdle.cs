@@ -2,10 +2,7 @@ using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.NPCs;
-using System;
-using System.Linq;
 using Terraria;
-using Terraria.ID;
 
 namespace OvermorrowMod.Content.NPCs.Archives
 {
@@ -15,45 +12,35 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public override bool CanExit => IsFinished;
         public GrimoireIdle(OvermorrowNPC npc) : base(npc) { }
 
-        public override bool CanExecute()
-        {
-            //Main.NewText(npc.AIStateMachine.get)
-            return true;
-        }
+        public override bool CanExecute() => true;
 
-        Vector2? lastTarget = null;
+        private Vector2 destination;
+        private int blockedTicks;
+
         public override void Enter()
         {
             OvermorrowNPC.AICounter = 0;
             IsFinished = false;
+            blockedTicks = 0;
+            destination = NPC.Center;
 
-            if (OvermorrowNPC.IdleAnchor.HasValue)
+            if (OvermorrowNPC.IdleAnchor is not Vector2 anchor) return;
+
+            float wanderRadius = ModUtils.TilesToPixels(10);
+            float minTravel = ModUtils.TilesToPixels(4);
+            float hoverHeight = ModUtils.TilesToPixels(8);
+            for (int attempt = 0; attempt < 20; attempt++)
             {
-                int attempts = 0;
-                float distanceRange = ModUtils.TilesToPixels(1);
-                Vector2 spawnPosition = OvermorrowNPC.IdleAnchor.Value;
+                Vector2 ground = TileUtils.FindNearestGround(anchor + Main.rand.NextVector2Square(-wanderRadius, wanderRadius));
+                Vector2 point = GrimoireFlight.HoverAbove(ground, hoverHeight);
+                if (Vector2.Distance(point, NPC.Center) < minTravel) continue;
+                if (!GrimoireFlight.HasRoom(NPC, point, 1) || !GrimoireFlight.CanFlyTo(NPC, point)) continue;
 
-                Vector2 newPosition;
-                do
-                {
-                    float offsetX = Main.rand.NextFloat(-distanceRange, distanceRange) * 16; // Random X within 10 tiles
-                    float offsetY = Main.rand.NextFloat(-distanceRange, distanceRange) * 16; // Random Y within 10 tiles
-                    newPosition = spawnPosition + new Vector2(offsetX, offsetY);
-
-                    newPosition = TileUtils.FindNearestGround(newPosition);
-                    if (!lastTarget.HasValue)
-                        break;
-
-                    attempts++;
-                } while (
-                    lastTarget.HasValue &&
-                    Vector2.Distance(lastTarget.Value, newPosition) < ModUtils.TilesToPixels(10) &&
-                    attempts < 100 // Prevent infinite loops
-                );
-
-                lastTarget = newPosition;
-                OvermorrowNPC.TargetingModule.MiscTargetPosition = newPosition;
+                destination = point;
+                break;
             }
+
+            OvermorrowNPC.TargetingModule.MiscTargetPosition = destination;
         }
 
         public override void Exit()
@@ -61,61 +48,27 @@ namespace OvermorrowMod.Content.NPCs.Archives
             OvermorrowNPC.AICounter = 0;
         }
 
-        float flySpeedX = 2;
-        float flySpeedY = 0;
-
-        /// <summary>
-        /// Max distance from ground the NPC should float above.
-        /// </summary>
-        int distanceFromGround = 180;
         public override void Update()
         {
-            //npc.NPC.velocity.X /= 2f;
-            distanceFromGround = ModUtils.TilesToPixels(8);
-
-            if (OvermorrowNPC.IdleAnchor.HasValue)
-            {
-                if (OvermorrowNPC.TargetingModule.HasTarget())
-                {
-                    IsFinished = true;
-                }
-                else if (OvermorrowNPC.TargetingModule.MiscTargetPosition.HasValue)
-                {
-
-                    Vector2 targetPosition = OvermorrowNPC.TargetingModule.MiscTargetPosition.Value;
-                    NPC.direction = NPC.GetDirectionFrom(targetPosition);
-                    float xDistance = Math.Abs(NPC.Center.X - targetPosition.X);
-
-                    BasicFly.HandleHorizontalMovement(OvermorrowNPC, ref flySpeedX);
-                    BasicFly.HandleVerticalMovementToTarget(OvermorrowNPC, ref flySpeedY);
-                    BasicFly.HandleGroundProximity(OvermorrowNPC, ref flySpeedY, distanceFromGround);
-                    BasicFly.HandleObstacleAvoidance(OvermorrowNPC, ref flySpeedX, ref flySpeedY);
-
-                    float maxSpeed = 3f;
-                    if (NPC.velocity.Length() > maxSpeed)
-                        NPC.velocity = Vector2.Normalize(NPC.velocity) * maxSpeed;
-
-                    //Dust.NewDust(targetPosition, 1, 1, DustID.BlueTorch);
-
-                    //Main.NewText(flySpeedX + " " + flySpeedY);
-                    if (xDistance <= ModUtils.TilesToPixels(1))
-                    {
-                        NPC.velocity.X /= 2f;
-
-                        OvermorrowNPC.AICounter++;
-
-                        if (OvermorrowNPC.AICounter >= 180)
-                        {
-                            OvermorrowNPC.IdleCounter = 5;
-                            NPC.velocity.X = 0;
-                        }
-                    }
-                }
-            }
-            else
+            if (!OvermorrowNPC.IdleAnchor.HasValue || OvermorrowNPC.TargetingModule.HasTarget())
             {
                 IsFinished = true;
+                return;
             }
+
+            NPC.direction = NPC.GetDirectionFrom(destination);
+
+            bool arrived = Vector2.DistanceSquared(NPC.Center, destination) < 8f * 8f || blockedTicks >= 20;
+            if (!arrived)
+            {
+                GrimoireFlight.SteerTowards(NPC, destination, 3f, 0.05f);
+                blockedTicks = GrimoireFlight.Blocked(NPC) ? blockedTicks + 1 : 0;
+                return;
+            }
+
+            NPC.velocity *= 0.9f;
+            if (++OvermorrowNPC.AICounter >= 180)
+                OvermorrowNPC.IdleCounter = 5;
         }
     }
 }

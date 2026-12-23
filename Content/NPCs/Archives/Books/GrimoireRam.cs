@@ -75,7 +75,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
             if (OvermorrowNPC.AICounter < WindupTicks)
             {
                 if (OvermorrowNPC.AICounter < WindupTicks - AimLockTicks) AimAtTarget();
-                NPC.velocity = Vector2.Lerp(NPC.velocity, -Aim * 1.5f, 0.2f);
+                Vector2 backOff = GrimoireFlight.HasRoom(NPC, NPC.Center - Aim * 16f, 0) ? -Aim * 1.5f : Vector2.Zero;
+                NPC.velocity = Vector2.Lerp(NPC.velocity, backOff, 0.2f);
                 DodgeThreats.Warn(source, Path(), WindupTicks - (int)OvermorrowNPC.AICounter);
                 return;
             }
