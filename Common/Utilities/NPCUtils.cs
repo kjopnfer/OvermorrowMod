@@ -15,6 +15,8 @@ namespace OvermorrowMod.Common.Utilities
         /// </summary>
         public static int ProjectileDamage(this NPC npc) => (int)(npc.damage / (2 * Main.GameModeInfo.EnemyDamageMultiplier));
 
+        public static bool CanBeHomedOnBy(this NPC npc, Projectile projectile) => npc.CanBeChasedBy(projectile) && NPCLoader.CanBeHitByProjectile(npc, projectile) != false;
+
         public static bool HasFloorAhead(this NPC npc, int direction)
         {
             const float MaxColliderRise = 24f;

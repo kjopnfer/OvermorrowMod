@@ -281,7 +281,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             float bestDistance = float.MaxValue;
             foreach (NPC npc in Main.ActiveNPCs)
             {
-                if (!npc.CanBeChasedBy(Projectile) || npc.Distance(CircleCenter) > reach)
+                if (!npc.CanBeHomedOnBy(Projectile) || npc.Distance(CircleCenter) > reach)
                     continue;
 
                 float distance = npc.Distance(corner);

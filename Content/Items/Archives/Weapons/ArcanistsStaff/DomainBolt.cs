@@ -44,7 +44,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             float tightenRange = 160f;
 
-            if (Target.CanBeChasedBy(Projectile))
+            if (Target.CanBeHomedOnBy(Projectile))
             {
                 Vector2 toTarget = Target.Center - Projectile.Center;
                 float closeness = MathHelper.Clamp(1f - toTarget.Length() / tightenRange, 0f, 1f);
