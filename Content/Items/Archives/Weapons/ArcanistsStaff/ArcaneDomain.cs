@@ -69,6 +69,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private float powerLevel;
         private int unattended;
         private float manaOwed;
+        private bool wasPowered;
+        private bool wasImploding;
         private readonly List<Spark> sparks = [];
 
         private readonly int[] cornerOrder = [.. Enumerable.Range(0, Corners)];
@@ -141,6 +143,18 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             {
                 UpdateLifetime();
             }
+
+            if (Powered && !wasPowered && age > OpenTicks)
+                SoundEngine.PlaySound(SoundID.Item29 with { Volume = 0.6f, Pitch = -0.2f }, CircleCenter);
+
+            if (!Powered && wasPowered && !Imploding)
+                SoundEngine.PlaySound(SoundID.Item29 with { Volume = 0.45f, Pitch = -0.7f }, CircleCenter);
+
+            if (Imploding && !wasImploding && FindOwnedBy(Owner) == null)
+                SoundEngine.PlaySound(SoundID.DD2_DarkMageCastHeal with { Volume = 0.7f, Pitch = 0.2f }, CircleCenter);
+
+            wasPowered = Powered;
+            wasImploding = Imploding;
 
             clock += Powered ? 1f : 0.35f;
             powerLevel += ((Powered ? 1f : 0.38f) - powerLevel) * 0.06f;
