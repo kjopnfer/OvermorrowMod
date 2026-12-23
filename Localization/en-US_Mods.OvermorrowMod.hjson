@@ -1162,7 +1162,7 @@ Items: {
 
 	CapturedMirage: {
 		DisplayName: Captured Mirage
-		Tooltip: "{Keyword:Focus}: {MirageChance} chance to leave a fragile mirage that repeats your shot at {EchoDamage} damage"
+		Tooltip: "{Keyword:Focus}: {MirageChance} chance to leave a fragile mirage that repeats your attack at {EchoDamage} damage"
 	}
 
 	BearTrap: {
