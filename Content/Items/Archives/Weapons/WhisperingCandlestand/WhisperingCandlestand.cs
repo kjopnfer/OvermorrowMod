@@ -25,7 +25,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Item.useTime = 12;
             Item.useAnimation = 12;
             Item.useStyle = ItemUseStyleID.HiddenAnimation;
-            Item.autoReuse = true;
             Item.noMelee = true;
             Item.noUseGraphic = true;
             Item.DamageType = DamageClass.Magic;

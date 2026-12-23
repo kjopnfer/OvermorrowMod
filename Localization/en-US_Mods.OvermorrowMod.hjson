@@ -1091,7 +1091,11 @@ Items: {
 
 	WhisperingCandlestand: {
 		DisplayName: Whispering Candlestand
-		Tooltip: Flings balls of fire at your enemies
+		Tooltip:
+			'''
+			Flings balls of fire at your enemies
+			{Keyword:Focus}: Fire a lingering ring of flames
+			'''
 	}
 
 	HerosBlade: {
