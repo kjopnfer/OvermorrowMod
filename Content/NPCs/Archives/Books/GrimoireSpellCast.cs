@@ -1,7 +1,6 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
-using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.NPCs;
 using System;
 using System.Linq;
@@ -70,24 +69,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
         {
             switch (NPC.ModNPC)
             {
-                case BarrierBook:
-                    if (npc.AICounter == 10)
-                    {
-                        SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/SpellShot")
-                        {
-                            MaxInstances = 0,
-                            PitchVariance = 0.1f,
-                            Volume = 0.75f,
-                            Pitch = -0.5f,
-                        }, NPC.Center);
-
-                        foreach (NPC enemy in BarrierTargets())
-                        {
-                            enemy.AddBarrier(50, 100);
-                            Projectile.NewProjectile(NPC.GetSource_FromAI(), enemy.Center, Vector2.Zero, ModContent.ProjectileType<BarrierEffect>(), 1, 1f, Main.myPlayer, ai0: enemy.whoAmI);
-                        }
-                    }
-                    break;
                 case BlasterBook:
                     if (npc.AICounter == 20)
                     {
@@ -127,17 +108,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
         }
 
-        private NPC[] BarrierTargets()
-        {
-            float radius = 500f;
-            return Main.npc.Where(enemy => enemy.active && !enemy.friendly && enemy.whoAmI != NPC.whoAmI && Vector2.Distance(NPC.Center, enemy.Center) <= radius && enemy.GetGlobalNPC<BarrierNPC>().CanGainBarrier).ToArray();
-        }
-
         private bool AttackCondition(OvermorrowNPC npc)
         {
-            if (NPC.ModNPC is BarrierBook && BarrierTargets().Length == 0)
-                return false;
-
             float xDistance = Math.Abs(NPC.Center.X - npc.TargetingModule.Target.Center.X);
             float yDistance = Math.Abs(NPC.Center.Y - npc.TargetingModule.Target.Center.Y);
 

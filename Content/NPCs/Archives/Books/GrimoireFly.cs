@@ -39,11 +39,13 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private readonly int hoverDistanceTiles;
         private readonly int activeTime;
+        private readonly bool tiresFromDodging;
 
-        public GrimoireFly(OvermorrowNPC npc, int hoverDistanceTiles = 15, int activeTime = 240) : base(npc)
+        public GrimoireFly(OvermorrowNPC npc, int hoverDistanceTiles = 15, int activeTime = 240, bool tiresFromDodging = true) : base(npc)
         {
             this.hoverDistanceTiles = hoverDistanceTiles;
             this.activeTime = activeTime;
+            this.tiresFromDodging = tiresFromDodging;
         }
 
         public override bool CanExecute() => OvermorrowNPC.TargetingModule.HasTarget();
@@ -88,10 +90,10 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             if (dodgeCooldown > 0) dodgeCooldown--;
 
-            if (dodgeCooldown == 0 && ProjectileIncoming(out Projectile threat))
+            if (dodgeCooldown == 0 && GrimoireFlight.IncomingProjectile(NPC, out Projectile threat))
             {
                 dodgeCooldown = 30;
-                if (RollDodge())
+                if (!tiresFromDodging || RollDodge())
                 {
                     PickDestination(threat);
                     pauseTimer = 0;
@@ -142,9 +144,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             if (threat != null)
             {
-                Vector2 perp = threat.velocity.RotatedBy(MathHelper.PiOver2).SafeNormalize(Vector2.UnitX);
-                if (Vector2.Dot(perp, NPC.Center - threat.Center) < 0f) perp = -perp;
-                Vector2 sidestep = NPC.Center + perp * (MinDistanceTiles * 16f);
+                Vector2 sidestep = GrimoireFlight.Sidestep(NPC, threat, MinDistanceTiles * 16f);
                 if (IsClearAndReachable(sidestep, TerrainMarginTiles))
                 {
                     destination = sidestep;
@@ -196,19 +196,5 @@ namespace OvermorrowMod.Content.NPCs.Archives
         }
 
         private bool IsClearAndReachable(Vector2 to, int marginTiles) => GrimoireFlight.HasRoom(NPC, to, marginTiles) && GrimoireFlight.CanFlyTo(NPC, to);
-
-        private bool ProjectileIncoming(out Projectile incomingProjectile)
-        {
-            incomingProjectile = null;
-            foreach (Projectile p in Main.projectile)
-            {
-                if (!p.active || !p.friendly || p.hostile) continue;
-                if (Vector2.Distance(p.Center, NPC.Center) > 100f) continue;
-                if (Vector2.Dot(NPC.Center - p.Center, p.velocity) <= 0f) continue;
-                incomingProjectile = p;
-                return true;
-            }
-            return false;
-        }
     }
 }

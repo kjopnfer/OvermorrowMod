@@ -44,5 +44,29 @@ namespace OvermorrowMod.Content.NPCs.Archives
         }
 
         public static bool Blocked(NPC npc) => npc.collideX || npc.collideY;
+
+        public static bool IncomingProjectile(NPC npc, out Projectile threat)
+        {
+            float noticeRange = 100f;
+            foreach (Projectile p in Main.ActiveProjectiles)
+            {
+                if (!p.friendly || p.hostile) continue;
+                if (Vector2.Distance(p.Center, npc.Center) > noticeRange) continue;
+                if (Vector2.Dot(npc.Center - p.Center, p.velocity) <= 0f) continue;
+
+                threat = p;
+                return true;
+            }
+
+            threat = null;
+            return false;
+        }
+
+        public static Vector2 Sidestep(NPC npc, Projectile threat, float distance)
+        {
+            Vector2 perp = threat.velocity.RotatedBy(MathHelper.PiOver2).SafeNormalize(Vector2.UnitX);
+            if (Vector2.Dot(perp, npc.Center - threat.Center) < 0f) perp = -perp;
+            return npc.Center + perp * distance;
+        }
     }
 }

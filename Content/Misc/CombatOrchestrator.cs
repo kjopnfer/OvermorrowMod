@@ -659,8 +659,14 @@ namespace OvermorrowMod.Content.Misc
             else
             {
                 int playerX = (int)(Main.LocalPlayer.Center.X / 16);
-                foreach (int tileX in WaveSpawnColumns(playerX, leftDoorX + MinTilesFromDoor, rightDoorX - MinTilesFromDoor))
-                    QueueSpawn(PickWaveEnemy(), tileX, floorRow, tileX < playerX ? 1 : -1);
+                int minX = leftDoorX + MinTilesFromDoor;
+                int maxX = rightDoorX - MinTilesFromDoor;
+                List<int> columns = WaveSpawnColumns(playerX, minX, maxX);
+                List<int> types = columns.ConvertAll(_ => PickWaveEnemy());
+                PlaceSupportsBesideAllies(types, columns, playerX, minX, maxX);
+
+                for (int i = 0; i < columns.Count; i++)
+                    QueueSpawn(types[i], columns[i], floorRow, columns[i] < playerX ? 1 : -1);
             }
 
             telegraphTimer = TelegraphDuration;
@@ -683,6 +689,28 @@ namespace OvermorrowMod.Content.Misc
                 columns.Add(open[System.Math.Clamp(index, 0, open.Count - 1)]);
             }
             return columns;
+        }
+
+        private static void PlaceSupportsBesideAllies(List<int> types, List<int> columns, int playerX, int minX, int maxX)
+        {
+            int supportType = ModContent.NPCType<BarrierBook>();
+            int allyIndex = types.FindIndex(type => type != supportType);
+            int besideTiles = 3;
+
+            for (int i = 0; i < types.Count; i++)
+            {
+                if (types[i] != supportType) continue;
+
+                if (allyIndex < 0)
+                {
+                    types[i] = ModContent.NPCType<ArchiveRat>();
+                    allyIndex = i;
+                    continue;
+                }
+
+                int awayFromPlayer = columns[allyIndex] < playerX ? -1 : 1;
+                columns[i] = System.Math.Clamp(columns[allyIndex] + awayFromPlayer * besideTiles, minX, maxX);
+            }
         }
 
         private int PickWaveEnemy()
