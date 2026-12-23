@@ -3,6 +3,7 @@ using OvermorrowMod.Content.Tiles.Archives;
 using OvermorrowMod.Content.Tiles.Misc;
 using System.Collections.Generic;
 using Terraria;
+using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 
@@ -50,6 +51,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [(89, 86, 82)] = TexPlaceAction.PlaceTile(ModContent.TileType<DarkCastleBrick>()),
             [(138, 111, 48)] = TexPlaceAction.PlaceTile(ModContent.TileType<CastlePlatform>()),
             [(74, 47, 33)] = TexPlaceAction.PlaceTile(ModContent.TileType<ArchiveWood>()),
+            [(0, 0, 255)] = TexPlaceAction.PlaceLiquid(LiquidID.Water),
             [(0, 0, 0)] = TexPlaceAction.Clear,
         };
 
@@ -99,6 +101,9 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [(255, 215, 193)] = TexPlaceAction.PlaceObject(ModContent.TileType<LegLamp>()),
             [(255, 190, 150)] = TexPlaceAction.CustomPlaceObject(PlaceLampTable),
             [(31, 45, 82)] = TexPlaceAction.PlaceObject(ModContent.TileType<Starchart>()),
+            [(190, 175, 154)] = TexPlaceAction.PlaceObject(ModContent.TileType<FountainFairy>()),
+            [(115, 157, 95)] = TexPlaceAction.PlaceObject(ModContent.TileType<BigPlant>(), styleRange: 2),
+            [(162, 198, 52)] = TexPlaceAction.PlaceObject(ModContent.TileType<SmolPlant>()),
             [(125, 0, 7)] = TexPlaceAction.PlaceObject(ModContent.TileType<Faked>()),
             [(56, 0, 0)] = TexPlaceAction.CustomPlaceObject((x, y) => DrippyDrapesColumn.PlacePiece(0, x, y)),
             [(93, 0, 59)] = TexPlaceAction.CustomPlaceObject((x, y) => DrippyDrapesColumn.PlacePiece(1, x, y)),

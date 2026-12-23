@@ -40,6 +40,8 @@ UI: {
 		Treasure: Treasure Room
 	}
 
+	Fountain.Offer: Offer
+
 	UpgradeScreen: {
 		VendorName: Upgrade NPC
 		Message: UPGRADE_NPC_DIALOGUE_01

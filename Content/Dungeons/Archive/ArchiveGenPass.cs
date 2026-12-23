@@ -32,6 +32,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive
 
         private const int SummoningChambers = 2;
 
+        private const int FountainRooms = 2;
+
         public ArchiveGenPass(string name, double loadWeight, Func<GridRoom> onwardExit, Func<GridRoom> inkwellExit) : base(name, loadWeight, onwardExit, inkwellExit, () => new ArchiveContent())
         {
         }
@@ -61,6 +63,9 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             int[] summoningWeighted = [spawn, west, west, waxhead, waxhead, inkwell, inkwell];
             for (int i = 0; i < SummoningChambers; i++)
                 layout.AddRoom(summoningWeighted[rand.Next(summoningWeighted.Length)], () => new SummoningChamber());
+
+            for (int i = 0; i < FountainRooms; i++)
+                layout.AddRoom(dungeons[rand.Next(dungeons.Length)], () => new FountainRoom());
             layout.SetRoot(spawn);
             return layout;
         }

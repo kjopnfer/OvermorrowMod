@@ -12,6 +12,8 @@ namespace OvermorrowMod.Common.TextureMapping
 
         public static TexPlaceFunction PlaceWall(int wallId) => (x, y) => WorldGenUtils.SetWall(x, y, (ushort)wallId);
 
+        public static TexPlaceFunction PlaceLiquid(int liquidType) => (x, y) => WorldGenUtils.GenerateLiquid(x, y, liquidType, false, sync: false);
+
         public static TexPlaceFunction PlaceObject(int tileId, int style = 0, int styleRange = 1, int direction = -1) => (x, y) =>
         {
             int s = styleRange > 1 ? style + Main.rand.Next(styleRange) : style;

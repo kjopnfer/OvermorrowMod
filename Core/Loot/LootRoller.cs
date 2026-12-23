@@ -77,6 +77,28 @@ namespace OvermorrowMod.Core.Loot
             return pick.Value;
         }
 
+        /// <summary>
+        /// Rolls an item of any kind at exactly <paramref name="rarity"/>, dropping a rarity at a time when the pool has none left.
+        /// </summary>
+        public static int RollAtRarity(LootPool pool, Rarity rarity, Player player, ICollection<int> exclude)
+        {
+            if (pool == null) return 0;
+
+            ItemType activeClasses = ComputeActiveClasses(player);
+            var bagPlayer = player.GetModPlayer<LootPlayer>();
+            var entries = LootMetadata.EntriesInPool(pool.GetType()).Where(pair => !exclude.Contains(pair.Key)).ToList();
+            for (int r = (int)rarity; r >= (int)Rarity.Common; r--)
+            {
+                var bucket = entries.Where(pair => (int)pair.Value.Rarity == r).Select(pair => (pair.Key, pair.Value)).ToList();
+                int? pick = WeightedPickFromBucket(bucket, activeClasses, ItemKind.None, player, pool.GetType(), bagPlayer, exclude.ToList());
+                if (pick == null) continue;
+
+                bagPlayer.RecordOffered(pool.GetType(), pick.Value);
+                return pick.Value;
+            }
+            return 0;
+        }
+
         public static Rarity[] RaritiesOf(IEnumerable<int> itemIds) => itemIds.Select(LootMetadata.RarityOf).ToArray();
 
         public static Rarity FloorAt(IReadOnlyList<Rarity> floors, int slot) => floors != null && slot < floors.Count ? floors[slot] : Rarity.Common;
