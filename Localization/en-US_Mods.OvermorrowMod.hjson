@@ -598,7 +598,7 @@ LoadingTips: {
 
 	Dodging: {
 		DisplayName: Dodging
-		Description: Dashing through attacks allows you to dodge them. Dash through attacks rather than away to keep up the pressure.
+		Description: Dashing through attacks allows you to dodge them. Use this keep up the pressure at close range.
 	}
 
 	ElementalBuildup: {
