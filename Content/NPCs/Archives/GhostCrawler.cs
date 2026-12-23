@@ -2,8 +2,10 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Content.Tiles.Archives;
+using ReLogic.Utilities;
 using System;
 using Terraria;
+using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ID;
@@ -59,6 +61,12 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private bool gaitInitialized;
 
         private Limb[] limbs;
+
+        private static readonly SoundStyle AmbienceSound = new($"{nameof(OvermorrowMod)}/Sounds/GhostAmbience") { IsLooped = true, Volume = 0.5f };
+        private static readonly SoundStyle WhisperSound = new($"{nameof(OvermorrowMod)}/Sounds/GhostWhisper") { Volume = 0.9f };
+
+        private SlotId ambienceSlot;
+        private bool foundPlayer;
 
         private const int TailSegments = 10;
         private const int SegmentCount = SpineFrames - 1 + TailSegments;
@@ -145,6 +153,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                 toPlayer = target.Center - NPC.Center;
             }
 
+            UpdateSounds(toPlayer.Length());
             UpdateGait(toPlayer);
 
             NPC.direction = NPC.spriteDirection = forward.X >= 0f ? 1 : -1;
@@ -169,8 +178,34 @@ namespace OvermorrowMod.Content.NPCs.Archives
             return false;
         }
 
+        private void UpdateSounds(float distanceToPlayer)
+        {
+            if (!SoundEngine.TryGetActiveSound(ambienceSlot, out _))
+                ambienceSlot = SoundEngine.PlaySound(AmbienceSound, NPC.Center, FollowGhost);
+
+            float findDistance = 600f;
+            float loseDistance = 1600f;
+            if (distanceToPlayer > loseDistance)
+                foundPlayer = false;
+            else if (!foundPlayer && distanceToPlayer < findDistance)
+            {
+                foundPlayer = true;
+                SoundEngine.PlaySound(WhisperSound, NPC.Center);
+            }
+        }
+
+        private bool FollowGhost(ActiveSound sound)
+        {
+            if (!NPC.active || NPC.type != Type) return false;
+
+            sound.Position = NPC.Center;
+            return true;
+        }
+
         private void TeleportNear(Player target, float distance)
         {
+            foundPlayer = false;
+
             Vector2 side = (NPC.Center - target.Center).SafeNormalize(-forward);
             Vector2 shift = target.Center + side * distance - NPC.Center;
 
