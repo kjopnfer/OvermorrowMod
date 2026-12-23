@@ -36,6 +36,8 @@ namespace OvermorrowMod.Core.NPCs
 
             WallPool.Entries.Add(new PoolEntry(ModContent.NPCType<BasicBook>(), 0.4f, Weight: 2f));
             WallPool.Entries.Add(new PoolEntry(ModContent.NPCType<BlasterBook>(), 0.5f));
+            WallPool.Entries.Add(new PoolEntry(ModContent.NPCType<PlantBook>(), 0.5f));
+            WallPool.Entries.Add(new PoolEntry(ModContent.NPCType<BarrierBook>(), 0.5f, MinAlliesInCell: 2));
         }
 
         public static void Clear()

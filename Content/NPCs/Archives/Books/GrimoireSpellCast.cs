@@ -81,16 +81,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
                             Pitch = -0.5f,
                         }, NPC.Center);
 
-                        float radius = 500f;
-                        var nearbyHostileEnemies = Main.npc
-                       .Where(enemy => enemy.active &&
-                              !enemy.friendly &&
-                              Vector2.Distance(NPC.Center, enemy.Center) <= radius &&
-                              enemy.whoAmI != NPC.whoAmI &&
-                              enemy.GetGlobalNPC<BarrierNPC>().CanGainBarrier)
-                       .ToList();
-
-                        foreach (NPC enemy in nearbyHostileEnemies)
+                        foreach (NPC enemy in BarrierTargets())
                         {
                             enemy.AddBarrier(50, 100);
                             Projectile.NewProjectile(NPC.GetSource_FromAI(), enemy.Center, Vector2.Zero, ModContent.ProjectileType<BarrierEffect>(), 1, 1f, Main.myPlayer, ai0: enemy.whoAmI);
@@ -136,8 +127,17 @@ namespace OvermorrowMod.Content.NPCs.Archives
             }
         }
 
+        private NPC[] BarrierTargets()
+        {
+            float radius = 500f;
+            return Main.npc.Where(enemy => enemy.active && !enemy.friendly && enemy.whoAmI != NPC.whoAmI && Vector2.Distance(NPC.Center, enemy.Center) <= radius && enemy.GetGlobalNPC<BarrierNPC>().CanGainBarrier).ToArray();
+        }
+
         private bool AttackCondition(OvermorrowNPC npc)
         {
+            if (NPC.ModNPC is BarrierBook && BarrierTargets().Length == 0)
+                return false;
+
             float xDistance = Math.Abs(NPC.Center.X - npc.TargetingModule.Target.Center.X);
             float yDistance = Math.Abs(NPC.Center.Y - npc.TargetingModule.Target.Center.Y);
 
