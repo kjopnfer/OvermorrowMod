@@ -1,5 +1,7 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Content.Misc;
+using System.Collections.Generic;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -44,5 +46,17 @@ namespace OvermorrowMod.Common
         }
 
         public int ProjectileDamage => NPC.ProjectileDamage();
+
+        /// <summary>
+        /// Standable floor near <paramref name="feet"/>, kept inside this NPC's combat room when it fights in one.
+        /// </summary>
+        public List<Vector2> ReachableFloor(Vector2 feet, int maxTiles, int headroomTiles)
+        {
+            List<Vector2> floor = TileUtils.FloorSpots(feet, maxTiles, headroomTiles);
+            if (CombatOrchestrator.RoomOf(this) is Rectangle room)
+                floor.RemoveAll(spot => !room.Contains((spot - Vector2.UnitY).ToPoint()));
+
+            return floor;
+        }
     }
 }
