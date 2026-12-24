@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Biomes;
+using OvermorrowMod.Content.Items.Archives;
 using OvermorrowMod.Core.NPCs;
 using ReLogic.Content;
 using System;
@@ -10,6 +11,7 @@ using System.Collections.Generic;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
+using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -92,6 +94,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position) => Warp.Hidden ? false : null;
 
         public override bool CheckActive() => false;
+
+        public override void ModifyNPCLoot(NPCLoot npcLoot) => npcLoot.Add(new CommonDrop(ModContent.ItemType<MonkeyStoneBlue>(), 4, 1, 1, 3));
 
         public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
         {

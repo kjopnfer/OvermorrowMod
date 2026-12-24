@@ -4,6 +4,7 @@ using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.Loot;
 using Terraria;
 using Terraria.Audio;
+using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -48,6 +49,8 @@ namespace OvermorrowMod.Content.Items.Archives
     public class MonkeyStoneBlue : MonkeyStone
     {
         public override MonkeyStoneTier Tier => MonkeyStoneTier.Blue;
+
+        public static IItemDropRule EliteDrop() => new CommonDrop(ModContent.ItemType<MonkeyStoneBlue>(), 20, 1, 1, 7);
     }
 
     public class MonkeyStoneGreen : MonkeyStone

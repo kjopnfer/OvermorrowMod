@@ -11,7 +11,6 @@ using System.Linq;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
-using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -38,8 +37,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private const int SummonPickPool = 3;
 
         private const float KnockbackResist = 0.3f;
-        private const int MiranthChanceNumerator = 3;
-        private const int MiranthChanceDenominator = 4;
 
         private const int SheetColumns = 5;
         private const int SheetRows = 10;
@@ -277,7 +274,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override void ModifyNPCLoot(NPCLoot npcLoot)
         {
-            npcLoot.Add(new CommonDrop(ModContent.ItemType<MonkeyStoneBlue>(), MiranthChanceDenominator, 1, 1, MiranthChanceNumerator));
+            npcLoot.Add(MonkeyStoneBlue.EliteDrop());
         }
     }
 }
