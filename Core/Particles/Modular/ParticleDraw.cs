@@ -36,8 +36,9 @@ namespace OvermorrowMod.Core.Particles.Modular
             if (spec.FlipVertical) flip |= SpriteEffects.FlipVertically;
             float rotation = state.Rotation + MathHelper.ToRadians(spec.RotationOffsetDeg);
 
+            Vector2 scale = new(state.Scale, state.Scale * (1f + spec.StretchPerSpeed * state.Velocity.Length()));
             spriteBatch.Draw(texture, screenPos, null, state.Color * state.Alpha, rotation,
-                texture.Size() / 2f, state.Scale, flip, 0f);
+                texture.Size() / 2f, scale, flip, 0f);
 
             if (usingShader)
                 spriteBatch.Reload(spec.Additive ? BlendState.Additive : BlendState.AlphaBlend, SpriteSortMode.Deferred);
