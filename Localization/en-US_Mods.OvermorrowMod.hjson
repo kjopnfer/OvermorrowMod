@@ -598,10 +598,7 @@ TooltipEntities: {
 
 	StaffMark: {
 		DisplayName: Staff Mark
-
-		Description: {
-			Line0: • Sword hits on the target release seeking bolts
-		}
+		Description.Line0: • Sword hits on the target release seeking bolts
 	}
 
 	CeladonSpear: {
@@ -1592,6 +1589,7 @@ NPCs: {
 	ArchiveRat.DisplayName: Rat Rogue
 	TrainingDummy.DisplayName: Practice Stupid
 	RatWizard.DisplayName: Rat Wizard
+	ReadWraith.DisplayName: Read Wraith
 	WaxBearer.DisplayName: Wax Bearer
 	BridgeCollision.DisplayName: Bridge Collision
 	LeftShelfCollision.DisplayName: Left Shelf Collision
@@ -1653,6 +1651,7 @@ Subworlds.GuildSubworld.DisplayName: Adventurer's Guild
 Bestiary: {
 	ArchiveRat: A sneaky rodent with a knack for disappearing, it reemerges in a blur of speed to catch its target off guard.
 	RatWizard: A rat that learned a single spell from the Archive's stacks. It raises the furniture against intruders and slips through the floor whenever they draw near.
+	ReadWraith: A reader that never left the stacks. It glides between the shelves without a sound, and the only warning is the glint of its blade.
 	AnimatedChair: A humble chair turned hostile, it scrambles after foes with legs meant for more than just support.
 	AnimatedSofa: Once a cozy place to rest, this enchanted armchair now lunges at intruders, proving comfort can be deceiving.
 	BasicBook: A restless tome that darts about like a dragonfly, then rams headlong into anyone who lingers in its path.
@@ -1780,6 +1779,8 @@ Projectiles: {
 	CeladonGhost.DisplayName: Celadon Ghost
 	CeladonHeld.DisplayName: Celadon Held
 	CeladonWave.DisplayName: Celadon Wave
+	ReadWraithRisingSlash.DisplayName: Read Wraith Rising Slash
+	ReadWraithThrust.DisplayName: Read Wraith Thrust
 }
 
 CollectibleBonus: {
