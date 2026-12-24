@@ -586,6 +586,34 @@ TooltipEntities: {
 			Line2: • Restore {KillHeal} health on the next enemy you kill
 		}
 	}
+
+	SwordMark: {
+		DisplayName: Sword Mark
+
+		Description: {
+			Line0: • Staff hits on the target explode
+			Line1: • Staff Focus causes a big explosion
+		}
+	}
+
+	StaffMark: {
+		DisplayName: Staff Mark
+
+		Description: {
+			Line0: • Sword hits on the target release seeking bolts
+		}
+	}
+
+	CeladonSpear: {
+		DisplayName: Celadon Spear
+
+		Description: {
+			Line0: • A fast midrange combo
+			Line1: • Right click throws a slash
+			Line2: • Focus charges forward and explodes
+			Line3: • Counter rushes in with an uppercut, or spins if no enemy is near
+		}
+	}
 }
 
 LoadingTips: {
@@ -694,6 +722,11 @@ Keywords: {
 	Awakened: {
 		DisplayName: Awakened
 		Description: Activates bonuses while inside the "dungeon"
+	}
+
+	Counter: {
+		DisplayName: Counter
+		Description: Triggers when attacking right after dashing through an attack
 	}
 
 	DeathsDoor: {
@@ -1297,8 +1330,10 @@ Items: {
 		DisplayName: Celadon Sword and Staff
 		Tooltip:
 			'''
-			Right click to cast from the staff
-			Press both to join them into a spear
+			Left click swings the sword. {Keyword:Focus} inflicts <Debuff:Sword Mark>
+			Right click casts from the staff. {Keyword:Focus} inflicts <Debuff:Staff Mark>
+			{Keyword:Counter} with either click to perform that weapon's Focus attack
+			When the meter is full, press both to combine into the <Projectile:Celadon Spear>
 			'''
 	}
 

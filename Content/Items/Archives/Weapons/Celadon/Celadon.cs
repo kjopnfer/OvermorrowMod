@@ -1,22 +1,40 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
+using OvermorrowMod.Common.Tooltips;
 using OvermorrowMod.Core.Interfaces;
 using OvermorrowMod.Core.Items;
 using OvermorrowMod.Core.Loot;
+using System.Collections.Generic;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.Archives.Weapons
 {
-    public class Celadon : ModItem, IWeaponClassification
+    public class Celadon : ModItem, IWeaponClassification, ITooltipEntities
     {
         public override string Texture => AssetDirectory.ArchiveItems + "CeladonStaff";
 
         public WeaponType WeaponType => WeaponType.Sword | WeaponType.Staff;
+
+        public List<TooltipEntity> TooltipObjects()
+        {
+            static string Text(string key) => Language.GetTextValue(LocalizationPath.TooltipEntities + key);
+
+            Texture2D icon = ModContent.Request<Texture2D>(AssetDirectory.Tooltips + "Default").Value;
+            float markSeconds = CeladonMarkNPC.MarkTicks / 60f;
+            string[] spearLines = [Text("CeladonSpear.Description.Line0"), Text("CeladonSpear.Description.Line1"), Text("CeladonSpear.Description.Line2"), Text("CeladonSpear.Description.Line3")];
+
+            return [
+                new BuffTooltip(icon, Text("SwordMark.DisplayName"), [Text("SwordMark.Description.Line0"), Text("SwordMark.Description.Line1")], markSeconds, BuffTooltipType.Debuff),
+                new BuffTooltip(icon, Text("StaffMark.DisplayName"), [Text("StaffMark.Description.Line0")], markSeconds, BuffTooltipType.Debuff),
+                new ProjectileTooltip(icon, Text("CeladonSpear.DisplayName"), spearLines, Item.damage, ProjectileTooltipType.Projectile, ModContent.GetInstance<MeleeMagicDamageClass>()),
+            ];
+        }
 
         public override void SetDefaults()
         {

@@ -16,7 +16,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
     public class CeladonMarkNPC : GlobalNPC
     {
-        private const int MarkTicks = 300;
+        public const int MarkTicks = 300;
 
         public override bool InstancePerEntity => true;
 
