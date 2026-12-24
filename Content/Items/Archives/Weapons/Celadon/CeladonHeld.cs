@@ -273,6 +273,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         protected override void StrikeEnded()
         {
             base.StrikeEnded();
+            if (swing.Kind == Kind.Sweep) LeaveSweepRibbon();
             if (form == Form.Spear && button == Button.Alt && swing.Kind == Kind.Sweep && !swing.Heavy) ThrowWave();
         }
 

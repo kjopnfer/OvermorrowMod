@@ -90,9 +90,15 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             return swing.Kind switch
             {
                 Kind.Sweep => HeldFollowing(Elevation + Phi(swing, t)),
-                Kind.Spin => Held(LocalDegrees(PlaneOffset(swing, Phi(swing, t), aim)), 15f),
+                Kind.Spin => Held(LocalDegrees(PlaneOffset(swing, SpinPhi(swing, t), aim)), 15f),
                 _ => Blend(LastPose(Hands.Front), Thrust(t, swing.Windup, swing.Strike, swing.Settle, -10f, 22f, 12f), EasingUtils.EaseOutCubic(Math.Min(1f, t / Math.Max(1f, swing.Windup)))),
             };
+        }
+
+        private static float SpinPhi(Swing swing, float t)
+        {
+            float k = MathHelper.Clamp((t - swing.Windup) / swing.Strike, 0f, 1f);
+            return MathHelper.Lerp(swing.From, swing.To, EasingUtils.EaseInOutSine(k));
         }
 
         private Pose HeldFollowing(float bladeDegrees)

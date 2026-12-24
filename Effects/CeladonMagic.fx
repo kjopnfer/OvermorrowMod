@@ -98,6 +98,18 @@ float4 BlastPass(VertexData input) : COLOR0
     return Finish(color, ball * (0.6 + 0.6 * n2) * (1.0 - hollow) + core);
 }
 
+float4 SlashPass(VertexData input) : COLOR0
+{
+    float u = input.TexCoord.x;
+    float v = input.TexCoord.y;
+    float rim = exp(-pow((1.0 - v) / 0.07, 2.0));
+    float fill = smoothstep(0.0, 0.3, v) * (0.35 + 0.65 * v);
+    float along = smoothstep(0.0, 0.5, u);
+    float rimAlong = smoothstep(0.0, 0.35, u) * (0.4 + 0.6 * u);
+    float3 color = lerp(Deep, Cyan, v) * fill * along * 0.9 + White * rim * rimAlong * 1.5;
+    return float4(saturate(color * uAlpha), 1.0);
+}
+
 technique CeladonMagic
 {
     pass Flash
@@ -114,5 +126,10 @@ technique CeladonMagic
     {
         VertexShader = compile vs_3_0 MagicVertex();
         PixelShader = compile ps_3_0 BlastPass();
+    }
+    pass Slash
+    {
+        VertexShader = compile vs_3_0 MagicVertex();
+        PixelShader = compile ps_3_0 SlashPass();
     }
 }

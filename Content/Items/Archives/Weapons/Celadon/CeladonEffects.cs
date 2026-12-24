@@ -207,6 +207,34 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public static void DrawMagic(string pass, Vector2 center, Vector2 half, float alpha, float seed, float age = 0f, float rim = 0f)
         {
+            ApplyMagic(pass, alpha, seed, age, rim);
+            VertexPositionTexture[] quad =
+            [
+                new(new Vector3(center.X - half.X, center.Y - half.Y, 0f), new Vector2(-1f, -1f)),
+                new(new Vector3(center.X + half.X, center.Y - half.Y, 0f), new Vector2(1f, -1f)),
+                new(new Vector3(center.X - half.X, center.Y + half.Y, 0f), new Vector2(-1f, 1f)),
+                new(new Vector3(center.X + half.X, center.Y + half.Y, 0f), new Vector2(1f, 1f)),
+            ];
+            Main.instance.GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleStrip, quad, 0, 2);
+        }
+
+        public static void DrawSlash(Vector2[] inner, Vector2[] outer, float alpha)
+        {
+            ApplyMagic("Slash", alpha, 0f, 0f, 0f);
+            int last = inner.Length - 1;
+            VertexPositionTexture[] strip = new VertexPositionTexture[inner.Length * 2];
+            for (int i = 0; i <= last; i++)
+            {
+                float u = i / (float)last;
+                strip[i * 2] = new(new Vector3(inner[i], 0f), new Vector2(u, 0f));
+                strip[i * 2 + 1] = new(new Vector3(outer[i], 0f), new Vector2(u, 1f));
+            }
+
+            Main.instance.GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleStrip, strip, 0, last * 2);
+        }
+
+        private static void ApplyMagic(string pass, float alpha, float seed, float age, float rim)
+        {
             Effect shader = OvermorrowModFile.Instance.CeladonMagic.Value;
             Matrix toScreen = Matrix.CreateTranslation(-Main.screenPosition.X, -Main.screenPosition.Y, 0f) * Main.GameViewMatrix.TransformationMatrix * Matrix.CreateOrthographicOffCenter(0, Main.screenWidth, Main.screenHeight, 0, -1, 1);
             shader.Parameters["WorldViewProjection"].SetValue(toScreen);
@@ -220,15 +248,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             GraphicsDevice device = Main.instance.GraphicsDevice;
             device.BlendState = BlendState.Additive;
             device.RasterizerState = RasterizerState.CullNone;
-
-            VertexPositionTexture[] quad =
-            [
-                new(new Vector3(center.X - half.X, center.Y - half.Y, 0f), new Vector2(-1f, -1f)),
-                new(new Vector3(center.X + half.X, center.Y - half.Y, 0f), new Vector2(1f, -1f)),
-                new(new Vector3(center.X - half.X, center.Y + half.Y, 0f), new Vector2(-1f, 1f)),
-                new(new Vector3(center.X + half.X, center.Y + half.Y, 0f), new Vector2(1f, 1f)),
-            ];
-            device.DrawUserPrimitives(PrimitiveType.TriangleStrip, quad, 0, 2);
         }
     }
 }

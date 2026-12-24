@@ -54,9 +54,11 @@ namespace OvermorrowMod.Core.Items
 
         public sealed record class RecordedStrike(BladeSample[][] Blades, int SamplesPerTick, float HitWidth, int Damage, float KnockBack, int Direction);
 
-        private record class Afterimage(Vector2[] Inner, Vector2[] Outer, TrailStyle Style)
+        private const int AfterimageLife = 8;
+
+        private record class Afterimage(Vector2[] Inner, Vector2[] Outer, TrailStyle Style, Vector2 Anchor)
         {
-            public int Life = 12;
+            public int Life = AfterimageLife;
         }
 
         protected Player Owner => Main.player[Projectile.owner];
@@ -114,6 +116,8 @@ namespace OvermorrowMod.Core.Items
         private const int AltChargeDelay = 10;
 
         protected virtual TrailStyle? Trail => null;
+
+
 
         protected float BladeLength => (Tip - Grip).Length();
 
@@ -393,6 +397,9 @@ namespace OvermorrowMod.Core.Items
             if (timer == swing.Windup + swing.Strike)
                 StrikeEnded();
 
+            if (timer == swing.Windup + swing.Strike + swing.Settle)
+                LeaveAfterimage();
+
             if (timer >= swing.Windup + swing.Strike + swing.Settle + swing.Recover)
                 Finished();
         }
@@ -406,12 +413,14 @@ namespace OvermorrowMod.Core.Items
                 AccessoryKeywords.TriggerFocus(Owner, Projectile);
         }
 
-        protected virtual void StrikeEnded()
+        protected virtual void StrikeEnded() { }
+
+        private void LeaveAfterimage()
         {
             if (Trail == null || swing.Kind is not (Kind.Arc or Kind.Thrust or Kind.Sweep) || swing.Damage == 0f) return;
 
             foreach (Hands hand in SwingHands)
-                afterimages.Add(SampleTrail(swing.Windup, swing.Windup + swing.Strike, 18, hand, whole: true));
+                afterimages.Add(SampleTrail(swing.Windup, swing.Windup + swing.Strike + swing.Settle, 18, hand, whole: true));
         }
 
         protected virtual void Finished() => End();
@@ -664,7 +673,7 @@ namespace OvermorrowMod.Core.Items
                 outer[i] = BladePoint(pose, edge, hand);
             }
 
-            return new Afterimage(inner, outer, style);
+            return new Afterimage(inner, outer, style, Owner.Center);
         }
 
         public override bool PreDraw(ref Color lightColor)
@@ -681,7 +690,10 @@ namespace OvermorrowMod.Core.Items
         private void DrawTrails()
         {
             foreach (Afterimage afterimage in afterimages)
-                DrawRibbon(afterimage.Inner, afterimage.Outer, afterimage.Style, 0.8f * afterimage.Life / 12f);
+            {
+                Vector2 carried = Owner.Center - afterimage.Anchor;
+                DrawRibbon(afterimage.Inner.Select(point => point + carried).ToArray(), afterimage.Outer.Select(point => point + carried).ToArray(), afterimage.Style, 0.8f * afterimage.Life / AfterimageLife);
+            }
 
             bool trailing = swinging && timer > swing.Windup && timer < swing.Windup + swing.Strike + swing.Settle;
             if (!trailing || Trail == null || swing.Kind == Kind.Rush || swing.Damage == 0f) return;
@@ -697,7 +709,7 @@ namespace OvermorrowMod.Core.Items
             }
         }
 
-        private static void DrawRibbon(Vector2[] inner, Vector2[] outer, TrailStyle style, float alpha)
+        protected virtual void DrawRibbon(Vector2[] inner, Vector2[] outer, TrailStyle style, float alpha)
         {
             Texture2D body = ModContent.Request<Texture2D>(AssetDirectory.SlashTrails + "Blurred").Value;
             Texture2D edge = ModContent.Request<Texture2D>(AssetDirectory.SlashTrails + "Edge").Value;

@@ -6,6 +6,7 @@ using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.Particles.Modular;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Terraria;
 using Terraria.GameContent;
 
@@ -21,9 +22,25 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private static readonly Color CounterGlint = new(255, 214, 120);
         private static readonly Color MeterBack = new(22, 48, 43);
 
-        private readonly List<FxRing> rings = [];
+        private record class SweepRibbon(Vector2[] Inner, Vector2[] Outer)
+        {
+            public int Life = SweepRibbonLife;
+        }
 
-        protected override TrailStyle? Trail => new(form == Form.Spear ? 0.4f : 0.3f, CeladonEffects.Celadon * 0.45f, CeladonEffects.Orb * 0.75f, BlendState.Additive, CeladonEffects.Deep * 0.6f);
+        private const int SweepRibbonLife = 12;
+
+        private readonly List<FxRing> rings = [];
+        private readonly List<SweepRibbon> sweepRibbons = [];
+
+        protected override TrailStyle? Trail => swing.Kind is Kind.Sweep or Kind.Spin ? null : new(form == Form.Spear ? 0.5f : 0.45f, CeladonEffects.Celadon, Color.White, BlendState.Additive, Tapered: true);
+
+        protected override void DrawRibbon(Vector2[] inner, Vector2[] outer, TrailStyle style, float alpha)
+        {
+            DrawUtils.SpriteBatchState state = Main.spriteBatch.CaptureState();
+            Main.spriteBatch.End();
+            CeladonEffects.DrawSlash(inner, outer, alpha);
+            Main.spriteBatch.Restore(state);
+        }
 
         private bool Striking => InStrikeWindow && swing.Damage > 0f;
 
@@ -33,6 +50,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             foreach (FxRing ring in rings) ring.Age++;
             rings.RemoveAll(ring => ring.Age >= ring.Life);
+
+            foreach (SweepRibbon ribbon in sweepRibbons) ribbon.Life--;
+            sweepRibbons.RemoveAll(ribbon => ribbon.Life <= 0);
 
             if (Striking)
                 ParticleEmitter.EmitWorld(CeladonEffects.Sparks with { Count = 1, Angle = MathHelper.ToDegrees(CurrentPose().Offset.ToRotation()), SpreadDeg = 90f, SpeedMin = 1f, SpeedMax = 3f }, BladePoint(CurrentPose(), 1f));
@@ -49,8 +69,109 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (heavy) rings.Add(new FxRing(strikePoint, 6f, 4f, 10));
         }
 
+        private (Vector2[] Inner, Vector2[] Outer) SampleRibbon(float from, float to, int segments, bool whole, float depth, float reach = 1f)
+        {
+            Vector2[] inner = new Vector2[segments + 1];
+            Vector2[] outer = new Vector2[segments + 1];
+            for (int i = 0; i <= segments; i++)
+            {
+                float k = i / (float)segments;
+                Pose pose = PoseAt(swing, MathHelper.Lerp(from, to, k), Hands.Front);
+                float width = (whole ? MathF.Pow(MathF.Sin(MathHelper.Pi * k), 0.7f) : MathF.Pow(k, 0.6f)) * depth;
+                inner[i] = BladePoint(pose, reach * (1f - width));
+                outer[i] = BladePoint(pose, reach);
+            }
+
+            return (inner, outer);
+        }
+
+        private void LeaveSweepRibbon()
+        {
+            (Vector2[] inner, Vector2[] outer) = SampleRibbon(swing.Windup, swing.Windup + swing.Strike + 1, 22, whole: true, 0.5f);
+            sweepRibbons.Add(new SweepRibbon(inner, outer));
+        }
+
+        private void DrawSweepRibbons()
+        {
+            bool live = swinging && swing.Kind == Kind.Sweep && timer > swing.Windup && timer <= swing.Windup + swing.Strike;
+            if (sweepRibbons.Count == 0 && !live) return;
+
+            DrawUtils.SpriteBatchState state = Main.spriteBatch.CaptureState();
+            Main.spriteBatch.End();
+            foreach (SweepRibbon ribbon in sweepRibbons)
+                CeladonEffects.DrawSlash(ribbon.Inner, ribbon.Outer, 0.8f * ribbon.Life / SweepRibbonLife);
+
+            if (live)
+            {
+                int lag = 3;
+                (Vector2[] inner, Vector2[] outer) = SampleRibbon(Math.Max(swing.Windup, timer - lag), timer, 10, whole: false, 0.45f);
+                CeladonEffects.DrawSlash(inner, outer, 1f);
+                Main.spriteBatch.Restore(state);
+                DrawTipGlint(outer[^1]);
+            }
+
+            Main.spriteBatch.Restore(state);
+        }
+
+        private void DrawSpinTrails()
+        {
+            if (!swinging || swing.Kind != Kind.Spin || timer <= swing.Windup || timer >= swing.Windup + swing.Strike) return;
+
+            float strength = MathF.Sin(MathHelper.Pi * (timer - swing.Windup) / swing.Strike);
+            float trailArc = 200f;
+            float tail = timer;
+            while (tail > swing.Windup && Math.Abs(SpinPhi(swing, timer) - SpinPhi(swing, tail)) < trailArc) tail -= 0.25f;
+
+            float buttReach = -0.8f;
+            (Vector2[] headInner, Vector2[] headOuter) = SampleRibbon(tail, timer, 14, whole: false, 0.5f);
+            (Vector2[] buttInner, Vector2[] buttOuter) = SampleRibbon(tail, timer, 14, whole: false, 0.35f, buttReach);
+
+            DrawUtils.SpriteBatchState state = Main.spriteBatch.CaptureState();
+            DrawSpinRing(Hand(CurrentPose()), 0.12f * strength);
+            Main.spriteBatch.End();
+            CeladonEffects.DrawSlash(headInner, headOuter, 0.9f * strength);
+            CeladonEffects.DrawSlash(buttInner, buttOuter, 0.5f * strength);
+            Main.spriteBatch.Restore(state);
+            DrawTipGlint(headOuter[^1], 0.9f * strength);
+            DrawTipGlint(buttOuter[^1], 0.5f * strength);
+            Main.spriteBatch.Restore(state);
+        }
+
+        private void DrawSpinRing(Vector2 hand, float alpha)
+        {
+            int segments = 40;
+            float radius = BladeLength * 0.825f;
+            float halfWidth = BladeLength * 0.1625f;
+            Vector2[] outer = new Vector2[segments + 1];
+            Vector2[] inner = new Vector2[segments + 1];
+            for (int i = 0; i <= segments; i++)
+            {
+                Vector2 around = (MathHelper.TwoPi * i / segments).ToRotationVector2();
+                outer[i] = hand + around * (radius + halfWidth);
+                inner[i] = hand + around * (radius - halfWidth);
+            }
+
+            Color[] colors = Enumerable.Repeat(CeladonEffects.Celadon * alpha, segments + 1).ToArray();
+            CeladonEffects.DrawBand(outer, inner, colors, colors, TextureAssets.MagicPixel.Value);
+        }
+
+        private static void DrawTipGlint(Vector2 tip, float alpha = 1f)
+        {
+            float radius = 5f + 1.5f * MathF.Sin(Main.GameUpdateCount * 1.7f);
+            RestartBatch(BlendState.Additive, Main.DefaultSamplerState, Main.GameViewMatrix.TransformationMatrix);
+            CeladonEffects.DrawGlow(tip, radius * 1.2f, CeladonEffects.Orb * 0.6f * alpha);
+
+            Point center = (tip - Main.screenPosition).ToPoint();
+            int arm = (int)radius;
+            Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(center.X - arm, center.Y, arm * 2, 1), Color.White * alpha);
+            Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(center.X, center.Y - arm, 1, arm * 2), Color.White * alpha);
+        }
+
         protected override void DrawWeapon(Color lightColor)
         {
+            DrawSweepRibbons();
+            DrawSpinTrails();
+
             switch (Current)
             {
                 case Motion.Join:
