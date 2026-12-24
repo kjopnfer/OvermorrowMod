@@ -32,7 +32,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private const int GlideFrameTicks = 8;
 
         private const int SlashDamage = 24;
-        private const int BaseLife = 125;
+        private const int BaseLife = 150;
         private const int ThrustContactDamage = 32;
         private const float KnockbackResist = 0.1f;
         private const int HeadroomTiles = 5;
@@ -45,18 +45,21 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public ReadWraithTactics Tactics { get; private set; }
 
+        public ReadWraithWarp Warp { get; private set; }
+
         private int column;
         private int row;
         private int glideTicks;
         private float eyeFlare;
+
+        private int counterTicks;
+        private bool retreatQueued;
 
         private readonly record struct EyeEcho(Vector2 Feet, Rectangle Frame, int Direction);
         private const int EyeTrailLength = 8;
         private Queue<EyeEcho> eyeTrail;
 
         private State AIState => AIStateMachine.GetCurrentSubstate();
-
-        private bool Hidden => AIState is ReadWraithTeleportStrike { Hidden: true };
 
         public bool Gliding => Math.Abs(NPC.velocity.X) > 0.3f;
 
@@ -74,11 +77,11 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override bool CanHitNPC(NPC target) => false;
 
-        public override bool? CanBeHitByItem(Player player, Item item) => Hidden ? false : null;
+        public override bool? CanBeHitByItem(Player player, Item item) => Warp.Intangible ? false : null;
 
-        public override bool? CanBeHitByProjectile(Projectile projectile) => Hidden ? false : null;
+        public override bool? CanBeHitByProjectile(Projectile projectile) => Warp.Intangible ? false : null;
 
-        public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position) => Hidden ? false : null;
+        public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position) => Warp.Hidden ? false : null;
 
         public override bool CheckActive() => false;
 
@@ -97,6 +100,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public override void SafeSetDefaults()
         {
             Tactics = new ReadWraithTactics();
+            Warp = new ReadWraithWarp(this);
             eyeTrail = new Queue<EyeEcho>();
 
             NPC.width = 44;
@@ -131,7 +135,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override List<BaseAttackState> InitializeAttackStates() => new List<BaseAttackState> {
             new ReadWraithLunge(this),
-            new ReadWraithTeleportStrike(this)
+            new ReadWraithTeleportStrike(this),
+            new ReadWraithBlink(this)
         };
 
         public override void AI()
@@ -140,12 +145,88 @@ namespace OvermorrowMod.Content.NPCs.Archives
             NPC.knockBackResist = state is AttackState ? 0f : KnockbackResist;
             eyeFlare = MathHelper.Clamp(eyeFlare + (TargetingModule.HasTarget() ? 0.05f : -0.05f), 0f, 1f);
 
+            if (counterTicks > 0) counterTicks--;
+
             if (state is MovementState && TargetingModule.Target is Entity target)
-                Tactics.Glide(Math.Abs(target.Center.X - NPC.Center.X), () => TryFindLanding(target, -target.direction, out _, out _));
+                Tactics.Glide(Math.Abs(target.Center.X - NPC.Center.X), () => TryFindStrikeLanding(target, -target.direction, out _, out _));
             else
                 Tactics.ClearPick();
 
+            ReadWraithMove reaction = Reaction(state);
+            if (reaction != ReadWraithMove.None)
+            {
+                Tactics.React(reaction);
+                AIStateMachine.ForceChangeState(AIStateType.Moving);
+                AIStateMachine.ForceChangeState(AIStateType.Attacking);
+            }
+
             AIStateMachine.Update(this);
+        }
+
+        private ReadWraithMove Reaction(State state)
+        {
+            if (Warp.Active || TargetingModule.Target is not Entity target) return ReadWraithMove.None;
+
+            if (retreatQueued)
+            {
+                retreatQueued = false;
+                return ReadWraithMove.Retreat;
+            }
+
+            bool far = Math.Abs(target.Center.X - NPC.Center.X) > ReadWraithTactics.SlashRange;
+            return state is MovementState && far && ProjectileIncoming() ? ReadWraithMove.Advance : ReadWraithMove.None;
+        }
+
+        private bool ProjectileIncoming()
+        {
+            int lookaheadTicks = 12;
+
+            foreach (Projectile projectile in Main.ActiveProjectiles)
+            {
+                if (!projectile.friendly || projectile.damage <= 0 || projectile.velocity == Vector2.Zero) continue;
+
+                for (int ticks = 0; ticks <= lookaheadTicks; ticks += 2)
+                {
+                    Rectangle ahead = projectile.Hitbox;
+                    ahead.Offset((projectile.velocity * ticks).ToPoint());
+                    if (ahead.Intersects(NPC.Hitbox)) return true;
+                }
+            }
+
+            return false;
+        }
+
+        public override void OnCountered()
+        {
+            if (Main.expertMode) counterTicks = 90;
+        }
+
+        public override void HeavyStagger(int ticks, int hitDirection)
+        {
+            if (Main.expertMode)
+                retreatQueued = true;
+            else
+                base.HeavyStagger(ticks, hitDirection);
+        }
+
+        public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
+        {
+            base.OnHitByProjectile(projectile, hit, damageDone);
+            RetreatIfCountered();
+        }
+
+        public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone)
+        {
+            base.OnHitByItem(player, item, hit, damageDone);
+            RetreatIfCountered();
+        }
+
+        private void RetreatIfCountered()
+        {
+            if (counterTicks == 0) return;
+
+            counterTicks = 0;
+            retreatQueued = true;
         }
 
         private Rectangle FrontBox(float from, float to, float top, float bottom)
@@ -155,15 +236,14 @@ namespace OvermorrowMod.Content.NPCs.Archives
             return new Rectangle((int)Math.Min(a, b), (int)(NPC.Bottom.Y - top), (int)Math.Abs(b - a), (int)(top - bottom));
         }
 
-        public bool TryFindLanding(Entity target, int preferredSide, out Vector2 landing, out int side)
+        public bool TryFindStrikeLanding(Entity target, int preferredSide, out Vector2 landing, out int side) => TryFindLanding(target, preferredSide, 6, 4, out landing, out side);
+
+        public bool TryFindLanding(Entity target, int preferredSide, int farthestTiles, int closestTiles, out Vector2 landing, out int side)
         {
-            const int FarthestTiles = 6;
-            const int ClosestTiles = 4;
-
             Vector2 targetFeet = TileUtils.FindNearestGround(target.Bottom);
-            List<Vector2> floor = ReachableFloor(targetFeet, FarthestTiles, HeadroomTiles);
+            List<Vector2> floor = ReachableFloor(targetFeet, farthestTiles, HeadroomTiles);
 
-            for (int tiles = FarthestTiles; tiles >= ClosestTiles; tiles--)
+            for (int tiles = farthestTiles; tiles >= closestTiles; tiles--)
             {
                 foreach (int candidate in new[] { preferredSide, -preferredSide })
                 {
@@ -226,7 +306,11 @@ namespace OvermorrowMod.Content.NPCs.Archives
                     break;
 
                 case ReadWraithTeleportStrike strike:
-                    if (!strike.HoldsLastFrame) Show(StrikeColumn, strike.Row);
+                    if (!Warp.HoldsLastFrame) Show(StrikeColumn, strike.Row);
+                    break;
+
+                case ReadWraithBlink:
+                    if (!Warp.HoldsLastFrame) Show(StrikeColumn, 0);
                     break;
 
                 default:
@@ -240,7 +324,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             NPC.spriteDirection = NPC.direction;
             NPC.frame = new Rectangle(column * FrameWidth, row * FrameHeight, FrameWidth, FrameHeight);
 
-            if (Hidden)
+            if (Warp.Hidden)
             {
                 eyeTrail.Clear();
                 return;
@@ -265,11 +349,11 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override bool DrawOvermorrowNPC(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
-            if (Hidden) return false;
+            if (Warp.Hidden) return false;
 
             Texture2D texture = TextureAssets.Npc[Type].Value;
             Texture2D glow = ModContent.Request<Texture2D>(Texture + "_Glow", AssetRequestMode.ImmediateLoad).Value;
-            float dissolve = (AIState as ReadWraithTeleportStrike)?.Dissolve ?? 0f;
+            float dissolve = Warp.Dissolve;
 
             DrawFrame(spriteBatch, texture, drawColor * NPC.Opacity, dissolve);
             DrawEyeTrail(spriteBatch, glow, 1f - dissolve);

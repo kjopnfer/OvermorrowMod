@@ -80,6 +80,8 @@ namespace OvermorrowMod.Common
 
         public virtual void Flinch(int ticks, int hitDirection) { }
 
+        public virtual void OnCountered() { }
+
         /// <summary>
         /// Y of the collider surface supporting this NPC, or null when unsupported.
         /// </summary>

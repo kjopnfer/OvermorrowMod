@@ -268,6 +268,7 @@ namespace OvermorrowMod.Core.Items
             {
                 NPC target = FindCounterTarget(dodge);
                 dodge.ConsumeCounter();
+                if (target?.ModNPC is OvermorrowNPC overmorrow) overmorrow.OnCountered();
                 BeginCounter(target);
                 return;
             }

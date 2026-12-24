@@ -9,7 +9,9 @@ namespace OvermorrowMod.Content.NPCs.Archives
     {
         None,
         Slash,
-        Teleport
+        Teleport,
+        Retreat,
+        Advance
     }
 
     public class ReadWraithTactics
@@ -25,6 +27,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public ReadWraithMove Picked { get; private set; }
 
         public void ClearPick() => Picked = ReadWraithMove.None;
+
+        public void React(ReadWraithMove move) => Picked = move;
 
         public void Glide(float gap, Func<bool> canTeleport)
         {

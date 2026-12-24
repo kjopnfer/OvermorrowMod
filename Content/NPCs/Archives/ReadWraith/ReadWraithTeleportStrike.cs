@@ -15,14 +15,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
     {
         public override int Weight => 1;
 
-        private enum Phase
-        {
-            Vanish,
-            Gone,
-            Appear,
-            Strike
-        }
-
         private static readonly int[] FrameTicks = [4, 3, 3, 3, 6, 3, 3, 10, 2, 2, 3, 4, 5, 5, 5];
         private const int OverheadFrame = 4;
         private const int CoilFrame = 7;
@@ -34,35 +26,19 @@ namespace OvermorrowMod.Content.NPCs.Archives
         public static int ThrustHitTicks => StartOf(LastThrustFrame + 1) - StartOf(ThrustFrame);
         public static int ThrustDrawTicks => StartOf(ThrustFrame + 2) - StartOf(ThrustFrame);
 
-        private const int VanishTicks = 16;
         private const int FirstGoneTicks = 22;
         private const int BlinkGoneTicks = 10;
-        private const int AppearTicks = 12;
 
-        private Phase phase;
-        private int tick;
+        private int strikeTicks;
         private int fakesLeft;
         private bool fake;
         private int fakeEnd;
         private int side;
-        private bool blinked;
         private int source;
 
         private ReadWraith Wraith => (ReadWraith)OvermorrowNPC;
 
         public int Row { get; private set; }
-
-        public bool Hidden => phase == Phase.Gone;
-
-        public bool HoldsLastFrame => phase is Phase.Vanish or Phase.Gone;
-
-        public float Dissolve => phase switch
-        {
-            Phase.Vanish => tick / (float)VanishTicks,
-            Phase.Gone => 1f,
-            Phase.Appear => 1f - tick / (float)AppearTicks,
-            _ => 0f
-        };
 
         public ReadWraithTeleportStrike(OvermorrowNPC npc) : base(npc) { }
 
@@ -73,16 +49,15 @@ namespace OvermorrowMod.Content.NPCs.Archives
             Wraith.Tactics.Begin(ReadWraithMove.Teleport);
             fakesLeft = RollFakeCount();
             side = 0;
-            blinked = false;
             source = DodgeThreats.NewSource();
-            NPC.velocity.X = 0;
             IsFinished = false;
-            Vanish(26);
+            Wraith.Warp.Start(26, FirstGoneTicks, false, Appear);
         }
 
         public override void Exit()
         {
             NPC.velocity.X = 0;
+            Wraith.Warp.Cancel();
             Wraith.Tactics.Finish();
         }
 
@@ -101,47 +76,20 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override void Update()
         {
-            tick++;
-
-            switch (phase)
+            if (Wraith.Warp.Active)
             {
-                case Phase.Vanish:
-                    if (tick >= VanishTicks) SetPhase(Phase.Gone);
-                    break;
-
-                case Phase.Gone:
-                    if (tick >= (blinked ? BlinkGoneTicks : FirstGoneTicks)) Appear();
-                    break;
-
-                case Phase.Appear:
-                    if (tick >= AppearTicks) SetPhase(Phase.Strike);
-                    break;
-
-                case Phase.Strike:
-                    UpdateStrike(tick - 1);
-                    break;
+                Wraith.Warp.Update();
+                return;
             }
-        }
 
-        private void SetPhase(Phase next)
-        {
-            phase = next;
-            tick = 0;
-        }
-
-        private void Vanish(int particleCount)
-        {
-            NPC.velocity.X = 0;
-            Wraith.SpawnBurst(particleCount);
-            SoundEngine.PlaySound(ReadWraith.Moan, NPC.Center);
-            SetPhase(Phase.Vanish);
+            UpdateStrike(strikeTicks++);
         }
 
         private void Appear()
         {
             Entity target = OvermorrowNPC.TargetingModule.Target;
             int preferredSide = side == 0 ? -target.direction : -side;
-            if (Wraith.TryFindLanding(target, preferredSide, out Vector2 landing, out side))
+            if (Wraith.TryFindStrikeLanding(target, preferredSide, out Vector2 landing, out side))
             {
                 NPC.Bottom = landing;
                 NPC.netUpdate = true;
@@ -151,10 +99,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             fake = fakesLeft > 0;
             fakeEnd = Main.rand.Next(StartOf(OverheadFrame), StartOf(CoilFrame + 1) + 1);
             Row = 0;
-
-            Wraith.SpawnBurst(20);
-            SoundEngine.PlaySound(ReadWraith.Moan with { Pitch = 0.3f, Volume = 0.6f }, NPC.Center);
-            SetPhase(Phase.Appear);
+            strikeTicks = 0;
         }
 
         private void UpdateStrike(int elapsed)
@@ -162,8 +107,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             if (fake && elapsed >= fakeEnd)
             {
                 fakesLeft--;
-                blinked = true;
-                Vanish(18);
+                Wraith.Warp.Start(18, BlinkGoneTicks, false, Appear);
                 return;
             }
 
