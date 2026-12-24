@@ -16,7 +16,8 @@ namespace OvermorrowMod.Core.Globals
     {
         private const int DashTicks = 8;
         public const float DashSpeed = 14f;
-        private const float SlideDecay = 0.75f;
+        private const int SlideTicks = 5;
+        private const float MomentumDecay = 0.85f;
         public const int MaxCharges = 2;
         private const int RechargeTicks = 70;
         private const int BufferTicks = 6;
@@ -24,7 +25,8 @@ namespace OvermorrowMod.Core.Globals
         private const int DodgedHitImmuneTicks = 40;
 
         private int dashTicksLeft;
-        private bool sliding;
+        private int slideTicksLeft;
+        private bool carryingMomentum;
         private int dashDirection;
         private int charges = MaxCharges;
         private int rechargeTicksLeft;
@@ -34,7 +36,7 @@ namespace OvermorrowMod.Core.Globals
 
         private int dodgeTicksLeft;
 
-        public bool Dashing => dashTicksLeft > 0 || sliding;
+        public bool Dashing => dashTicksLeft > 0 || slideTicksLeft > 0;
 
         public int Charges => charges;
 
@@ -104,7 +106,7 @@ namespace OvermorrowMod.Core.Globals
             }
 
             if (dashTicksLeft > 0) UpdateBurst();
-            else if (sliding) UpdateSlide();
+            else if (carryingMomentum) UpdateMomentum();
         }
 
         public override void PostUpdate()
@@ -113,7 +115,7 @@ namespace OvermorrowMod.Core.Globals
 
             if (dodgeTicksLeft > 0) dodgeTicksLeft--;
 
-            if (Dashing && Player.velocity.X == 0f) EndDash();
+            if (Player.velocity.X == 0f) EndDash();
 
             if (rechargeTicksLeft > 0 && --rechargeTicksLeft == 0)
             {
@@ -131,7 +133,8 @@ namespace OvermorrowMod.Core.Globals
             dashDirection = bufferedDirection;
             dashTicksLeft = DashTicks;
             dodgeTicksLeft = DodgeTicks;
-            sliding = false;
+            slideTicksLeft = 0;
+            carryingMomentum = false;
             Player.timeSinceLastDashStarted = 0;
             Player.GetModPlayer<DashVisuals>().DashStarted(dashDirection);
             Player.GetModPlayer<DodgePlayer>().DashStarted();
@@ -144,10 +147,14 @@ namespace OvermorrowMod.Core.Globals
             Player.dashDelay = -1;
             Player.GetModPlayer<DashVisuals>().Trail();
 
-            if (--dashTicksLeft == 0) sliding = true;
+            if (--dashTicksLeft == 0)
+            {
+                slideTicksLeft = SlideTicks;
+                carryingMomentum = true;
+            }
         }
 
-        private void UpdateSlide()
+        private void UpdateMomentum()
         {
             float runSpeed = Math.Max(Player.accRunSpeed, Player.maxRunSpeed);
             if (Math.Abs(Player.velocity.X) <= runSpeed)
@@ -156,9 +163,14 @@ namespace OvermorrowMod.Core.Globals
                 return;
             }
 
-            Player.velocity.X *= SlideDecay;
+            Player.velocity.X *= MomentumDecay;
             Player.dashDelay = -1;
-            Player.GetModPlayer<DashVisuals>().Trail();
+
+            if (slideTicksLeft > 0)
+            {
+                slideTicksLeft--;
+                Player.GetModPlayer<DashVisuals>().Trail();
+            }
         }
 
         public void ShortenRecharge(int ticks)
@@ -169,13 +181,15 @@ namespace OvermorrowMod.Core.Globals
         public void EndDash()
         {
             dashTicksLeft = 0;
-            sliding = false;
+            slideTicksLeft = 0;
+            carryingMomentum = false;
         }
 
         private void ResetDash()
         {
             dashTicksLeft = 0;
-            sliding = false;
+            slideTicksLeft = 0;
+            carryingMomentum = false;
             charges = MaxCharges;
             rechargeTicksLeft = 0;
             bufferedDirection = 0;
