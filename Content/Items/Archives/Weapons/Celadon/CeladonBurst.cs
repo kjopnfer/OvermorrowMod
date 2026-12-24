@@ -1,5 +1,4 @@
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.NPCs;
@@ -26,12 +25,13 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
     {
         private readonly record struct Ring(float Start, float Growth, int Life, float Squash = 1f);
 
-        private readonly record struct Look(float BallRadius, int BallLife, float FlashRadius, int FlashLife, float ScreenFlash, float Shake, int Delay, bool Crimson, Ring[] Rings);
+        private readonly record struct Look(float BallRadius, int BallLife, float FlashRadius, int FlashLife, bool ScreenFlash, float Shake, int Delay, float Rim, Ring[] Rings);
 
-        private static readonly Look PulseLook = new(0f, 0, 26f, 9, 0f, 2f, 0, true, [new(8f, 4.5f, 16)]);
-        private static readonly Look ExplosionLook = new(46f, 22, 40f, 11, 0.12f, 5f, 0, true, [new(10f, 5.8f, 16), new(5f, 3.6f, 20), new(14f, 8f, 12)]);
-        private static readonly Look LungeLook = new(62f, 24, 50f, 12, 0.18f, 6f, 6, false, [new(8f, 6f, 16), new(4f, 3.2f, 22)]);
-        private static readonly Look SlamLook = new(0f, 0, 34f, 10, 0.1f, 6f, 0, false, [new(10f, 7f, 16, 0.3f), new(6f, 4f, 20, 0.3f)]);
+        private static readonly Look PulseLook = new(0f, 0, 26f, 9, false, 2f, 0, 0f, [new(8f, 4.5f, 16)]);
+        private static readonly Look ExplosionLook = new(46f, 22, 40f, 11, true, 5f, 0, 1f, [new(10.4f, 7.8f, 16), new(5.2f, 4.2f, 22)]);
+        private static readonly Look LungeLook = new(62f, 24, 50f, 12, true, 6f, 6, 0f, [new(8f, 6f, 16), new(4f, 3.2f, 22)]);
+        private static readonly Look SlamLook = new(0f, 0, 34f, 10, true, 6f, 0, 0f, [new(10f, 7f, 16, 0.3f), new(6f, 4f, 20, 0.3f)]);
+
 
         public override string Texture => AssetDirectory.Empty;
 
@@ -74,7 +74,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override void AI()
         {
-            if (age < 0) seed = Main.rand.NextFloat(10f);
+            if (age < 0) seed = Main.rand.NextFloat(50f);
 
             age++;
             if (Target is { active: true } target) Projectile.Center = target.Center;
@@ -98,7 +98,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 if (heavy && target.ModNPC is OvermorrowNPC overmorrow) overmorrow.HeavyStagger(45, direction);
             }
 
-            Main.instance.CameraModifiers.Add(new PunchCameraModifier(center, Main.rand.NextVector2Unit(), Style.Shake, 12f, heavy ? 16 : 8, 900f));
+            Main.instance.CameraModifiers.Add(new PunchCameraModifier(center, Main.rand.NextVector2Unit(), Style.Shake, 12f, heavy ? 19 : 8, 900f));
             PlaySounds();
             EmitParticles(center);
         }
@@ -139,14 +139,16 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                     ParticleEmitter.EmitWorld(CeladonEffects.Wisps with { Count = 10, ShapeRadius = 16f }, center);
                     ParticleEmitter.EmitWorld(CeladonEffects.CrimsonSparks with { Count = 16, SpreadDeg = 360f }, center);
                     ParticleEmitter.EmitWorld(CeladonEffects.Glints with { Count = 5, ShapeRadius = 24f }, center);
-                    ParticleEmitter.EmitWorld(CeladonEffects.Streaks with { Count = 14, SpeedMax = 13f }, center);
+                    EmitStreaksAround(center, 14);
                     break;
                 case CeladonBurstKind.Lunge:
-                    ParticleEmitter.EmitWorld(CeladonEffects.Sparks with { Count = 18, Angle = heading, SpreadDeg = 80f, SpeedMax = 10f }, center);
-                    ParticleEmitter.EmitWorld(CeladonEffects.Wisps with { Count = 10, ShapeRadius = 18f }, center);
-                    ParticleEmitter.EmitWorld(CeladonEffects.Glints with { Count = 6, ShapeRadius = 26f }, center);
-                    EmitStreaksAround(center);
-                    ParticleEmitter.EmitWorld(CeladonEffects.Streaks with { Count = 10, SpeedMin = 12f, SpeedMax = 20f, DirectionMode = EmitDirection.FixedAngle, Angle = heading, SpreadDeg = 40f }, center);
+                    EmitStreaksAround(center, 24);
+                    for (int i = 0; i < 10; i++)
+                        CeladonEffects.EmitStreak(center, (Heading + Main.rand.NextFloat(-0.45f, 0.45f)).ToRotationVector2() * Main.rand.NextFloat(12f, 20f), CeladonEffects.Orb);
+
+                    ParticleEmitter.EmitWorld(CeladonEffects.Sparks with { Count = 18, Angle = heading, SpreadDeg = 80f, SpeedMin = 5f, SpeedMax = 13f, LifetimeMin = 16, LifetimeMax = 16, Drag = 0.14f, Gravity = new Vector2(0f, 0.18f) }, center);
+                    ParticleEmitter.EmitWorld(CeladonEffects.Wisps with { Count = 10, ShapeRadius = 0f, SpeedMin = 2f, SpeedMax = 5f, Drag = 0.1f, LifetimeMin = 15, LifetimeMax = 26, StartScaleMin = 0.027f, StartScaleMax = 0.048f, EndScale = 0.035f }, center);
+                    ParticleEmitter.EmitWorld(CeladonEffects.Glints with { Count = 6, ShapeRadius = 40f, SpeedMin = 0f, SpeedMax = 0f, LifetimeMin = 10, LifetimeMax = 18, StartScaleMin = 0.023f, StartScaleMax = 0.047f }, center);
                     break;
                 case CeladonBurstKind.Slam:
                     ParticleEmitter.EmitWorld(CeladonEffects.Sparks with { Count = 18, Angle = -90f, SpreadDeg = 140f, SpeedMax = 9f }, center);
@@ -156,14 +158,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             }
         }
 
-        private static void EmitStreaksAround(Vector2 center)
+        private static void EmitStreaksAround(Vector2 center, int count)
         {
-            int count = CeladonEffects.Streaks.Count;
-            float start = Main.rand.NextFloat(MathHelper.TwoPi);
             for (int i = 0; i < count; i++)
             {
-                Vector2 velocity = (start + MathHelper.TwoPi * i / count).ToRotationVector2() * Main.rand.NextFloat(CeladonEffects.Streaks.SpeedMin, CeladonEffects.Streaks.SpeedMax);
-                ParticleEmitter.EmitWorldOne(CeladonEffects.Streaks, center, velocity);
+                float angle = MathHelper.TwoPi * i / count + Main.rand.NextFloat(-0.1f, 0.1f);
+                CeladonEffects.EmitStreak(center, angle.ToRotationVector2() * Main.rand.NextFloat(8f, 17f), i % 3 == 0 ? CeladonEffects.Celadon : CeladonEffects.Orb);
             }
         }
 
@@ -173,45 +173,45 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (shown < 0) return false;
 
             DrawUtils.SpriteBatchState state = Main.spriteBatch.CaptureState();
+            Main.spriteBatch.End();
+
             Vector2 center = Projectile.Center;
             Look look = Style;
 
-            if (look.BallRadius > 0f && shown < look.BallLife)
+            if (shown < look.FlashLife)
             {
-                float progress = shown / (float)look.BallLife;
-                float ballVisibleShare = 0.7f;
-                float half = look.BallRadius / ballVisibleShare * MathHelper.Lerp(0.55f, 1f, EasingUtils.EaseOutCubic(progress));
-                FireballFlame.BeginFlames(Main.spriteBatch, heat: CeladonEffects.Heat);
-                FireballFlame.DrawBlastCore(center, half, progress, seed);
-                FireballFlame.EndFlames(Main.spriteBatch);
+                float left = 1f - shown / (float)look.FlashLife;
+                float radius = look.FlashRadius * MathHelper.Lerp(0.7f, 1f, 1f - left);
+                CeladonEffects.DrawMagic("Flash", center, new Vector2(radius), left, seed);
             }
-            else
-                Main.spriteBatch.Reload(BlendState.Additive);
+
+            if (shown < look.BallLife)
+            {
+                float ballAge = shown / (float)look.BallLife;
+                float radius = look.BallRadius * MathHelper.Lerp(0.55f, 1f, EasingUtils.EaseOutCubic(ballAge));
+                int fadeTicks = 6;
+                CeladonEffects.DrawMagic("Blast", center, new Vector2(radius), Math.Min(1f, (look.BallLife - shown) / (float)fadeTicks), seed, Math.Min(0.99f, ballAge), look.Rim);
+            }
 
             foreach (Ring ring in look.Rings)
             {
                 if (shown >= ring.Life) continue;
 
-                float fade = 1f - shown / (float)ring.Life;
                 float radius = ring.Start + ring.Growth * shown;
-                CeladonEffects.DrawRing(center, radius, Color.White * fade, ring.Squash);
-                CeladonEffects.DrawRing(center, radius * 1.08f, (look.Crimson ? CeladonEffects.Crimson : CeladonEffects.Celadon) * (0.6f * fade), ring.Squash);
-            }
-
-            if (shown < look.FlashLife)
-            {
-                float fade = 1f - shown / (float)look.FlashLife;
-                CeladonEffects.DrawGlow(center, look.FlashRadius, CeladonEffects.Orb * fade);
-                CeladonEffects.DrawGlow(center, look.FlashRadius * 0.45f, Color.White * fade);
-
-                if (look.ScreenFlash > 0f)
-                {
-                    int margin = 200;
-                    Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(-margin, -margin, Main.screenWidth + margin * 2, Main.screenHeight + margin * 2), CeladonEffects.Orb * (look.ScreenFlash * fade));
-                }
+                float left = 1f - shown / (float)ring.Life;
+                CeladonEffects.DrawMagic("Ring", center, new Vector2(radius, radius * ring.Squash), MathF.Pow(left, 0.7f), seed + ring.Start);
             }
 
             Main.spriteBatch.Restore(state);
+
+            int screenFlashTicks = 4;
+            if (look.ScreenFlash && shown < screenFlashTicks)
+            {
+                int margin = 200;
+                float alpha = 0.025f * (screenFlashTicks - shown);
+                Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(-margin, -margin, Main.screenWidth + margin * 2, Main.screenHeight + margin * 2), CeladonEffects.Celadon * alpha);
+            }
+
             return false;
         }
     }

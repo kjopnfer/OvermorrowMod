@@ -23,7 +23,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private readonly List<FxRing> rings = [];
 
-        protected override TrailStyle? Trail => new(form == Form.Spear ? 0.4f : 0.3f, CeladonEffects.Orb, Color.White, BlendState.Additive, CeladonEffects.Celadon);
+        protected override TrailStyle? Trail => new(form == Form.Spear ? 0.4f : 0.3f, CeladonEffects.Celadon * 0.45f, CeladonEffects.Orb * 0.75f, BlendState.Additive, CeladonEffects.Deep * 0.6f);
 
         private bool Striking => InStrikeWindow && swing.Damage > 0f;
 
@@ -183,8 +183,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             if (Projectile.owner != Main.myPlayer || meter <= 0f) return;
 
-            int width = 30;
-            int height = 4;
+            int width = 24;
+            int height = 3;
             Vector2 topLeft = Owner.Bottom + new Vector2(-width / 2f, 8f + Owner.gfxOffY) - Main.screenPosition;
             Rectangle back = new((int)topLeft.X, (int)topLeft.Y, width, height);
             int filled = (int)(width * meter / MeterMax);

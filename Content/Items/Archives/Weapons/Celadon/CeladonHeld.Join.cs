@@ -7,6 +7,7 @@ using System;
 using Terraria;
 using Terraria.Audio;
 using Terraria.Graphics.CameraModifiers;
+using Terraria.ID;
 
 namespace OvermorrowMod.Content.Items.Archives.Weapons
 {
@@ -84,8 +85,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private void Slam()
         {
             Vector2 tip = BladePoint(CurrentPose(), 1f);
-            float pad = 30f;
-            float height = 70f;
+            float pad = 40f;
+            float height = 96f;
             float left = Math.Min(Owner.Center.X, tip.X) - pad;
             float right = Math.Max(Owner.Center.X, tip.X) + pad;
             Rectangle zone = new((int)left, (int)(Owner.Bottom.Y - height), (int)(right - left), (int)height);
@@ -96,7 +97,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 float knockback = 9f;
                 foreach (NPC npc in Main.ActiveNPCs)
                 {
-                    if (!npc.CanBeChasedBy() || !npc.Hitbox.Intersects(zone)) continue;
+                    if (npc.friendly || npc.dontTakeDamage || NPCID.Sets.CountsAsCritter[npc.type] || !npc.Hitbox.Intersects(zone)) continue;
 
                     Owner.ApplyDamageToNPC(npc, damage, knockback, direction, false, Hybrid, true);
                     if (npc.ModNPC is OvermorrowNPC overmorrow) overmorrow.HeavyStagger(45, direction);

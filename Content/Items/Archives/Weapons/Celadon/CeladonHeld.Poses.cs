@@ -23,9 +23,11 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private Pose StaffPose(float tremble = 0f)
         {
-            float raised = Math.Min(1f, lift / 5f);
-            float angle = MathHelper.Lerp(MathHelper.Lerp(-78f, -70f, staffLowered), -84f, raised) + tremble;
-            return Held(angle, MathHelper.Lerp(40f, 70f, staffLowered), lift, 0.45f);
+            float tilt = Math.Min(1f, lift / 5f);
+            float raised = lift / 10f;
+            float angle = MathHelper.Lerp(MathHelper.Lerp(-78f, -70f, staffLowered), -84f, tilt) + tremble;
+            float arm = MathHelper.Lerp(MathHelper.Lerp(40f, 70f, staffLowered), -30f, raised);
+            return Held(angle, arm, 0f, MathHelper.Lerp(0.45f, 0.9f, raised));
         }
 
         private Pose SpearRest => Held(MathHelper.Clamp(Elevation, -50f, 40f) - 12f, 40f);
@@ -87,10 +89,17 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             return swing.Kind switch
             {
-                Kind.Sweep => Held(Elevation + Phi(swing, t), Elevation + 30f),
+                Kind.Sweep => HeldFollowing(Elevation + Phi(swing, t)),
                 Kind.Spin => Held(LocalDegrees(PlaneOffset(swing, Phi(swing, t), aim)), 15f),
                 _ => Blend(LastPose(Hands.Front), Thrust(t, swing.Windup, swing.Strike, swing.Settle, -10f, 22f, 12f), EasingUtils.EaseOutCubic(Math.Min(1f, t / Math.Max(1f, swing.Windup)))),
             };
+        }
+
+        private Pose HeldFollowing(float bladeDegrees)
+        {
+            float lowestArm = 75f;
+            float arm = MathHelper.ToDegrees(MathF.Asin(MathF.Sin(MathHelper.ToRadians(bladeDegrees))));
+            return Held(bladeDegrees, Math.Min(arm, lowestArm));
         }
 
         private Pose Thrust(float t, int windup, int strike, int settle, float drawn, float extended, float settled)

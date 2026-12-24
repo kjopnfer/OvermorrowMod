@@ -6,6 +6,7 @@ using OvermorrowMod.Core.Items;
 using OvermorrowMod.Core.Particles.Modular;
 using System;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.Archives.Weapons
@@ -51,7 +52,10 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (firstTick)
             {
                 Vector2 end = End;
-                ParticleEmitter.EmitWorld(CeladonEffects.Sparks with { Count = 10, Angle = MathHelper.ToDegrees((-Projectile.velocity).ToRotation()), SpreadDeg = 140f }, end);
+                float away = MathHelper.ToDegrees((-Projectile.velocity).ToRotation());
+                SoundEngine.PlaySound(CeladonEffects.BoltHit with { Pitch = -0.2f }, end);
+                ParticleEmitter.EmitWorld(CeladonEffects.Sparks with { Count = 10, Angle = away, SpreadDeg = 140f }, end);
+                ParticleEmitter.EmitWorld(CeladonEffects.Wisps with { Count = 5, Angle = away, SpreadDeg = 140f, DirectionMode = EmitDirection.FixedAngle }, end);
                 ParticleEmitter.EmitWorld(CeladonEffects.Glints with { Count = 3 }, end);
                 for (int i = 0; i < 8; i++)
                     ParticleEmitter.EmitWorld(CeladonEffects.Wisps with { Count = 1 }, Vector2.Lerp(Start, end, Main.rand.NextFloat()));
@@ -94,6 +98,11 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             DrawLayer(halfWidth * 2.6f, CeladonEffects.Celadon * fade, "Laser", scroll, uLength);
             DrawLayer(halfWidth * 1.6f, CeladonEffects.Orb * fade, "Energy", scroll, uLength);
             DrawLayer(halfWidth * 1.3f, Color.White * fade, "Laser", 0f, uLength);
+
+            Main.spriteBatch.End();
+            float age = (Life - Projectile.timeLeft) / (float)Life;
+            CeladonEffects.DrawMagic("Flash", End, new Vector2(MathHelper.Lerp(28f, 40f, age)), 1f - age, Projectile.identity);
+            Main.spriteBatch.Restore(state);
 
             Main.spriteBatch.Reload(BlendState.Additive);
             CeladonEffects.DrawGlow(Start, 22f * fade, CeladonEffects.Orb * fade);

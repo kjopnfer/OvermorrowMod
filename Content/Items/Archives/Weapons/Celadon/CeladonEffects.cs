@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
+using OvermorrowMod.Core;
 using OvermorrowMod.Core.Effects;
 using OvermorrowMod.Core.Particles.Modular;
 using System.Collections.Generic;
@@ -111,7 +112,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Texture = "star_07",
         };
 
-        private static readonly ParticleSpec Embers = new()
+        private static readonly ParticleSpec EmberGlow = new()
         {
             Count = 1,
             SpeedMin = 0f,
@@ -122,37 +123,42 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             LifetimeMax = 22,
             StartScaleMin = 0.011f,
             StartScaleMax = 0.019f,
-            EndScale = 0.006f,
+            EndScale = 0.015f,
             AlphaFadeInFrac = 0f,
-            AlphaFadeOutFrac = 1f,
-            StartColor = Orb,
-            EndColor = Celadon,
-            Turbulence = 0.15f,
+            AlphaFadeOutFrac = 0.3f,
             Orientation = ParticleOrientation.Fixed,
             Texture = "circle_05",
         };
 
-        public static readonly ParticleSpec Streaks = new()
+        private static readonly ParticleSpec EmberCore = EmberGlow with { StartScaleMin = 0.0055f, StartScaleMax = 0.0095f, EndScale = 0.0075f };
+
+        private static readonly ParticleSpec StreakGlow = new()
         {
-            Count = 24,
-            SpeedMin = 8f,
-            SpeedMax = 17f,
+            Count = 1,
+            SpeedMin = 0f,
+            SpeedMax = 0f,
             Drag = 0.13f,
             LifetimeMin = 60,
             LifetimeMax = 60,
-            StartScaleMin = 0.055f,
-            StartScaleMax = 0.065f,
-            EndScale = 0.055f,
+            StartScaleMin = 0.0215f,
+            StartScaleMax = 0.0215f,
+            EndScale = 0.0215f,
             AlphaFadeInFrac = 0f,
             AlphaFadeOutFrac = 0f,
-            StartColor = Color.White,
-            EndColor = Orb,
             RotationOffsetDeg = 90f,
-            StretchPerSpeed = 0.15f,
-            Texture = "trace_01",
-            Becomes = Embers,
+            StretchPerSpeed = 0.45f,
+            Texture = "circle_05",
             BecomesBelowSpeed = 1.8f,
         };
+
+        private static readonly ParticleSpec StreakCore = StreakGlow with { StartScaleMin = 0.0065f, StartScaleMax = 0.0065f, EndScale = 0.0065f, StretchPerSpeed = 1.5f, Becomes = EmberCore };
+
+        public static void EmitStreak(Vector2 position, Vector2 velocity, Color color)
+        {
+            Color glow = color * 0.7f;
+            ParticleEmitter.EmitWorldOne(StreakGlow with { StartColor = glow, EndColor = glow, Becomes = EmberGlow with { StartColor = glow, EndColor = glow } }, position, velocity);
+            ParticleEmitter.EmitWorldOne(StreakCore, position, velocity);
+        }
 
         private const float GlowTextureRadius = 93f;
         private const float RingTextureRadius = 171f;
@@ -197,6 +203,32 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             }
 
             PrimitiveRenderer.Draw(Main.spriteBatch, vertices, texture, BlendState.Additive);
+        }
+
+        public static void DrawMagic(string pass, Vector2 center, Vector2 half, float alpha, float seed, float age = 0f, float rim = 0f)
+        {
+            Effect shader = OvermorrowModFile.Instance.CeladonMagic.Value;
+            Matrix toScreen = Matrix.CreateTranslation(-Main.screenPosition.X, -Main.screenPosition.Y, 0f) * Main.GameViewMatrix.TransformationMatrix * Matrix.CreateOrthographicOffCenter(0, Main.screenWidth, Main.screenHeight, 0, -1, 1);
+            shader.Parameters["WorldViewProjection"].SetValue(toScreen);
+            shader.Parameters["uTime"].SetValue(Main.GlobalTimeWrappedHourly);
+            shader.Parameters["uSeed"].SetValue(seed);
+            shader.Parameters["uAge"].SetValue(age);
+            shader.Parameters["uAlpha"].SetValue(alpha);
+            shader.Parameters["uRim"].SetValue(rim);
+            shader.CurrentTechnique.Passes[pass].Apply();
+
+            GraphicsDevice device = Main.instance.GraphicsDevice;
+            device.BlendState = BlendState.Additive;
+            device.RasterizerState = RasterizerState.CullNone;
+
+            VertexPositionTexture[] quad =
+            [
+                new(new Vector3(center.X - half.X, center.Y - half.Y, 0f), new Vector2(-1f, -1f)),
+                new(new Vector3(center.X + half.X, center.Y - half.Y, 0f), new Vector2(1f, -1f)),
+                new(new Vector3(center.X - half.X, center.Y + half.Y, 0f), new Vector2(-1f, 1f)),
+                new(new Vector3(center.X + half.X, center.Y + half.Y, 0f), new Vector2(1f, 1f)),
+            ];
+            device.DrawUserPrimitives(PrimitiveType.TriangleStrip, quad, 0, 2);
         }
     }
 }

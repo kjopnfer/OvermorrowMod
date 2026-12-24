@@ -38,10 +38,23 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override bool PreDrawInInventory(SpriteBatch spriteBatch, Vector2 position, Rectangle frame, Color drawColor, Color itemColor, Vector2 origin, float scale)
         {
-            Texture2D sword = ModContent.Request<Texture2D>(AssetDirectory.ArchiveItems + "CeladonSword").Value;
-            spriteBatch.Draw(TextureAssets.Item[Type].Value, position, frame, drawColor, 0f, origin, scale, SpriteEffects.None, 0f);
-            spriteBatch.Draw(sword, position, null, drawColor, 0f, sword.Size() / 2f, scale, SpriteEffects.FlipHorizontally, 0f);
+            DrawPair(spriteBatch, position, drawColor, 0f, scale);
             return false;
+        }
+
+        public override bool PreDrawInWorld(SpriteBatch spriteBatch, Color lightColor, Color alphaColor, ref float rotation, ref float scale, int whoAmI)
+        {
+            Texture2D staff = TextureAssets.Item[Type].Value;
+            DrawPair(spriteBatch, Item.Bottom - Main.screenPosition - new Vector2(0f, staff.Height / 2f), lightColor, rotation, scale);
+            return false;
+        }
+
+        private void DrawPair(SpriteBatch spriteBatch, Vector2 center, Color color, float rotation, float scale)
+        {
+            Texture2D staff = TextureAssets.Item[Type].Value;
+            Texture2D sword = ModContent.Request<Texture2D>(AssetDirectory.ArchiveItems + "CeladonSword").Value;
+            spriteBatch.Draw(staff, center, null, color, rotation, staff.Size() / 2f, scale, SpriteEffects.None, 0f);
+            spriteBatch.Draw(sword, center, null, color, rotation, sword.Size() / 2f, scale, SpriteEffects.FlipHorizontally, 0f);
         }
 
         public override void HoldItem(Player player) => HeldMeleeWeapon.Hold(player, Item);

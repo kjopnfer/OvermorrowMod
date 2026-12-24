@@ -14,6 +14,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
     public class CeladonBolt : ModProjectile
     {
         private const int ScatterTicks = 18;
+        private const int CurveTicks = 42;
         private const int TrailLength = 14;
         private const int ImpactFadeTicks = 6;
         private const float SeekRange = 400f;
@@ -36,6 +37,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private bool Seeking => seekFallback != null;
 
+        private int LaunchTicks => Seeking ? CurveTicks : ScatterTicks;
+
         public static void Fire(Projectile source, Vector2 position, Vector2 velocity, int damage, Vector2 target, int cast, float meterShare)
         {
             CeladonBolt bolt = Spawn(source, position, velocity, damage);
@@ -53,6 +56,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             bolt.seekFallback = fallback;
             bolt.meterShare = 1f / 3f;
+            bolt.Projectile.timeLeft += CurveTicks - ScatterTicks;
         }
 
         private static CeladonBolt Spawn(Projectile source, Vector2 position, Vector2 velocity, int damage)
@@ -78,7 +82,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Projectile.timeLeft = 110;
         }
 
-        public override bool? CanHitNPC(NPC target) => spent || age < ScatterTicks ? false : null;
+        public override bool? CanHitNPC(NPC target) => spent || age < LaunchTicks ? false : null;
 
         public override void AI()
         {
@@ -95,8 +99,11 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             }
 
             age++;
-            if (age < ScatterTicks)
-                Projectile.velocity *= 0.95f;
+            if (age < LaunchTicks)
+            {
+                if (Seeking) Curve();
+                else Projectile.velocity *= 0.95f;
+            }
             else
                 Steer();
 
@@ -114,9 +121,15 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             if (straight) return;
 
             float maxSpeed = 12f;
-            float turn = Math.Min(0.3f, 0.03f + 0.015f * (age - ScatterTicks));
+            float turn = Math.Min(0.3f, 0.03f + 0.015f * (age - LaunchTicks));
             Vector2 desired = (goal - Projectile.Center).SafeNormalize(Vector2.UnitX) * maxSpeed;
             Projectile.velocity = Vector2.Lerp(Projectile.velocity, desired, turn);
+        }
+
+        private void Curve()
+        {
+            float turnPerTick = 0.04f;
+            Projectile.velocity = Projectile.velocity.RotatedBy(seed > 5f ? turnPerTick : -turnPerTick);
         }
 
         private Vector2 SeekPoint()
@@ -134,10 +147,11 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override bool OnTileCollide(Vector2 oldVelocity)
         {
-            if (age < ScatterTicks)
+            if (age < LaunchTicks)
             {
-                if (Projectile.velocity.X != oldVelocity.X) Projectile.velocity.X = -oldVelocity.X * 0.6f;
-                if (Projectile.velocity.Y != oldVelocity.Y) Projectile.velocity.Y = -oldVelocity.Y * 0.6f;
+                float kept = Seeking ? 1f : 0.6f;
+                if (Projectile.velocity.X != oldVelocity.X) Projectile.velocity.X = -oldVelocity.X * kept;
+                if (Projectile.velocity.Y != oldVelocity.Y) Projectile.velocity.Y = -oldVelocity.Y * kept;
                 return false;
             }
 

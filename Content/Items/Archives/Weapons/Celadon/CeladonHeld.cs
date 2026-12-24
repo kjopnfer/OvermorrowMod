@@ -475,7 +475,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             }
 
             float keptRise = 0.35f;
-            if (timer == LungeWindup + LungeTicks + 1) Owner.velocity.Y *= keptRise;
+            float keptRun = 0.2f;
+            if (timer == LungeWindup + LungeTicks + 1) Owner.velocity *= new Vector2(keptRun, keptRise);
             if (timer >= LungeWindup + LungeTicks + recoverTicks) End();
         }
 
@@ -522,11 +523,11 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private void SpawnSeekers(NPC target, int count)
         {
-            SoundEngine.PlaySound(CeladonEffects.Seeker, strikePoint);
+            SoundEngine.PlaySound(CeladonEffects.Seeker, target.Center);
             for (int i = 0; i < count; i++)
             {
                 Vector2 velocity = Main.rand.NextVector2Unit() * 11f * Main.rand.NextFloat(0.7f, 1f);
-                CeladonBolt.FireSeeker(Projectile, strikePoint, velocity, Math.Max(1, DamageFor(DamageClass.Magic, 0.5f)), target);
+                CeladonBolt.FireSeeker(Projectile, target.Center, velocity, Math.Max(1, DamageFor(DamageClass.Magic, 0.5f)), target);
             }
         }
 
