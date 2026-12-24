@@ -25,6 +25,13 @@ namespace OvermorrowMod.Core.Items
             Thrust,
             Rush,
             Spin,
+            Sweep,
+        }
+
+        protected enum Button
+        {
+            Use,
+            Alt,
         }
 
         [Flags]
@@ -64,10 +71,12 @@ namespace OvermorrowMod.Core.Items
         private bool comboSwing;
         private int spinLap;
 
-        private int comboIndex;
+        private readonly Dictionary<Button, int> comboIndex = new() { [Button.Use] = 0, [Button.Alt] = 0 };
+        private readonly Dictionary<Button, int> heldTicks = new() { [Button.Use] = 0, [Button.Alt] = 0 };
         private int ticksSinceSwing;
         private int queuedTicks;
-        private int heldTicks;
+        private Button queuedButton;
+        protected Button button;
 
         protected bool charging;
         protected int chargeTicks;
@@ -100,6 +109,12 @@ namespace OvermorrowMod.Core.Items
 
         protected abstract Swing[] Combo { get; }
 
+        protected virtual Swing[] AltCombo => [];
+
+        protected virtual bool UsesAltButton => false;
+
+        private const int AltChargeDelay = 10;
+
         protected virtual TrailStyle? Trail => null;
 
         protected float BladeLength => (Tip - Grip).Length();
@@ -112,7 +127,13 @@ namespace OvermorrowMod.Core.Items
 
         public bool CanQueue => queuedTicks == 0;
 
-        public void Queue() => queuedTicks = 14;
+        public void Queue() => Queue(Button.Use);
+
+        private void Queue(Button pressed)
+        {
+            queuedTicks = 14;
+            queuedButton = pressed;
+        }
 
         public static HeldMeleeWeapon FindHeldBy(Player player)
         {
@@ -193,35 +214,53 @@ namespace OvermorrowMod.Core.Items
 
         protected virtual bool Slowed => charging || (swinging && swing.Kind != Kind.Rush);
 
+        protected bool Holding(Button pressed)
+        {
+            if (Projectile.owner != Main.myPlayer) return false;
+            if (pressed == Button.Use) return Owner.controlUseItem;
+
+            return UsesAltButton && Main.mouseRight && !Owner.mouseInterface && Owner.noThrow == 0;
+        }
+
+        protected int HeldTicks(Button pressed) => heldTicks[pressed];
+
         private void UpdateInput()
         {
-            bool holding = Projectile.owner == Main.myPlayer && Owner.controlUseItem;
-            heldTicks = holding ? heldTicks + 1 : 0;
+            int altHeldBefore = heldTicks[Button.Alt];
+            foreach (Button each in Enum.GetValues<Button>())
+                heldTicks[each] = Holding(each) ? heldTicks[each] + 1 : 0;
+
+            bool altTapped = altHeldBefore > 0 && altHeldBefore < AltChargeDelay && heldTicks[Button.Alt] == 0;
+            if (altTapped && !charging) Queue(Button.Alt);
 
             if (queuedTicks > 0)
             {
                 if (!charging && CanChain)
                 {
-                    bool focusAgain = holding && Armed && swing.Focus && (swinging || ticksSinceSwing <= 24) && Owner.GetModPlayer<DodgePlayer>().CounterTicks == 0;
-                    if (focusAgain && heldTicks < 8) return;
+                    bool focusAgain = Holding(queuedButton) && Armed && swing.Focus && (swinging || ticksSinceSwing <= 24) && Owner.GetModPlayer<DodgePlayer>().CounterTicks == 0;
+                    if (focusAgain && HeldTicks(queuedButton) < 8) return;
 
                     queuedTicks = 0;
-                    if (focusAgain) StartCharge();
-                    else BeginNext();
+                    if (focusAgain) StartCharge(queuedButton);
+                    else BeginNext(queuedButton);
                 }
                 else queuedTicks--;
             }
 
-            if (holding && !charging && CanChain && queuedTicks == 0 && Armed)
-                StartCharge();
-            else if (charging && !holding)
+            bool ready = !charging && CanChain && queuedTicks == 0 && Armed;
+            if (ready && Holding(Button.Use))
+                StartCharge(Button.Use);
+            else if (ready && HeldTicks(Button.Alt) >= AltChargeDelay)
+                StartCharge(Button.Alt);
+            else if (charging && !Holding(button))
                 ReleaseCharge();
         }
 
         protected bool CanChain => !swinging || timer >= swing.Windup + swing.Strike + swing.Settle;
 
-        private void BeginNext()
+        private void BeginNext(Button pressed)
         {
+            button = pressed;
             DodgePlayer dodge = Owner.GetModPlayer<DodgePlayer>();
             if (dodge.CounterTicks > 0)
             {
@@ -233,11 +272,14 @@ namespace OvermorrowMod.Core.Items
 
             if (!Armed || TakeOpening()) return;
 
-            if (!swinging && ticksSinceSwing > 24) comboIndex = 0;
+            Swing[] moves = pressed == Button.Alt ? AltCombo : Combo;
+            if (moves.Length == 0) return;
 
-            Begin(Vary(Combo[comboIndex]));
+            if (!swinging && ticksSinceSwing > 24) comboIndex[pressed] = 0;
+
+            Begin(Vary(moves[comboIndex[pressed] % moves.Length]));
             comboSwing = true;
-            comboIndex = (comboIndex + 1) % Combo.Length;
+            comboIndex[pressed] = (comboIndex[pressed] + 1) % moves.Length;
         }
 
         protected abstract void BeginCounter(NPC target);
@@ -368,7 +410,7 @@ namespace OvermorrowMod.Core.Items
 
         protected virtual void StrikeEnded()
         {
-            if (Trail == null || swing.Kind is not (Kind.Arc or Kind.Thrust) || swing.Damage == 0f) return;
+            if (Trail == null || swing.Kind is not (Kind.Arc or Kind.Thrust or Kind.Sweep) || swing.Damage == 0f) return;
 
             foreach (Hands hand in SwingHands)
                 afterimages.Add(SampleTrail(swing.Windup, swing.Windup + swing.Strike, 18, hand, whole: true));
@@ -378,9 +420,10 @@ namespace OvermorrowMod.Core.Items
 
         protected abstract void UpdateRush();
 
-        private void StartCharge()
+        private void StartCharge(Button pressed)
         {
             End();
+            button = pressed;
             charging = true;
             chargeTicks = 0;
             chargeNeeded = Math.Max(12, 48 - 8 * comboHits);
@@ -441,15 +484,22 @@ namespace OvermorrowMod.Core.Items
             float start = swing.From - sign * swing.Windback;
 
             if (t < swing.Windup)
-                return MathHelper.Lerp(swing.From, start, EasingUtils.EaseOutCubic(t / swing.Windup));
+                return MathHelper.Lerp(swing.From, start, swing.Kind == Kind.Sweep ? EasingUtils.EaseOutQuint(t / swing.Windup) : EasingUtils.EaseOutCubic(t / swing.Windup));
 
             t -= swing.Windup;
             if (t < swing.Strike)
-                return MathHelper.Lerp(start, swing.To, swing.Kind == Kind.Spin ? EasingUtils.EaseInOutCubic(t / swing.Strike) : EasingUtils.EaseOutQuart(t / swing.Strike));
+                return MathHelper.Lerp(start, swing.To, StrikeEasing(swing.Kind, t / swing.Strike));
 
             t -= swing.Strike;
             return swing.To + sign * swing.Overshoot * EasingUtils.EaseOutCubic(Math.Min(1f, t / swing.Settle));
         }
+
+        private static float StrikeEasing(Kind kind, float t) => kind switch
+        {
+            Kind.Spin => EasingUtils.EaseInOutCubic(t),
+            Kind.Sweep => EasingUtils.EaseInCubic(t),
+            _ => EasingUtils.EaseOutQuart(t),
+        };
 
         protected Vector2 PlaneOffset(Swing swing, float phi, float aim)
         {
@@ -718,12 +768,15 @@ namespace OvermorrowMod.Core.Items
             return samples;
         }
 
-        protected Matrix BladeTransform(Pose pose, Hands hand = Hands.Front)
+        protected Matrix BladeTransform(Pose pose, Hands hand = Hands.Front) => SpriteToWorld(Grip, Tip, Hand(pose, hand), pose.Offset.ToRotation(), pose.Offset.Length()) * WorldToScreen;
+
+        protected Matrix SpriteToWorld(Vector2 spriteGrip, Vector2 spriteTip, Vector2 worldGrip, float rotation, float length = 1f)
         {
-            Vector2 grip = Hand(pose, hand) - Main.screenPosition;
-            float spriteAngle = (Tip - Grip).ToRotation();
-            return Matrix.CreateTranslation(-Grip.X, -Grip.Y, 0f) * Matrix.CreateRotationZ(-spriteAngle) * Matrix.CreateScale(pose.Offset.Length(), direction, 1f) * Matrix.CreateRotationZ(pose.Offset.ToRotation()) * Matrix.CreateTranslation(grip.X, grip.Y, 0f) * Main.GameViewMatrix.TransformationMatrix;
+            float spriteAngle = (spriteTip - spriteGrip).ToRotation();
+            return Matrix.CreateTranslation(-spriteGrip.X, -spriteGrip.Y, 0f) * Matrix.CreateRotationZ(-spriteAngle) * Matrix.CreateScale(length, direction, 1f) * Matrix.CreateRotationZ(rotation) * Matrix.CreateTranslation(worldGrip.X, worldGrip.Y, 0f);
         }
+
+        protected static Matrix WorldToScreen => Matrix.CreateTranslation(-Main.screenPosition.X, -Main.screenPosition.Y, 0f) * Main.GameViewMatrix.TransformationMatrix;
 
         protected static void RestartBatch(BlendState blend, SamplerState sampler, Matrix transform)
         {
