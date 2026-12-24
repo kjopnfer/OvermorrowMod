@@ -90,7 +90,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             public Point CoarseCoord;
             public bool Placed;
             public Point WorldOrigin;
-            public Point SpawnTile;
             public int Zone;
             public readonly Dictionary<LayoutDirection, IDungeonDoor> Doors = new();
         }
@@ -191,10 +190,13 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             AssignCoarseCoords();
             AssignWorldOrigins(worldCenter, plans);
 
+            Point spawn = GridGenerator.SpawnTile(plans[_rootId], _nodes[_rootId].WorldOrigin);
+            Main.spawnTileX = spawn.X;
+            Main.spawnTileY = spawn.Y;
+
             for (int i = 0; i < _nodes.Count; i++)
             {
-                GridGenerator.Render(plans[i], i, _nodes[i].WorldOrigin, rand, out Point spawnTile, out var placements);
-                _nodes[i].SpawnTile = spawnTile;
+                GridGenerator.Render(plans[i], i, _nodes[i].WorldOrigin, rand, out var placements);
 
                 foreach (var kv in placements)
                 {
@@ -239,10 +241,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 exit.PairedDoor = entrance.DoorID;
                 entrance.PairedDoor = exit.DoorID;
             }
-
-            var root = _nodes[_rootId];
-            Main.spawnTileX = root.SpawnTile.X;
-            Main.spawnTileY = root.SpawnTile.Y;
         }
 
         /// <summary>Walks the graph from the root, assigning each dungeon a coarse grid cell by following edge directions.</summary>

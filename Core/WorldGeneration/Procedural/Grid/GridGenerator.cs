@@ -771,11 +771,19 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             };
         }
 
+        private static Point GridOrigin(DungeonPlan plan, Point worldOrigin) => new(worldOrigin.X + DungeonPlan.StoneMarginX - plan.BoundsMin.X * DungeonGrid.HorizontalSpacing, worldOrigin.Y + DungeonPlan.StoneMarginY - plan.BoundsMin.Y * DungeonGrid.VerticalSpacing);
+
+        public static Point SpawnTile(DungeonPlan plan, Point worldOrigin)
+        {
+            Point origin = GridOrigin(plan, worldOrigin);
+            return new Point(origin.X + plan.SpawnAnchor.X * DungeonGrid.HorizontalSpacing + DungeonGrid.CellTileWidth / 2, origin.Y + plan.SpawnAnchor.Y * DungeonGrid.VerticalSpacing + DungeonGrid.CellTileHeight - 4);
+        }
+
         /// <summary>
         /// Paints a planned dungeon into the world at <paramref name="worldOrigin"/> (the
-        /// top-left of its footprint), then resolves the spawn tile and the door placements.
+        /// top-left of its footprint), then resolves the door placements.
         /// </summary>
-        public static void Render(DungeonPlan plan, int dungeonIndex, Point worldOrigin, Random rand, out Point spawnTile, out Dictionary<LayoutDirection, DoorPlacement> doors)
+        public static void Render(DungeonPlan plan, int dungeonIndex, Point worldOrigin, Random rand, out Dictionary<LayoutDirection, DoorPlacement> doors)
         {
             var grid = plan.Grid;
             var content = plan.Content;
@@ -784,10 +792,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             float baseDensity = content.BaseDensity;
             float eliteChance = content.EliteChance;
             DungeonPalette PaletteOf(GridSlot slot) => content.ZonePalette(plan.ZoneOf(slot));
-            int marginX = DungeonPlan.StoneMarginX;
-            int marginY = DungeonPlan.StoneMarginY;
 
-            grid.Origin = new Point(worldOrigin.X + marginX - plan.BoundsMin.X * DungeonGrid.HorizontalSpacing, worldOrigin.Y + marginY - plan.BoundsMin.Y * DungeonGrid.VerticalSpacing);
+            grid.Origin = GridOrigin(plan, worldOrigin);
 
             ushort fill = (ushort)fillTileType;
             for (int x = 0; x < plan.FootprintWidth; x++)
@@ -849,9 +855,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             allSlots.RemoveAll(s => System.Math.Abs(s.GridCoord.X - spawnGrid.X) <= StartRoomSpawnBuffer && System.Math.Abs(s.GridCoord.Y - spawnGrid.Y) <= StartRoomSpawnBuffer);
 
             EncounterSelector.Run(allSlots, content.SpawnBindingsFor, cellLocalBindings, baseDensity, eliteChance, rand);
-
-            Point spawnCellOrigin = grid.GridToWorld(plan.SpawnAnchor.X, plan.SpawnAnchor.Y);
-            spawnTile = new Point(spawnCellOrigin.X + DungeonGrid.CellTileWidth / 2, spawnCellOrigin.Y + DungeonGrid.CellTileHeight - 4);
 
             doors = new Dictionary<LayoutDirection, DoorPlacement>();
             foreach (var kv in plan.DoorAnchors)

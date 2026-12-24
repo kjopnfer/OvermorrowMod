@@ -146,7 +146,7 @@ namespace OvermorrowMod.Core.NPCs
                     var commons = slot.Pool.Entries.Where(e => e.Tier == SpawnTier.Common && e.Threat <= budget && cellThreat[cell] + e.Threat <= PerCellThreatCap && e.MinAlliesInCell <= alliesInCell).ToList();
                     if (commons.Count == 0) continue;
 
-                    var pick = SpawnPool.PickWeighted(commons, rand.NextDouble());
+                    var pick = SpawnPool.PickWeighted(commons, rand.NextDouble(), SpawnDistance.Fraction(slot.WorldPos));
                     slot.ResolvedNpcType = pick.NpcType;
                     cellThreat[cell] += pick.Threat;
                     budget -= pick.Threat;
@@ -168,7 +168,7 @@ namespace OvermorrowMod.Core.NPCs
                     var elites = slot.Pool.Entries.Where(e => e.Tier == SpawnTier.Elite && e.Threat <= localBudget).ToList();
                     if (elites.Count == 0) continue;
 
-                    var pick = SpawnPool.PickWeighted(elites, rand.NextDouble());
+                    var pick = SpawnPool.PickWeighted(elites, rand.NextDouble(), SpawnDistance.Fraction(slot.WorldPos));
                     slot.ResolvedNpcType = pick.NpcType;
                     budget -= pick.Threat;
                     return cell;

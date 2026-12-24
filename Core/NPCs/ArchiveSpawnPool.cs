@@ -25,14 +25,19 @@ namespace OvermorrowMod.Core.NPCs
 
             var rat = new PoolEntry(ModContent.NPCType<ArchiveRat>(), 1.4f);
             var ratWizard = new PoolEntry(ModContent.NPCType<RatWizard>(), EliteThreat, SpawnTier.Elite);
+            var readWraith = new PoolEntry(ModContent.NPCType<ReadWraith>(), EliteThreat, SpawnTier.Elite, Weight: 0f, FarWeight: 2f);
 
             BaseGroundPool.Entries.Add(rat);
             BaseGroundPool.Entries.Add(ratWizard);
+            BaseGroundPool.Entries.Add(readWraith);
+            BaseGroundPool.SummonFeature = readWraith.NpcType;
 
             EastWingGroundPool.Entries.Add(rat);
             EastWingGroundPool.Entries.Add(ratWizard);
             EastWingGroundPool.Entries.Add(new PoolEntry(ModContent.NPCType<WaxWalker>(), EliteThreat, SpawnTier.Elite, Weight: EastWingEliteWeight));
             EastWingGroundPool.Entries.Add(new PoolEntry(ModContent.NPCType<ClockworkSpider>(), EliteThreat, SpawnTier.Elite, Weight: EastWingEliteWeight));
+            EastWingGroundPool.Entries.Add(readWraith);
+            EastWingGroundPool.SummonFeature = readWraith.NpcType;
 
             WallPool.Entries.Add(new PoolEntry(ModContent.NPCType<BasicBook>(), 0.4f, Weight: 2f));
             WallPool.Entries.Add(new PoolEntry(ModContent.NPCType<BlasterBook>(), 0.5f));
@@ -43,7 +48,9 @@ namespace OvermorrowMod.Core.NPCs
         public static void Clear()
         {
             BaseGroundPool.Entries.Clear();
+            BaseGroundPool.SummonFeature = -1;
             EastWingGroundPool.Entries.Clear();
+            EastWingGroundPool.SummonFeature = -1;
             WallPool.Entries.Clear();
         }
     }
