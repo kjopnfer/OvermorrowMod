@@ -287,7 +287,10 @@ Biomes: {
 	}
 }
 
-DamageClasses.TrapDamageClass.DisplayName: " trap damage"
+DamageClasses: {
+	TrapDamageClass.DisplayName: " trap damage"
+	MeleeMagicDamageClass.DisplayName: " melee and magic damage"
+}
 
 Buffs: {
 	FlameVortexCooldown: {
@@ -1290,6 +1293,15 @@ Items: {
 		Flavor: For centuries, the Fae tricked the unwary for their names. Then they discovered coffee shops.
 	}
 
+	Celadon: {
+		DisplayName: Celadon Sword and Staff
+		Tooltip:
+			'''
+			Right click to cast from the staff
+			Press both to join them into a spear
+			'''
+	}
+
 	CarvingKnife: {
 		DisplayName: Carving Knife
 		Tooltip:
@@ -1726,6 +1738,13 @@ Projectiles: {
 	FireballBlast.DisplayName: Fireball Blast
 	FlyingTableware.DisplayName: Flying Tableware
 	WandOfWeldingHeld.DisplayName: Wand of Welding
+	MirageSlash.DisplayName: Mirage Slash
+	CeladonBeam.DisplayName: Celadon Beam
+	CeladonBolt.DisplayName: Celadon Bolt
+	CeladonBurst.DisplayName: Celadon Burst
+	CeladonGhost.DisplayName: Celadon Ghost
+	CeladonHeld.DisplayName: Celadon Held
+	CeladonWave.DisplayName: Celadon Wave
 }
 
 CollectibleBonus: {

@@ -54,8 +54,11 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 trail.RemoveAt(trail.Count - 1);
         }
 
-        public static void BeginFlames(SpriteBatch spriteBatch, float gfxOffY = 0f)
+        private static string heatTexture;
+
+        public static void BeginFlames(SpriteBatch spriteBatch, float gfxOffY = 0f, string heat = "FireballHeat")
         {
+            heatTexture = heat;
             spriteBatch.End();
 
             Matrix toScreen = Matrix.CreateTranslation(-Main.screenPosition.X, -Main.screenPosition.Y + gfxOffY, 0f);
@@ -135,7 +138,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Shader.CurrentTechnique.Passes[pass].Apply();
 
             GraphicsDevice device = Main.instance.GraphicsDevice;
-            device.Textures[0] = Texture(AssetDirectory.Trails + "FireballHeat");
+            device.Textures[0] = Texture(AssetDirectory.Trails + heatTexture);
             device.Textures[1] = Texture(AssetDirectory.Trails + "Fire");
             device.Textures[2] = Texture(AssetDirectory.Trails + "Smoke");
             device.Textures[3] = Texture(AssetDirectory.Textures + "Vortex2");
