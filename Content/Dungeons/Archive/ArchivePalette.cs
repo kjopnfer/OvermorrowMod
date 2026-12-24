@@ -78,6 +78,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             [(251, 242, 54)] = TexPlaceAction.PlaceObject(ModContent.TileType<ArchivePotSmall>()),
             [(215, 186, 87)] = TexPlaceAction.PlaceObject(ModContent.TileType<FatVase>()),
             [(171, 107, 152)] = TexPlaceAction.PlaceObject(ModContent.TileType<HallwayPillar>()),
+            [(128, 118, 105)] = TexPlaceAction.PlaceObject(ModContent.TileType<StonePillar>()),
             [(114, 70, 123)] = TexPlaceAction.PlaceObject(ModContent.TileType<Moose>()),
             [(246, 178, 185)] = TexPlaceAction.PlaceObject(ModContent.TileType<ArchiveBridge>()),
             [(198, 183, 242)] = TexPlaceAction.PlaceObject(ModContent.TileType<NormalWizardStatue>()),
