@@ -1,9 +1,6 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
-using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.Items;
-using System;
-using System.Linq;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
@@ -14,8 +11,6 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 {
     public class MirageSlash : ModProjectile
     {
-        private const int FadeTicks = 12;
-
         public override string Texture => AssetDirectory.Empty;
 
         private HeldMeleeWeapon.RecordedStrike strike;
@@ -50,11 +45,11 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
         public override void AI()
         {
-            if (strike == null || ++age > StrikeTicks + FadeTicks)
+            if (strike == null || ++age > StrikeTicks)
                 Projectile.Kill();
         }
 
-        public override bool? CanHitNPC(NPC target) => strike != null && age <= StrikeTicks ? null : false;
+        public override bool? CanHitNPC(NPC target) => strike != null ? null : false;
 
         public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
         {
@@ -75,31 +70,6 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
         public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) => modifiers.HitDirectionOverride = strike.Direction;
 
-        public override bool PreDraw(ref Color lightColor)
-        {
-            int lag = 4;
-            float ghostAlpha = 0.7f;
-
-            if (strike == null)
-                return false;
-
-            bool striking = age <= StrikeTicks;
-            int head = Math.Min(age, StrikeTicks) * strike.SamplesPerTick;
-            int tail = striking ? Math.Max(0, age - lag) * strike.SamplesPerTick : 0;
-            float alpha = ghostAlpha * (striking ? 1f : 0.8f * (1f - (age - StrikeTicks) / (float)FadeTicks));
-            if (head - tail < 1)
-                return false;
-
-            DrawUtils.SpriteBatchState state = Main.spriteBatch.CaptureState();
-            foreach (HeldMeleeWeapon.BladeSample[] blade in strike.Blades)
-            {
-                Vector2[] inner = [.. blade[tail..(head + 1)].Select(sample => Projectile.Center + sample.Inner)];
-                Vector2[] outer = [.. blade[tail..(head + 1)].Select(sample => Projectile.Center + sample.Outer)];
-                HeldMeleeWeapon.DrawRibbon(inner, outer, strike.Trail, alpha);
-            }
-
-            Main.spriteBatch.Restore(state);
-            return false;
-        }
+        public override bool PreDraw(ref Color lightColor) => false;
     }
 }

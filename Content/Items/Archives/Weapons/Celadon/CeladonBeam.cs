@@ -7,6 +7,7 @@ using OvermorrowMod.Core.Particles.Modular;
 using System;
 using Terraria;
 using Terraria.Audio;
+using Terraria.DataStructures;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.Archives.Weapons
@@ -20,6 +21,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         public override string Texture => AssetDirectory.Empty;
 
         private float length = -1f;
+        private CeladonHeld caster;
 
         private Vector2 Start => Projectile.Center;
 
@@ -43,9 +45,14 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override bool ShouldUpdatePosition() => false;
 
+        public override void OnSpawn(IEntitySource source)
+        {
+            if (source is EntitySource_Parent { Entity: Projectile { ModProjectile: CeladonHeld held } }) caster = held;
+        }
+
         public override void AI()
         {
-            if (HeldMeleeWeapon.FindHeldBy(Main.player[Projectile.owner]) is CeladonHeld held) Projectile.Center = held.OrbPosition;
+            if (caster is { Projectile.active: true }) Projectile.Center = caster.OrbPosition;
 
             bool firstTick = length < 0f;
             length = Measure();
@@ -82,7 +89,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
-            if (HeldMeleeWeapon.FindHeldBy(Main.player[Projectile.owner]) is CeladonHeld held) held.BeamHit(target);
+            if (caster is { Projectile.active: true }) caster.BeamHit(target);
             else target.GetGlobalNPC<CeladonMarkNPC>().Apply(CeladonMark.Beam);
         }
 

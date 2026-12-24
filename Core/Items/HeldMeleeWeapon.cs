@@ -48,13 +48,11 @@ namespace OvermorrowMod.Core.Items
 
         protected readonly record struct Pose(Vector2 Offset, float Reach, float Wrist);
 
-        public readonly record struct TrailStyle(float Inner, Color Body, Color Edge, BlendState BodyBlend, Color Glow = default, bool Tapered = false);
+        protected readonly record struct TrailStyle(float Inner, Color Body, Color Edge, BlendState BodyBlend, Color Glow = default, bool Tapered = false);
 
-        public readonly record struct BladeSample(Vector2 Grip, Vector2 Along, Vector2 Inner, Vector2 Outer);
+        public readonly record struct BladeSample(Vector2 Grip, Vector2 Along);
 
-        public sealed record class RecordedStrike(BladeSample[][] Blades, int SamplesPerTick, float HitWidth, int Damage, float KnockBack, int Direction, TrailStyle Trail);
-
-        private static readonly TrailStyle PlainTrail = new(0.4f, Color.White, Color.White, BlendState.Additive);
+        public sealed record class RecordedStrike(BladeSample[][] Blades, int SamplesPerTick, float HitWidth, int Damage, float KnockBack, int Direction);
 
         private record class Afterimage(Vector2[] Inner, Vector2[] Outer, TrailStyle Style)
         {
@@ -699,7 +697,7 @@ namespace OvermorrowMod.Core.Items
             }
         }
 
-        internal static void DrawRibbon(Vector2[] inner, Vector2[] outer, TrailStyle style, float alpha)
+        private static void DrawRibbon(Vector2[] inner, Vector2[] outer, TrailStyle style, float alpha)
         {
             Texture2D body = ModContent.Request<Texture2D>(AssetDirectory.SlashTrails + "Blurred").Value;
             Texture2D edge = ModContent.Request<Texture2D>(AssetDirectory.SlashTrails + "Edge").Value;
@@ -745,24 +743,20 @@ namespace OvermorrowMod.Core.Items
         {
             int samplesPerTick = 4;
 
-            if (!swinging || !swing.Focus)
+            if (!swinging || !swing.Focus || swing.Damage == 0f)
                 return null;
 
             BladeSample[][] blades = [.. SwingHands.Select(hand => SampleStrike(hand, samplesPerTick))];
-            return new RecordedStrike(blades, samplesPerTick, HitWidth, Projectile.damage, Projectile.knockBack, direction, Trail ?? PlainTrail);
+            return new RecordedStrike(blades, samplesPerTick, HitWidth, Projectile.damage, Projectile.knockBack, direction);
         }
 
         private BladeSample[] SampleStrike(Hands hand, int samplesPerTick)
         {
-            float edge = 1.02f * swing.Reach;
-            float inner = (Trail ?? PlainTrail).Inner;
-
             BladeSample[] samples = new BladeSample[swing.Strike * samplesPerTick + 1];
             for (int i = 0; i < samples.Length; i++)
             {
                 Pose pose = PoseAt(swing, swing.Windup + i / (float)samplesPerTick, hand);
-                Vector2 grip = Hand(pose, hand);
-                samples[i] = new BladeSample(grip - Owner.Center, HitLine(pose.Offset, BladeLength, swing.Reach), BladePoint(pose, inner, hand) - Owner.Center, BladePoint(pose, edge, hand) - Owner.Center);
+                samples[i] = new BladeSample(Hand(pose, hand) - Owner.Center, HitLine(pose.Offset, BladeLength, swing.Reach));
             }
 
             return samples;
