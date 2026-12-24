@@ -55,6 +55,14 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private int counterTicks;
         private bool retreatQueued;
 
+        private const int DeathTicks = 60;
+        private bool dying;
+        private int deathTicks;
+
+        private float DeathProgress => deathTicks / (float)DeathTicks;
+
+        private float EyeLight => dying ? 1f - MathHelper.Clamp(deathTicks / 12f, 0f, 1f) : 1f;
+
         private readonly record struct EyeEcho(Vector2 Feet, Rectangle Frame, int Direction);
         private const int EyeTrailLength = 8;
         private Queue<EyeEcho> eyeTrail;
@@ -139,8 +147,50 @@ namespace OvermorrowMod.Content.NPCs.Archives
             new ReadWraithBlink(this)
         };
 
+        public override bool CheckDead()
+        {
+            if (deathTicks >= DeathTicks) return true;
+
+            if (!dying)
+            {
+                dying = true;
+                Warp.Cancel();
+                SpawnBurst(16);
+            }
+
+            NPC.life = 1;
+            NPC.dontTakeDamage = true;
+            return false;
+        }
+
+        private void UpdateDeath()
+        {
+            deathTicks++;
+            NPC.dontTakeDamage = true;
+            NPC.velocity.X *= 0.85f;
+
+            if (deathTicks % 2 == 0)
+            {
+                Vector2 position = Feet + new Vector2(Main.rand.NextFloat(-18f, 18f), -Main.rand.NextFloat(80f));
+                Vector2 velocity = new(Main.rand.NextFloat(-0.6f, 0.6f), -Main.rand.NextFloat(0.4f, 1.4f));
+                ReadWraithPixel.Spawn(ReadWraithPixel.Kind.Ink, position, velocity, Main.rand.Next(26, 43), InkSize());
+            }
+
+            if (deathTicks < DeathTicks) return;
+
+            SpawnBurst(24);
+            NPC.life = 0;
+            NPC.checkDead();
+        }
+
         public override void AI()
         {
+            if (dying)
+            {
+                UpdateDeath();
+                return;
+            }
+
             State state = AIStateMachine.GetCurrentState();
             NPC.knockBackResist = state is AttackState ? 0f : KnockbackResist;
             eyeFlare = MathHelper.Clamp(eyeFlare + (TargetingModule.HasTarget() ? 0.05f : -0.05f), 0f, 1f);
@@ -299,6 +349,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override void FindFrame(int frameHeight)
         {
+            if (dying) return;
+
             switch (AIState)
             {
                 case ReadWraithLunge lunge:
@@ -353,14 +405,16 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             Texture2D texture = TextureAssets.Npc[Type].Value;
             Texture2D glow = ModContent.Request<Texture2D>(Texture + "_Glow", AssetRequestMode.ImmediateLoad).Value;
-            float dissolve = Warp.Dissolve;
+            float dissolve = dying ? DeathProgress : Warp.Dissolve;
+            float spread = dying ? 2.5f : 1f;
+            float eyes = (1f - dissolve) * EyeLight;
 
-            DrawFrame(spriteBatch, texture, drawColor * NPC.Opacity, dissolve);
-            DrawEyeTrail(spriteBatch, glow, 1f - dissolve);
-            DrawFrame(spriteBatch, glow, Color.White * NPC.Opacity, dissolve);
-            DrawEyeFlare(spriteBatch, glow, (1f - dissolve) * NPC.Opacity);
+            DrawFrame(spriteBatch, texture, drawColor * NPC.Opacity, dissolve, spread);
+            DrawEyeTrail(spriteBatch, glow, eyes);
+            DrawFrame(spriteBatch, glow, Color.White * NPC.Opacity * EyeLight, dissolve, spread);
+            DrawEyeFlare(spriteBatch, glow, eyes * NPC.Opacity);
 
-            if (AIState is ReadWraithLunge lunge)
+            if (!dying && AIState is ReadWraithLunge lunge)
                 DrawLeanGlint(spriteBatch, lunge.GlintProgress);
 
             return false;
@@ -370,11 +424,11 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         private static Vector2 Origin(int direction) => new(direction == 1 ? FeetAnchor.X : FrameWidth - FeetAnchor.X, FeetAnchor.Y);
 
-        private void DrawFrame(SpriteBatch spriteBatch, Texture2D texture, Color color, float dissolve)
+        private void DrawFrame(SpriteBatch spriteBatch, Texture2D texture, Color color, float dissolve, float spread)
         {
             Vector2 feet = Feet - Main.screenPosition;
             if (dissolve > 0f)
-                DrawShredded(spriteBatch, texture, feet, Origin(NPC.direction), color, Flip(NPC.direction), dissolve);
+                DrawShredded(spriteBatch, texture, feet, Origin(NPC.direction), color, Flip(NPC.direction), dissolve, spread);
             else
                 spriteBatch.Draw(texture, feet, NPC.frame, color, 0f, Origin(NPC.direction), NPC.scale, Flip(NPC.direction), 0f);
         }
@@ -465,7 +519,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
             return eyes;
         }
 
-        private void DrawShredded(SpriteBatch spriteBatch, Texture2D texture, Vector2 feet, Vector2 origin, Color color, SpriteEffects effects, float dissolve)
+        private void DrawShredded(SpriteBatch spriteBatch, Texture2D texture, Vector2 feet, Vector2 origin, Color color, SpriteEffects effects, float dissolve, float spread)
         {
             const int SliceHeight = 2;
             const float MaxDrift = 30f;
@@ -473,8 +527,8 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
             for (int y = 0; y < FrameHeight; y += SliceHeight)
             {
-                float drift = (RowNoise(y * 7 + Main.GameUpdateCount / 2) - 0.5f) * 2f * dissolve * MaxDrift;
-                Vector2 offset = new(MathF.Round(drift), -MathF.Round(dissolve * dissolve * MaxRise));
+                float drift = (RowNoise(y * 7 + Main.GameUpdateCount / 2) - 0.5f) * 2f * dissolve * MaxDrift * spread;
+                Vector2 offset = new(MathF.Round(drift), -MathF.Round(dissolve * dissolve * MaxRise * spread));
 
                 Rectangle slice = new(NPC.frame.X, NPC.frame.Y + y, FrameWidth, SliceHeight);
                 spriteBatch.Draw(texture, feet + offset, slice, color * (1f - dissolve), 0f, origin - new Vector2(0, y), NPC.scale, effects, 0f);
@@ -498,11 +552,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
             DrawUtils.DrawSoftGlow(spriteBatch, tip - Main.screenPosition, new Vector2(20f * flare), new Color(255, 90, 110) * 0.7f);
             DrawUtils.DrawCrossGlint(spriteBatch, tip, new Color(255, 70, 95), progress);
             spriteBatch.Reload(BlendState.AlphaBlend);
-        }
-
-        public override void HitEffect(NPC.HitInfo hit)
-        {
-            if (NPC.life <= 0) SpawnBurst(30);
         }
     }
 }
