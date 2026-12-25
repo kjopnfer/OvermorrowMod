@@ -101,7 +101,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         protected override bool UsesBackArm => true;
 
-        protected override int ChargeTicks => 38;
+        protected override float ChargeSeconds => 0.6f;
 
         protected override bool Holds(Hands hand) => !CarvingKnifeThrown.IsOut(Owner, hand == Hands.Back);
 

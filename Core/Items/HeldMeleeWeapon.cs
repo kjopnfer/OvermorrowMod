@@ -219,7 +219,7 @@ namespace OvermorrowMod.Core.Items
 
         protected virtual bool Slowed => charging || (swinging && swing.Kind != Kind.Rush);
 
-        protected virtual int ChargeTicks => 48;
+        protected virtual float ChargeSeconds => 0.8f;
 
         protected bool Holding(Button pressed)
         {
@@ -488,7 +488,9 @@ namespace OvermorrowMod.Core.Items
             charging = true;
             chargeTicks = 0;
             chargeTicksOwed = 0f;
-            chargeNeeded = Math.Max(12, ChargeTicks - 8 * comboHits);
+            float comboCutSeconds = 0.15f;
+            float fastestSeconds = 0.2f;
+            chargeNeeded = ModUtils.SecondsToTicks(Math.Max(fastestSeconds, ChargeSeconds - comboCutSeconds * comboHits));
         }
 
         private void UpdateCharge()

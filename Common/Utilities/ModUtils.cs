@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using OvermorrowMod.Common.Tooltips;
 using OvermorrowMod.Common.Items.Guns;
 using OvermorrowMod.Core.Globals;
+using System;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.ID;
@@ -136,7 +137,7 @@ namespace OvermorrowMod.Common.Utilities
         /// <returns>The equivalent number of ticks.</returns>
         public static int SecondsToTicks(float seconds)
         {
-            return (int)(seconds * 60f);
+            return (int)MathF.Round(seconds * 60f);
         }
 
         /// <summary>
