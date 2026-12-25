@@ -129,7 +129,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             _placedRooms = new List<Func<GridRoom>[]>(placedRooms);
             _spineRequiredRooms = new List<Func<GridRoom>>(requiredRooms);
             if (extraRequiredRooms != null) _spineRequiredRooms.AddRange(extraRequiredRooms);
-            if (_spineRequiredRooms.Any(factory => factory().IsArena) && _placedRooms.FirstOrDefault(slot => slot.Any(factory => factory().IsWaypoint)) is { } waypointSlot)
+            if (WaypointSlot(_spineRequiredRooms, _placedRooms) is { } waypointSlot)
             {
                 _placedRooms.Remove(waypointSlot);
                 _spineRequiredRooms.Add(waypointSlot.First(factory => factory().IsWaypoint));
@@ -164,18 +164,9 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             var required = content.RequiredRooms;
             var placed = content.RequiredRoomChoices.Select(choices => choices.Skip(rand.Next(choices.Length)).Concat(choices).Distinct().ToArray()).ToList();
 
-            var rooms = new List<Func<GridRoom>>();
-            if (extraRequiredRooms != null) rooms.AddRange(extraRequiredRooms);
-            var plannedExits = new List<(LayoutDirection Dir, Func<GridRoom> Factory)>();
+            var (rooms, plannedExits) = SplitExits(doorDirections, extraRequiredRooms, exits);
             var dirs = doorDirections.Concat(exits.Select(e => e.Dir)).ToList();
             bool hasSpawn = rooms.Any(factory => factory().IsSpawnRoom);
-            foreach (var exit in exits)
-            {
-                int end = exit.Dir.SpineEnd(dirs, hasSpawn);
-                bool endTaken = end != 0 && doorDirections.Concat(plannedExits.Select(e => e.Dir)).Any(dir => dir.SpineEnd(dirs, hasSpawn) == end);
-                if (endTaken) rooms.Add(exit.Factory);
-                else plannedExits.Add(exit);
-            }
 
             DungeonPlan plan = null;
             for (int attempt = 0; attempt < ExitPlanAttempts && plan == null; attempt++)
@@ -192,6 +183,73 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         }
 
         private const int ExitPlanAttempts = 3;
+
+        /// <returns>
+        /// The spine rooms: <paramref name="extraRooms"/> plus every exit whose spine end a door already takes. Also the exits
+        /// left to build as doors.
+        /// </returns>
+        private static (List<Func<GridRoom>> Rooms, List<(LayoutDirection Dir, Func<GridRoom> Factory)> Exits) SplitExits(IReadOnlyCollection<LayoutDirection> doorDirections, IEnumerable<Func<GridRoom>> extraRooms, IReadOnlyList<(LayoutDirection Dir, Func<GridRoom> Factory)> exits)
+        {
+            var rooms = new List<Func<GridRoom>>();
+            if (extraRooms != null) rooms.AddRange(extraRooms);
+            var plannedExits = new List<(LayoutDirection Dir, Func<GridRoom> Factory)>();
+            var dirs = doorDirections.Concat(exits.Select(e => e.Dir)).ToList();
+            bool hasSpawn = rooms.Any(factory => factory().IsSpawnRoom);
+            foreach (var exit in exits)
+            {
+                int end = exit.Dir.SpineEnd(dirs, hasSpawn);
+                bool endTaken = end != 0 && doorDirections.Concat(plannedExits.Select(e => e.Dir)).Any(dir => dir.SpineEnd(dirs, hasSpawn) == end);
+                if (endTaken) rooms.Add(exit.Factory);
+                else plannedExits.Add(exit);
+            }
+            return (rooms, plannedExits);
+        }
+
+        private static Func<GridRoom>[] WaypointSlot(IEnumerable<Func<GridRoom>> spineRooms, IEnumerable<Func<GridRoom>[]> placedSlots) => spineRooms.Any(factory => factory().IsArena) ? placedSlots.FirstOrDefault(slot => slot.Any(factory => factory().IsWaypoint)) : null;
+
+        private static bool HubShaped(bool marchesDown, bool doorAtStart, bool doorAtEnd, IEnumerable<LayoutDirection> forkDirs) => !marchesDown && doorAtStart != doorAtEnd && forkDirs.Any(d => d.Delta().Y > 0);
+
+        private static (int Start, int End) SpineEndColumns(int gridCols) => (ForkHeadroom + EdgeBorder, gridCols - 1 - EdgeBorder - ForkHeadroom);
+
+        /// <summary>
+        /// Whether a west-to-east spine has the columns <see cref="CurveMarch.FitTargets"/> needs for every room it must hold,
+        /// with <paramref name="extraRooms"/> added and the most void strips the content rolls. A top-to-bottom switchback
+        /// spreads its rooms over rows and has no such limit.
+        /// </summary>
+        public static bool SpineHasSpace(DungeonContent content, IReadOnlyCollection<LayoutDirection> doorDirections, IEnumerable<Func<GridRoom>> extraRooms, IReadOnlyList<(LayoutDirection Dir, Func<GridRoom> Factory)> exits)
+        {
+            var (rooms, plannedExits) = SplitExits(doorDirections, extraRooms, exits);
+            var spine = content.RequiredRooms.Concat(rooms).ToList();
+            if (WaypointSlot(spine, content.RequiredRoomChoices) is { } waypointSlot) spine.Add(waypointSlot.First(factory => factory().IsWaypoint));
+            var onSpine = spine.Select(factory => factory()).ToList();
+
+            var dirs = doorDirections.Concat(exits.Select(e => e.Dir)).ToList();
+            bool hasSpawn = rooms.Any(factory => factory().IsSpawnRoom);
+            if (LayoutDirections.MarchesDown(dirs, hasSpawn)) return true;
+
+            bool doorAtStart = dirs.Any(dir => dir.SpineEnd(dirs, hasSpawn) < 0);
+            bool doorAtEnd = dirs.Any(dir => dir.SpineEnd(dirs, hasSpawn) > 0);
+            var spawnRoom = onSpine.FirstOrDefault(room => room.IsSpawnRoom);
+            var junction = onSpine.FirstOrDefault(room => room.IsHubJunction);
+            bool hub = HubShaped(false, doorAtStart, doorAtEnd, doorDirections.Where(dir => dir.SpineEnd(dirs, hasSpawn) == 0)) && spawnRoom != null && junction != null;
+
+            var (startCol, endCol) = SpineEndColumns(content.Cols + 2 * ForkHeadroom);
+            if (hub)
+            {
+                onSpine.Remove(spawnRoom);
+                onSpine.Remove(junction);
+                if (doorAtEnd) startCol += JunctionColumns;
+                else endCol -= JunctionColumns;
+            }
+
+            var startExit = plannedExits.FirstOrDefault(e => e.Dir.SpineEnd(dirs, hasSpawn) < 0);
+            GridRoom startDoor = hub && doorAtEnd ? junction : startExit.Factory != null ? startExit.Factory() : doorAtStart ? content.CreateDoor(true) : content.CreateFiller(true);
+            int freeColumns = endCol - (startCol + startDoor.CellWidth - 1) - 1;
+
+            int columnsPerStrip = content.VoidStripWidth + 2 * DungeonGrid.PlacedRoomVoidClearance - CurveMarch.MinLegColumns;
+            int neededColumns = onSpine.Sum(room => room.CellWidth) + (onSpine.Count + 1) * CurveMarch.MinLegColumns + content.MaxVoidStrips * columnsPerStrip;
+            return neededColumns <= freeColumns;
+        }
 
         /// <param name="dropMayFail">
         /// Whether a door below a spawn room whose drop doesn't fit fails the plan; otherwise it becomes a fork door.
@@ -229,7 +287,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             // junction to the door below.
             var requestedRooms = _spineRequiredRooms.Select(factory => new[] { factory }).Concat(_placedRooms).Select(slot => slot.Select(factory => factory().GetType()).ToArray()).ToList();
             Func<GridRoom> spawnFactory = null, junctionFactory = null;
-            if (!_marchesDown && doorAtStart != doorAtEnd && forkDirs.Any(d => d.Delta().Y > 0))
+            if (HubShaped(_marchesDown, doorAtStart, doorAtEnd, forkDirs))
             {
                 spawnFactory = _spineRequiredRooms.FirstOrDefault(f => f().IsSpawnRoom);
                 junctionFactory = _spineRequiredRooms.FirstOrDefault(f => f().IsHubJunction);
@@ -345,8 +403,9 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     baseRow = rand.Next(doorRowMin, doorRowMax + 1);
                     startRow = ClampRow(baseRow + rand.Next(-MaxDoorRowOffset, MaxDoorRowOffset + 1), gridRows);
                     endRow = ClampRow(baseRow + rand.Next(-MaxDoorRowOffset, MaxDoorRowOffset + 1), gridRows);
-                    start = new Point(ForkHeadroom + EdgeBorder, startRow);
-                    endTarget = new Point(gridCols - 1 - EdgeBorder - ForkHeadroom, endRow);
+                    var (startCol, endCol) = SpineEndColumns(gridCols);
+                    start = new Point(startCol, startRow);
+                    endTarget = new Point(endCol, endRow);
                 }
 
                 if (hub)

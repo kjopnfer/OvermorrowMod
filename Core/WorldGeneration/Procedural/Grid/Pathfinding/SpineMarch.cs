@@ -62,7 +62,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid.Pathfinding
     public sealed class CurveMarch : SpineMarch
     {
         private const int MaxColumnShift = 8;
-        private const int MinLegColumns = 1;
+        public const int MinLegColumns = 1;
 
         private readonly double[] _elevation;
 
