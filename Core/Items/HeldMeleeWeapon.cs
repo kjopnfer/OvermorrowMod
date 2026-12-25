@@ -88,6 +88,7 @@ namespace OvermorrowMod.Core.Items
 
         private int comboHits;
         private int comboHitTicks;
+        private static readonly int ComboHoldTicks = ModUtils.SecondsToTicks(1.5f);
         private bool landedThisSwing;
 
         private bool wasDashing;
@@ -193,7 +194,11 @@ namespace OvermorrowMod.Core.Items
             UpdateSwing();
             UpdateCharge();
 
-            if (comboHitTicks > 0 && --comboHitTicks == 0) comboHits = 0;
+            if (comboHitTicks > 0 && --comboHitTicks == 0)
+            {
+                comboHits--;
+                if (comboHits > 0) comboHitTicks = ComboHoldTicks;
+            }
             if (flashTicks > 0) flashTicks--;
             if (restTicks < 10) restTicks++;
 
@@ -524,6 +529,7 @@ namespace OvermorrowMod.Core.Items
             if (!full) return;
 
             comboHits = 0;
+            comboHitTicks = 0;
             ReleaseFocus();
         }
 
@@ -704,7 +710,7 @@ namespace OvermorrowMod.Core.Items
             if (comboSwing && !landedThisSwing)
             {
                 comboHits = Math.Min(4, comboHits + 1);
-                comboHitTicks = 90;
+                comboHitTicks = ComboHoldTicks;
             }
 
             landedThisSwing = true;
