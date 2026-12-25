@@ -173,5 +173,10 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// hands over the finished grid and the dungeon places its own themed objects.
         /// </summary>
         public virtual void Decorate(DungeonGrid grid) { }
+
+        /// <summary>
+        /// Runs after furniture with <see cref="DungeonPlan.ArenaRoute"/>, empty in a dungeon without an arena.
+        /// </summary>
+        public virtual void DecorateArenaRoute(DungeonGrid grid, IReadOnlyDictionary<int, float> progress, Random rand) { }
     }
 }

@@ -58,6 +58,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
         public int ZoneOf(GridSlot slot) => BorderZones.TryGetValue(slot.GroupId, out int zone) ? zone : Zone;
 
+        /// <summary>
+        /// Rooms (by group id) on the shortest walk from the entry to the arena, with how far along that walk each one is (0 to 1).
+        /// </summary>
+        public Dictionary<int, float> ArenaRoute = new();
+
         public int FootprintWidth => (BoundsMax.X - BoundsMin.X) * DungeonGrid.HorizontalSpacing + DungeonGrid.CellTileWidth + StoneMarginX * 2;
         public int FootprintHeight => (BoundsMax.Y - BoundsMin.Y) * DungeonGrid.VerticalSpacing + DungeonGrid.CellTileHeight + StoneMarginY * 2;
     }
@@ -691,7 +696,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             PlaceInlineTreasureDoors(grid, spawnAnchor, rand);
             _stats.TreasureDoors = grid.CountPlacements(RoomType.TreasureDoor);
 
-            var borderZones = AssignBorderZones(grid, doorAnchors, spawnRoomAnchor, zone, doorZones);
+            var borderZones = AssignBorderZones(grid, doorAnchors, spawnRoomAnchor, zone, doorZones, rand);
+            var arenaRoute = _walkOrigin is Point entry ? ArenaRoute(grid, entry) : new Dictionary<int, float>();
 
             stopwatch.Stop();
             _stats.ElapsedMs = stopwatch.ElapsedMilliseconds;
@@ -768,6 +774,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 Stats = _stats,
                 Zone = zone,
                 BorderZones = borderZones,
+                ArenaRoute = arenaRoute,
             };
         }
 
@@ -834,6 +841,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                         SpecialRoomMap.Add(new Rectangle(cellOrigin.X, cellOrigin.Y, slot.Room.FootprintWidth, slot.Room.FootprintHeight), slot.Room.MapIcon, slot.Room.RevealedOnMap);
                 }
             }
+
+            content.DecorateArenaRoute(grid, plan.ArenaRoute, rand);
 
             WriteGapCheck(grid, dungeonIndex);
 
@@ -1114,45 +1123,109 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         }
 
         /// <summary>
-        /// Share of the walk from the spawn to a door within which rooms take the zone beyond that door.
-        /// </summary>
-        private const double SpawnBorderShare = 0.25;
-
-        /// <summary>
         /// Rooms' walk from a door within which rooms take the zone beyond it, in a dungeon without a spawn room.
         /// </summary>
         private const int BorderRooms = 3;
 
-        /// <summary>
-        /// Gives the rooms near each door into a dungeon of another zone that zone: within <see cref="SpawnBorderShare"/>
-        /// of the spawn's walk to the door, or <see cref="BorderRooms"/> rooms' walk without a spawn room. Distances are
-        /// walks through the dungeon with dead-end branches left out, so a dead end keeps the dungeon's own zone. A room
-        /// near two such doors takes the nearer one's zone.
-        /// </summary>
         /// <returns>
-        /// The zone of each border room, by group id.
+        /// The zone of each room that takes the zone beyond one of the doors, by group id.
         /// </returns>
-        private static Dictionary<int, int> AssignBorderZones(DungeonGrid grid, Dictionary<LayoutDirection, Point> doorAnchors, Point? spawnRoomAnchor, int zone, IReadOnlyDictionary<LayoutDirection, int> doorZones)
+        private static Dictionary<int, int> AssignBorderZones(DungeonGrid grid, Dictionary<LayoutDirection, Point> doorAnchors, Point? spawnRoomAnchor, int zone, IReadOnlyDictionary<LayoutDirection, int> doorZones, Random rand)
+        {
+            if (doorZones == null) return new Dictionary<int, int>();
+            return spawnRoomAnchor is Point spawn ? RouteBorderZones(grid, doorAnchors, spawn, zone, doorZones, rand) : DoorBorderZones(grid, doorAnchors, zone, doorZones);
+        }
+
+        /// <summary>
+        /// Colors each door's shortest walk from the spawn, leaving out rooms also on the walk to a door of another zone.
+        /// The color starts right after the first fork on that walk, or at a random share of the walk before the door if
+        /// that comes first.
+        /// </summary>
+        private static Dictionary<int, int> RouteBorderZones(DungeonGrid grid, Dictionary<LayoutDirection, Point> doorAnchors, Point spawn, int zone, IReadOnlyDictionary<LayoutDirection, int> doorZones, Random rand)
+        {
+            const float MinLeadShare = 0.5f;
+            const float MaxLeadShare = 0.7f;
+
+            var fromSpawn = WalkTiles(grid, spawn);
+            var links = grid.GroupLinks();
+            var routes = doorAnchors.Where(door => fromSpawn.ContainsKey(door.Value)).Select(door => (Zone: doorZones[door.Key], Door: door.Value, Groups: ShortestRouteGroups(grid, fromSpawn, door.Value))).ToList();
+
+            var zones = new Dictionary<int, int>();
+            foreach (var route in routes)
+            {
+                if (route.Zone == zone) continue;
+
+                var own = route.Groups.Where(group => !routes.Any(other => other.Zone != route.Zone && other.Groups.ContainsKey(group.Key))).OrderBy(group => group.Value).ToList();
+                bool IsFork(int group) => links[group].Any(neighbor => !route.Groups.ContainsKey(neighbor));
+                bool FollowsFork(int group, int walk) => links[group].Any(neighbor => route.Groups.TryGetValue(neighbor, out int neighborWalk) && neighborWalk < walk && IsFork(neighbor));
+
+                int length = fromSpawn[route.Door];
+                int start = length - (int)(length * MathHelper.Lerp(MinLeadShare, MaxLeadShare, (float)rand.NextDouble()));
+                foreach (var (group, walk) in own)
+                {
+                    if (walk >= start) break;
+                    if (FollowsFork(group, walk))
+                    {
+                        start = walk;
+                        break;
+                    }
+                }
+
+                foreach (var (group, walk) in own)
+                    if (walk >= start) zones[group] = route.Zone;
+            }
+            return zones;
+        }
+
+        /// <summary>
+        /// Gives the rooms within <see cref="BorderRooms"/> rooms' walk of each door into a dungeon of another zone that
+        /// zone, walking only through rooms on loops or routes between doors so a dead end keeps the dungeon's own zone.
+        /// A room near two such doors takes the nearer one's zone.
+        /// </summary>
+        private static Dictionary<int, int> DoorBorderZones(DungeonGrid grid, Dictionary<LayoutDirection, Point> doorAnchors, int zone, IReadOnlyDictionary<LayoutDirection, int> doorZones)
         {
             var nearest = new Dictionary<int, (int Tiles, int Zone)>();
-            if (doorZones == null) return new Dictionary<int, int>();
-
-            var keep = doorAnchors.Values.ToList();
-            if (spawnRoomAnchor.HasValue) keep.Add(spawnRoomAnchor.Value);
-            var routeGroups = RouteGroups(grid, keep);
+            var routeGroups = RouteGroups(grid, doorAnchors.Values.ToList());
             foreach (var (dir, door) in doorAnchors)
             {
                 if (!doorZones.TryGetValue(dir, out int doorZone) || doorZone == zone) continue;
-                var tiles = WalkTiles(grid, door, routeGroups);
-                int reach = spawnRoomAnchor.HasValue && tiles.TryGetValue(spawnRoomAnchor.Value, out int spawnTiles) ? (int)(spawnTiles * SpawnBorderShare) : BorderRooms * DungeonGrid.HorizontalSpacing;
-                foreach (var (cell, walk) in tiles)
+                foreach (var (cell, walk) in WalkTiles(grid, door, routeGroups))
                 {
-                    if (walk > reach) continue;
+                    if (walk > BorderRooms * DungeonGrid.HorizontalSpacing) continue;
                     int group = grid.GetSlot(cell.X, cell.Y).GroupId;
                     if (!nearest.TryGetValue(group, out var current) || walk < current.Tiles) nearest[group] = (walk, doorZone);
                 }
             }
             return nearest.ToDictionary(kv => kv.Key, kv => kv.Value.Zone);
+        }
+
+        private static Dictionary<int, float> ArenaRoute(DungeonGrid grid, Point entry)
+        {
+            var fromEntry = WalkTiles(grid, entry);
+            var arenaCells = fromEntry.Keys.Where(cell => grid.GetSlot(cell.X, cell.Y).Room.IsArena).ToList();
+            if (arenaCells.Count == 0) return new Dictionary<int, float>();
+
+            Point arenaEnd = arenaCells.MinBy(cell => fromEntry[cell]);
+            float length = fromEntry[arenaEnd];
+            return ShortestRouteGroups(grid, fromEntry, arenaEnd).ToDictionary(group => group.Key, group => group.Value / length);
+        }
+
+        /// <summary>
+        /// The rooms (by group id) on any shortest walk from the origin of <paramref name="fromStart"/> to <paramref name="end"/>,
+        /// each with its walk from that origin.
+        /// </summary>
+        private static Dictionary<int, int> ShortestRouteGroups(DungeonGrid grid, Dictionary<Point, int> fromStart, Point end)
+        {
+            var toEnd = WalkTiles(grid, end);
+            int length = fromStart[end];
+            var groups = new Dictionary<int, int>();
+            foreach (var (cell, walk) in fromStart)
+            {
+                if (!toEnd.TryGetValue(cell, out int rest) || walk + rest != length) continue;
+                int group = grid.GetSlot(cell.X, cell.Y).GroupId;
+                if (!groups.TryGetValue(group, out int best) || walk < best) groups[group] = walk;
+            }
+            return groups;
         }
 
         /// <summary>
