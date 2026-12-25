@@ -20,7 +20,8 @@ namespace OvermorrowMod.Core.Items
                 test.BonusPercent = percent;
 
             float total = caller.Player.GetTotalAttackSpeed(DamageClass.Melee);
-            caller.Reply($"Melee speed: {total * 100f - 100f:+0;-0}% (test bonus {test.BonusPercent:+0;-0}%). Applies from the next tick.");
+            float swing = HeldMeleeWeapon.SwingSpeed(caller.Player);
+            caller.Reply($"Melee speed: {total * 100f - 100f:+0;-0}% (test bonus {test.BonusPercent:+0;-0}%), held swing speed: {swing * 100f - 100f:+0;-0}%. Applies from the next tick.");
         }
     }
 

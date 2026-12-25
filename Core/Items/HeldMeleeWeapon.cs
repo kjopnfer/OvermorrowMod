@@ -8,6 +8,7 @@ using OvermorrowMod.Core.Items.Accessories;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Terraria;
 using Terraria.Audio;
 using Terraria.Enums;
@@ -377,12 +378,38 @@ namespace OvermorrowMod.Core.Items
             }
 
             previousTimer = timer;
-            int ticks = WholeTicks(ref swingTicksOwed, swing.Kind == Kind.Rush ? 1f : MeleeSpeed);
+            int ticks = WholeTicks(ref swingTicksOwed, swing.Kind == Kind.Rush ? 1f : SwingSpeed(Owner));
             for (int i = 0; i < ticks && swinging; i++)
                 StepSwing();
         }
 
-        private float MeleeSpeed => Owner.GetTotalAttackSpeed(DamageClass.Melee);
+        public static float SwingSpeed(Player player)
+        {
+            float bonus = player.GetTotalAttackSpeed(DamageClass.Melee) - 1f + PrefixSpeedBonus(player.HeldItem);
+            if (bonus <= 0f) return 1f + bonus;
+
+            float maxBonus = 1f;
+            float ramp = 2.5f;
+            return 1f + maxBonus * (1f - MathF.Exp(-ramp * bonus));
+        }
+
+        // Vanilla keeps prefix stat multipliers private.
+        private static readonly MethodInfo PrefixMultipliers = typeof(Item).GetMethod("TryGetPrefixStatMultipliersForItem", BindingFlags.NonPublic | BindingFlags.Instance);
+        private static readonly Dictionary<int, float> PrefixUseTimes = [];
+
+        private static float PrefixSpeedBonus(Item item)
+        {
+            if (item.prefix == 0) return 0f;
+
+            if (!PrefixUseTimes.TryGetValue(item.prefix, out float useTime))
+            {
+                object[] args = [item.prefix, null, null, null, null, null, null, null];
+                useTime = (bool)PrefixMultipliers.Invoke(item, args) ? (float)args[3] : 1f;
+                PrefixUseTimes[item.prefix] = useTime;
+            }
+
+            return 1f / useTime - 1f;
+        }
 
         private static int WholeTicks(ref float owed, float rate)
         {
@@ -467,7 +494,7 @@ namespace OvermorrowMod.Core.Items
             if (!charging) return;
 
             Charging();
-            int ticks = WholeTicks(ref chargeTicksOwed, MeleeSpeed);
+            int ticks = WholeTicks(ref chargeTicksOwed, SwingSpeed(Owner));
             for (int i = 0; i < ticks; i++)
                 StepCharge();
         }
