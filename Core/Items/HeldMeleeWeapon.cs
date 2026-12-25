@@ -67,6 +67,7 @@ namespace OvermorrowMod.Core.Items
         protected bool swinging;
         protected int timer;
         protected float previousTimer;
+        private float swingTicksOwed;
         protected int hitPause;
         private bool comboSwing;
         private int spinLap;
@@ -317,6 +318,7 @@ namespace OvermorrowMod.Core.Items
             landedThisSwing = false;
             timer = 0;
             previousTimer = 0;
+            swingTicksOwed = 0f;
             spinLap = 0;
             Array.Clear(Projectile.localNPCImmunity);
 
@@ -374,10 +376,22 @@ namespace OvermorrowMod.Core.Items
             }
 
             previousTimer = timer;
+            swingTicksOwed += swing.Kind == Kind.Rush ? 1f : Owner.GetTotalAttackSpeed(DamageClass.Melee);
+            while (swinging && swingTicksOwed >= 1f)
+            {
+                swingTicksOwed--;
+                StepSwing();
+            }
+        }
+
+        private void StepSwing()
+        {
             timer++;
 
             if (timer == swing.Windup + 1)
                 StrikeStarted();
+
+            SwingTicked();
 
             if (swing.Kind == Kind.Rush && timer > swing.Windup)
             {
@@ -415,6 +429,8 @@ namespace OvermorrowMod.Core.Items
         }
 
         protected virtual void StrikeEnded() { }
+
+        protected virtual void SwingTicked() { }
 
         private void LeaveAfterimage()
         {

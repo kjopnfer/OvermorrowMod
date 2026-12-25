@@ -101,7 +101,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private NPC lungeStruck;
         private CeladonGhost ghost;
         private bool spinFinish;
-        private int lastSpinTick;
 
         private static DamageClass Hybrid => ModContent.GetInstance<MeleeMagicDamageClass>();
 
@@ -146,17 +145,17 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             if (swinging && swing == Uppercut && timer >= Uppercut.Windup + Uppercut.Strike + Uppercut.Settle)
                 Begin(CounterSpin);
+        }
 
-            if (swinging && swing.Kind == Kind.Spin && timer > swing.Windup && timer <= swing.Windup + swing.Strike && timer != lastSpinTick)
-            {
-                lastSpinTick = timer;
+        protected override void SwingTicked()
+        {
+            if (swing.Kind != Kind.Spin || timer <= swing.Windup || timer > swing.Windup + swing.Strike) return;
 
-                int spinHitTicks = 5;
-                if (timer % spinHitTicks == 0) Array.Clear(Projectile.localNPCImmunity);
+            int spinHitTicks = 5;
+            if (timer % spinHitTicks == 0) Array.Clear(Projectile.localNPCImmunity);
 
-                int lapTicks = 9;
-                if ((timer - swing.Windup) % lapTicks == 1) SoundEngine.PlaySound(CeladonEffects.Spin, Owner.Center);
-            }
+            int lapTicks = 9;
+            if ((timer - swing.Windup) % lapTicks == 1) SoundEngine.PlaySound(CeladonEffects.Spin, Owner.Center);
         }
 
         private void TryJoin()
@@ -253,7 +252,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         protected override void Began()
         {
             spinFinish = false;
-            lastSpinTick = 0;
             if (form != Form.Spear) return;
 
             Projectile.DamageType = Hybrid;
