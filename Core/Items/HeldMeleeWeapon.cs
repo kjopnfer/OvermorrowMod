@@ -81,6 +81,7 @@ namespace OvermorrowMod.Core.Items
 
         protected bool charging;
         protected int chargeTicks;
+        private float chargeTicksOwed;
         protected int chargeNeeded;
         protected int flashTicks;
 
@@ -376,12 +377,19 @@ namespace OvermorrowMod.Core.Items
             }
 
             previousTimer = timer;
-            swingTicksOwed += swing.Kind == Kind.Rush ? 1f : Owner.GetTotalAttackSpeed(DamageClass.Melee);
-            while (swinging && swingTicksOwed >= 1f)
-            {
-                swingTicksOwed--;
+            int ticks = WholeTicks(ref swingTicksOwed, swing.Kind == Kind.Rush ? 1f : MeleeSpeed);
+            for (int i = 0; i < ticks && swinging; i++)
                 StepSwing();
-            }
+        }
+
+        private float MeleeSpeed => Owner.GetTotalAttackSpeed(DamageClass.Melee);
+
+        private static int WholeTicks(ref float owed, float rate)
+        {
+            owed += rate;
+            int ticks = (int)owed;
+            owed -= ticks;
+            return ticks;
         }
 
         private void StepSwing()
@@ -450,6 +458,7 @@ namespace OvermorrowMod.Core.Items
             button = pressed;
             charging = true;
             chargeTicks = 0;
+            chargeTicksOwed = 0f;
             chargeNeeded = Math.Max(12, 48 - 8 * comboHits);
         }
 
@@ -458,6 +467,13 @@ namespace OvermorrowMod.Core.Items
             if (!charging) return;
 
             Charging();
+            int ticks = WholeTicks(ref chargeTicksOwed, MeleeSpeed);
+            for (int i = 0; i < ticks; i++)
+                StepCharge();
+        }
+
+        private void StepCharge()
+        {
             chargeTicks++;
             if (chargeTicks == chargeNeeded)
             {

@@ -678,6 +678,11 @@ LoadingTips: {
 		DisplayName: Rebinds
 		Description: Not satisfied with how you dash or reload? Rebind them in the controls menu for more convenience.
 	}
+
+	MeleeSpeed: {
+		DisplayName: Melee Speed
+		Description: Increasing melee speed allows you to attack faster, including reducing the time it takes for Focus strikes to charge up.
+	}
 }
 
 Keywords: {
