@@ -1,0 +1,591 @@
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using OvermorrowMod.Common;
+using OvermorrowMod.Content.NPCs.Archives.Shop;
+using OvermorrowMod.Core.Items.Collectibles;
+using OvermorrowMod.Core.Loot;
+using OvermorrowMod.Core.Runs;
+using OvermorrowMod.Core.Shop;
+using OvermorrowMod.Core.UI.RunStats;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Terraria;
+using Terraria.Audio;
+using Terraria.DataStructures;
+using Terraria.GameContent;
+using Terraria.ID;
+using Terraria.Localization;
+using Terraria.ModLoader;
+using Terraria.UI;
+using Ledger = OvermorrowMod.Core.UI.DeathScreen.DeathScreen;
+
+namespace OvermorrowMod.Core.UI.Shop
+{
+    public enum ShopEvent
+    {
+        Greet,
+        Hover,
+        Sold,
+        Sweep,
+        Idle,
+        Buy,
+        CantAfford,
+        NoRoom,
+        Reroll,
+        Sell,
+        SellBought,
+        Buyback,
+        Flip,
+        Kit,
+        Unwanted,
+        Leave,
+    }
+
+    public enum ShopHover
+    {
+        Elsewhere,
+        Card,
+        SellSlot,
+    }
+
+    public class ShopWindow : UIState
+    {
+        private enum Phase
+        {
+            Closed,
+            Greeting,
+            Shopping,
+            Leaving,
+        }
+
+        private const int LeaveTicks = 80;
+
+        private static readonly SoundStyle DenySound = SoundID.MenuTick with { Pitch = -0.7f };
+        private static readonly Color UnaffordableColor = new(255, 106, 94);
+
+        private static Phase phase;
+
+        public static Point16 Stall { get; private set; }
+
+        public static ShopHover Hovered { get; private set; }
+
+        public static bool IsShopping => phase == Phase.Shopping;
+
+        public static bool IsActive => phase != Phase.Closed || TalkingToShopkeeper && !Main.playerInventory;
+
+        private static bool TalkingToShopkeeper
+        {
+            get
+            {
+                int talk = Main.LocalPlayer.talkNPC;
+                return talk > -1 && Main.npc[talk].active && Main.npc[talk].ModNPC is CartShopkeeper;
+            }
+        }
+
+        private readonly ShopSpeech speech = new();
+        private string shopkeeperName;
+        private string intro;
+        private int phaseTicks;
+
+        private int hoveredCard = -1;
+        private int hoverTicks;
+        private bool hoverLineDue;
+        private readonly List<(int card, int tick)> sweep = new();
+        private int sweepCooldown;
+
+        private int idleTicks;
+        private Point lastMouse;
+
+        internal static string Text(string key, params object[] args) => Language.GetTextValue(LocalizationPath.UI + "Shop." + key, args);
+
+        public override void Update(GameTime gameTime)
+        {
+            bool talking = TalkingToShopkeeper;
+            if (phase is Phase.Closed or Phase.Leaving && talking && !Main.playerInventory) Greet();
+            else if (phase == Phase.Greeting && (!talking || Main.playerInventory)) phase = Phase.Closed;
+            else if (phase == Phase.Shopping && (!talking || !Main.playerInventory || RunDeathPlayer.LocalDead)) Leave();
+            else if (phase == Phase.Leaving && phaseTicks >= LeaveTicks) phase = Phase.Closed;
+
+            phaseTicks++;
+            speech.Update();
+            if (phase == Phase.Shopping) UpdateShopping();
+        }
+
+        private void Greet()
+        {
+            NPC npc = Main.npc[Main.LocalPlayer.talkNPC];
+            Stall = ((CartShopkeeper)npc.ModNPC).Stall;
+            shopkeeperName = npc.GivenOrTypeName;
+            intro = CartShopkeeper.RandomLine("Intro");
+            phase = Phase.Greeting;
+            phaseTicks = 0;
+            SoundEngine.PlaySound(new SoundStyle("OvermorrowMod/Sounds/DialogueDraw") { Volume = 0.6f });
+        }
+
+        private void OpenShop()
+        {
+            phase = Phase.Shopping;
+            phaseTicks = 0;
+            Main.playerInventory = true;
+            Main.npcChatText = "";
+            Main.recBigList = false;
+
+            hoveredCard = -1;
+            hoverLineDue = false;
+            sweep.Clear();
+            sweepCooldown = 0;
+            idleTicks = 0;
+
+            SoundEngine.PlaySound(SoundID.MenuOpen);
+            Say(ShopEvent.Greet);
+        }
+
+        private void Leave()
+        {
+            Player player = Main.LocalPlayer;
+            if (!Main.mouseItem.IsAir)
+            {
+                Item leftover = player.GetItem(player.whoAmI, Main.mouseItem, GetItemSettings.InventoryUIToInventorySettings);
+                if (!leftover.IsAir) player.QuickSpawnItem(player.GetSource_FromThis(), leftover, leftover.stack);
+                Main.mouseItem = new Item();
+            }
+
+            player.SetTalkNPC(-1);
+            phase = Phase.Leaving;
+            phaseTicks = 0;
+            SoundEngine.PlaySound(SoundID.MenuClose);
+            Say(ShopEvent.Leave);
+        }
+
+        private void UpdateShopping()
+        {
+            Point mouse = Main.MouseScreen.ToPoint();
+            idleTicks = mouse != lastMouse || Main.mouseLeft ? 0 : idleTicks + 1;
+            lastMouse = mouse;
+            if (sweepCooldown > 0) sweepCooldown--;
+
+            if (idleTicks >= 660 && !speech.Busy) Say(ShopEvent.Idle);
+
+            if (hoveredCard < 0 || !hoverLineDue) return;
+
+            hoverTicks++;
+            if (hoverTicks >= 20 && !speech.Busy)
+            {
+                hoverLineDue = false;
+                SayHover(hoveredCard);
+            }
+        }
+
+        private void Say(ShopEvent shopEvent, Rarity rarity = Rarity.Common)
+        {
+            bool hold = shopEvent is not (ShopEvent.Hover or ShopEvent.Sold or ShopEvent.Sweep or ShopEvent.Idle);
+            speech.Say(CartShopkeeper.RandomLine(shopEvent.ToString()), MoodFor(shopEvent, rarity), hold);
+            idleTicks = 0;
+        }
+
+        private void SayHover(int card)
+        {
+            if (ShopRun.IsSold(Stall, card))
+            {
+                Say(ShopEvent.Sold);
+                return;
+            }
+
+            Item item = ContentSamples.ItemsByType[ShopRun.GetStock(Stall, Main.LocalPlayer)[card].type];
+            Rarity rarity = LootMetadata.RarityOf(item.type);
+            string kind = item.ModItem is CollectibleItem ? "Collectible" : item.potion ? "Potion" : rarity.ToString();
+            string itemLine = item.ModItem == null ? null : CartShopkeeper.RandomLine("Items." + item.ModItem.Name);
+
+            speech.Say(itemLine ?? CartShopkeeper.RandomLine("Hover." + kind), MoodFor(ShopEvent.Hover, rarity), false);
+        }
+
+        private static ShopMood MoodFor(ShopEvent shopEvent, Rarity rarity) => shopEvent switch
+        {
+            ShopEvent.Hover => rarity switch
+            {
+                Rarity.Common => ShopMood.Bored,
+                Rarity.Epic or Rarity.Legendary => ShopMood.Excited,
+                _ => ShopMood.Neutral,
+            },
+            ShopEvent.Sell => rarity >= Rarity.Epic ? ShopMood.Excited : ShopMood.Happy,
+            ShopEvent.Buy or ShopEvent.Buyback => ShopMood.Happy,
+            ShopEvent.CantAfford or ShopEvent.NoRoom or ShopEvent.Flip => ShopMood.Annoyed,
+            ShopEvent.Sold or ShopEvent.Sweep or ShopEvent.Reroll or ShopEvent.SellBought => ShopMood.Sly,
+            ShopEvent.Kit or ShopEvent.Unwanted => ShopMood.Bored,
+            _ => ShopMood.Neutral,
+        };
+
+        private void Refuse(ShopResult result)
+        {
+            SoundEngine.PlaySound(DenySound);
+            Say(result == ShopResult.NoRoom ? ShopEvent.NoRoom : ShopEvent.CantAfford);
+        }
+
+        private void Buy(int card, Rarity rarity)
+        {
+            ShopResult result = ShopRun.TryBuy(Stall, card, Main.LocalPlayer);
+            if (result != ShopResult.Done)
+            {
+                Refuse(result);
+                return;
+            }
+
+            hoverLineDue = false;
+            SoundEngine.PlaySound(SoundID.Coins);
+            Say(ShopEvent.Buy, rarity);
+        }
+
+        private void Reroll()
+        {
+            ShopResult result = ShopRun.TryReroll(Stall, Main.LocalPlayer);
+            if (result != ShopResult.Done)
+            {
+                Refuse(result);
+                return;
+            }
+
+            hoverLineDue = false;
+            SoundEngine.PlaySound(SoundID.Item37);
+            Say(ShopEvent.Reroll);
+        }
+
+        public void SellFromInventory(Item[] inventory, int slot)
+        {
+            if (!inventory[slot].IsAir && Sell(inventory[slot])) inventory[slot] = new Item();
+        }
+
+        private bool Sell(Item item)
+        {
+            int trades = ShopTradeItem.TradesOf(item);
+            if (ShopRun.TrySell(Stall, item, Main.LocalPlayer) != ShopResult.Done)
+            {
+                SoundEngine.PlaySound(DenySound);
+                Say(RunCountedItem.IsKit(item) ? ShopEvent.Kit : ShopEvent.Unwanted);
+                return false;
+            }
+
+            SoundEngine.PlaySound(SoundID.Coins);
+            Say(trades >= 2 ? ShopEvent.Flip : trades == 1 ? ShopEvent.SellBought : ShopEvent.Sell, LootMetadata.RarityOf(item.type));
+            return true;
+        }
+
+        private void BuyBack(bool toInventory)
+        {
+            int trades = ShopTradeItem.TradesOf(ShopRun.SellSlot(Stall));
+            ShopResult result = ShopRun.TryBuyBack(Stall, Main.LocalPlayer, toInventory);
+            if (result != ShopResult.Done)
+            {
+                Refuse(result);
+                return;
+            }
+
+            SoundEngine.PlaySound(SoundID.Coins);
+            Say(trades >= 2 ? ShopEvent.Flip : ShopEvent.Buyback);
+        }
+
+        private static bool Clicked()
+        {
+            if (!Main.mouseLeft || !Main.mouseLeftRelease) return false;
+
+            Main.mouseLeftRelease = false;
+            return true;
+        }
+
+        public override void Draw(SpriteBatch spriteBatch)
+        {
+            Hovered = ShopHover.Elsewhere;
+            switch (phase)
+            {
+                case Phase.Greeting:
+                    DrawGreeting(spriteBatch);
+                    break;
+                case Phase.Shopping:
+                    DrawShop(spriteBatch, MathHelper.Clamp(phaseTicks / 12f, 0f, 1f), true);
+                    break;
+                case Phase.Leaving:
+                    DrawShop(spriteBatch, MathHelper.Clamp((LeaveTicks - phaseTicks) / 20f, 0f, 1f), false);
+                    break;
+            }
+        }
+
+        private void DrawGreeting(SpriteBatch spriteBatch)
+        {
+            Texture2D panelTexture = ModContent.Request<Texture2D>(AssetDirectory.UI + "DialoguePanel").Value;
+            Vector2 panelCenter = new(Main.screenWidth / 2f, Main.screenHeight * 0.30f);
+            spriteBatch.Draw(panelTexture, panelCenter, null, Color.White * 0.92f, 0f, panelTexture.Size() / 2f, new Vector2(1.15f, 1f), SpriteEffects.None, 0f);
+
+            Rectangle inner = Utils.CenteredRectangle(panelCenter, new Vector2(540, 200));
+            Texture2D portrait = ModContent.Request<Texture2D>(AssetDirectory.NPCs + "ShopCart").Value;
+            spriteBatch.Draw(portrait, new Vector2(inner.Left + 95, panelCenter.Y), null, Color.White, 0f, portrait.Size() / 2f, 0.8f, SpriteEffects.None, 0f);
+
+            int textX = inner.Left + 190;
+            Utils.DrawBorderString(spriteBatch, shopkeeperName, new Vector2(textX, inner.Top + 20), new Color(255, 220, 130), 1.05f);
+            string wrapped = FontAssets.MouseText.Value.CreateWrappedText(intro, inner.Right - textX - 10);
+            Utils.DrawBorderString(spriteBatch, wrapped, new Vector2(textX, inner.Top + 52), Color.White, 0.8f);
+
+            Rectangle shopButton = new(textX, inner.Bottom - 50, 130, 42);
+            Rectangle leaveButton = shopButton with { X = shopButton.Right + 14 };
+            if (GreetingButton(spriteBatch, shopButton, Text("Shop")))
+            {
+                OpenShop();
+            }
+            else if (GreetingButton(spriteBatch, leaveButton, Text("Leave")))
+            {
+                SoundEngine.PlaySound(SoundID.MenuClose);
+                Main.LocalPlayer.SetTalkNPC(-1);
+            }
+        }
+
+        private static bool GreetingButton(SpriteBatch spriteBatch, Rectangle button, string label)
+        {
+            bool hovered = button.Contains(Main.MouseScreen.ToPoint());
+            float scale = hovered ? 1.1f : 1f;
+            Vector2 size = FontAssets.MouseText.Value.MeasureString(label) * scale;
+            Utils.DrawBorderString(spriteBatch, label, button.Center.ToVector2() - size / 2f, hovered ? Color.White : new Color(255, 224, 150), scale);
+            if (!hovered) return false;
+
+            Main.LocalPlayer.mouseInterface = true;
+            return Clicked();
+        }
+
+        private void DrawShop(SpriteBatch spriteBatch, float alpha, bool interactive)
+        {
+            Rectangle panel = new(590, 100, 670, 520);
+            Ledger.DrawBand(spriteBatch, panel, alpha);
+            Ledger.DrawBanner(spriteBatch, panel.Center.X, panel.Y, panel.Width / 2 - 40, alpha);
+            Ledger.DrawBanner(spriteBatch, panel.Center.X, panel.Bottom, panel.Width / 2 - 40, alpha);
+
+            if (interactive && panel.Contains(Main.MouseScreen.ToPoint())) Main.LocalPlayer.mouseInterface = true;
+
+            Rectangle content = panel;
+            content.Inflate(-28, -28);
+
+            Rectangle portrait = new(content.X, content.Y, 160, 146);
+            DrawPortrait(spriteBatch, portrait, alpha);
+            DrawSpeech(spriteBatch, new Rectangle(portrait.Right + 16, content.Y, content.Right - portrait.Right - 16, portrait.Height), alpha, interactive);
+
+            int waresY = portrait.Bottom + 14;
+            Ledger.DrawText(spriteBatch, Text("Wares").ToUpperInvariant(), new Vector2(content.X, waresY), Ledger.GoldColor * alpha, 0.9f);
+            DrawCards(spriteBatch, new Rectangle(content.X, waresY + 28, content.Width, 178), alpha, interactive);
+
+            Rectangle sellSlot = new(content.X, content.Bottom - 56, 56, 56);
+            Ledger.DrawText(spriteBatch, Text("Sell").ToUpperInvariant(), new Vector2(content.X, sellSlot.Y - 26), Ledger.GoldColor * alpha, 0.9f);
+            DrawSellSlot(spriteBatch, sellSlot, alpha, interactive);
+
+            Rectangle leaveButton = new(content.Right - 190, content.Bottom - 42, 190, 42);
+            Rectangle rerollButton = leaveButton with { X = leaveButton.X - 14 - leaveButton.Width };
+            DrawReroll(spriteBatch, rerollButton, alpha, interactive);
+
+            bool leaveHovered = DrawButton(spriteBatch, leaveButton, alpha, interactive);
+            Ledger.DrawCentered(spriteBatch, Text("Leave"), leaveButton.Center.ToVector2(), (leaveHovered ? Color.White : Ledger.GoldColor) * alpha, 1f);
+            if (leaveHovered && Clicked())
+            {
+                Leave();
+                Main.playerInventory = false;
+            }
+        }
+
+        private static void DrawCell(SpriteBatch spriteBatch, Rectangle rect, Color border, float alpha)
+        {
+            spriteBatch.Draw(TextureAssets.MagicPixel.Value, rect, Ledger.SlotColor * alpha);
+            Ledger.DrawBorder(spriteBatch, rect, border * alpha);
+        }
+
+        /// <returns>Whether the mouse is over the button.</returns>
+        private static bool DrawButton(SpriteBatch spriteBatch, Rectangle button, float alpha, bool interactive)
+        {
+            bool hovered = interactive && button.Contains(Main.MouseScreen.ToPoint());
+            DrawCell(spriteBatch, button, hovered ? Ledger.LightSilverColor : Ledger.DarkSilverColor, alpha);
+            return hovered;
+        }
+
+        private void DrawPortrait(SpriteBatch spriteBatch, Rectangle box, float alpha)
+        {
+            DrawCell(spriteBatch, box, Ledger.DarkSilverColor, alpha);
+
+            Texture2D portrait = ModContent.Request<Texture2D>(AssetDirectory.NPCs + "ShopCart").Value;
+            float scale = Math.Min((box.Width - 16f) / portrait.Width, (box.Height - 16f) / portrait.Height);
+            float t = speech.MoodTicks;
+            float settle = Math.Max(0f, 1f - t / 30f);
+
+            (Vector2 offset, float rotation) = speech.Mood switch
+            {
+                ShopMood.Happy or ShopMood.Excited => (new Vector2(0f, -MathF.Abs(MathF.Sin(t * 0.25f)) * 10f * settle), 0f),
+                ShopMood.Annoyed => (new Vector2(MathF.Sin(t * 1.2f) * 6f * settle, 0f), 0f),
+                ShopMood.Bored => (new Vector2(0f, 5f), 0.035f),
+                ShopMood.Sly => (new Vector2(-4f, 0f), -0.09f),
+                _ => (new Vector2(0f, MathF.Sin(t * 0.045f) * 2f), 0f),
+            };
+
+            spriteBatch.Draw(portrait, box.Center.ToVector2() + offset, null, Color.White * alpha, rotation, portrait.Size() / 2f, scale, SpriteEffects.None, 0f);
+        }
+
+        private void DrawSpeech(SpriteBatch spriteBatch, Rectangle area, float alpha, bool interactive)
+        {
+            Ledger.DrawText(spriteBatch, shopkeeperName, new Vector2(area.X, area.Y), Ledger.GoldColor * alpha, 1.05f);
+
+            Rectangle box = new(area.X, area.Y + 30, area.Width, area.Height - 30);
+            DrawCell(spriteBatch, box, Ledger.DarkSilverColor, alpha);
+
+            float scale = 0.9f;
+            string wrapped = FontAssets.MouseText.Value.CreateWrappedText(speech.Line, (box.Width - 28) / scale);
+            Ledger.DrawText(spriteBatch, wrapped[..Math.Min(speech.Shown, wrapped.Length)], new Vector2(box.X + 14, box.Y + 10), Ledger.LightSilverColor * alpha, scale);
+
+            if (interactive && speech.Typing && box.Contains(Main.MouseScreen.ToPoint()) && Clicked()) speech.SkipTyping();
+        }
+
+        private void DrawCards(SpriteBatch spriteBatch, Rectangle row, float alpha, bool interactive)
+        {
+            IReadOnlyList<(int type, int price)> stock = ShopRun.GetStock(Stall, Main.LocalPlayer);
+            if (stock.Count == 0) return;
+
+            int gap = 10;
+            int width = (row.Width - gap * (stock.Count - 1)) / stock.Count;
+            int hovered = -1;
+
+            for (int i = 0; i < stock.Count; i++)
+            {
+                Rectangle card = new(row.X + i * (width + gap), row.Y, width, row.Height);
+                bool isHovered = interactive && card.Contains(Main.MouseScreen.ToPoint());
+                bool sold = ShopRun.IsSold(Stall, i);
+                Item item = ContentSamples.ItemsByType[stock[i].type];
+                Rarity rarity = LootMetadata.RarityOf(item.type);
+
+                if (isHovered) hovered = i;
+                if (sold)
+                {
+                    DrawCell(spriteBatch, card, Ledger.DarkSilverColor, alpha * 0.42f);
+                    Ledger.DrawCentered(spriteBatch, Text("Sold").ToUpperInvariant(), new Vector2(card.Center.X, card.Y + 48), Ledger.SilverColor * alpha * 0.42f, 1f);
+                    continue;
+                }
+
+                if (isHovered) card.Y -= 3;
+                DrawCard(spriteBatch, card, item, rarity, ShopRun.PriceOf(stock[i].price, Main.LocalPlayer), isHovered, alpha);
+                if (!isHovered) continue;
+
+                Main.HoverItem = item.Clone();
+                Main.hoverItemName = item.Name;
+                Hovered = ShopHover.Card;
+                if (Clicked()) Buy(i, rarity);
+            }
+
+            SetHoveredCard(hovered);
+        }
+
+        private static void DrawCard(SpriteBatch spriteBatch, Rectangle card, Item item, Rarity rarity, int price, bool hovered, float alpha)
+        {
+            Color rarityColor = RarityColors.For(rarity);
+            DrawCell(spriteBatch, card, hovered ? Ledger.LightSilverColor : Ledger.DarkSilverColor, alpha);
+
+            Vector2 well = new(card.Center.X, card.Y + 48);
+            Texture2D glow = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05").Value;
+            spriteBatch.Draw(glow, well, null, rarityColor with { A = 0 } * (hovered ? 0.5f : 0.28f) * alpha, 0f, glow.Size() / 2f, 76f / glow.Width, SpriteEffects.None, 0f);
+            RunStatsPanel.DrawItemIcon(spriteBatch, item.type, well, 60, Color.White * alpha);
+
+            float nameScale = 0.8f;
+            float lineY = card.Y + 106;
+            foreach (string line in FontAssets.MouseText.Value.CreateWrappedText(item.Name, (card.Width - 16) / nameScale).Split('\n'))
+            {
+                Ledger.DrawCentered(spriteBatch, line, new Vector2(card.Center.X, lineY), rarityColor * alpha, nameScale);
+                lineY += 20;
+            }
+
+            Color priceColor = Main.LocalPlayer.CanAfford(price) ? Color.White : UnaffordableColor;
+            DrawPrice(spriteBatch, price, new Vector2(card.Center.X, card.Bottom - 18), priceColor, alpha);
+        }
+
+        private static void DrawPrice(SpriteBatch spriteBatch, int value, Vector2 center, Color color, float alpha)
+        {
+            float scale = 0.9f;
+            int iconSize = 14;
+            int[] coins = Utils.CoinsSplit(value);
+            var parts = Enumerable.Range(0, coins.Length).Reverse().Where(i => coins[i] > 0).Select(i => (amount: coins[i].ToString(), coinType: ShopRun.CoinTypes[i])).ToList();
+
+            float width = parts.Sum(part => Ledger.TextWidth(part.amount, scale) + 3 + iconSize) + 8 * (parts.Count - 1);
+            float x = center.X - width / 2f;
+            foreach (var (amount, coinType) in parts)
+            {
+                Ledger.DrawTextCentered(spriteBatch, amount, x, center.Y, color * alpha, scale);
+                x += Ledger.TextWidth(amount, scale) + 3;
+                RunStatsPanel.DrawItemIcon(spriteBatch, coinType, new Vector2(x + iconSize / 2f, center.Y), iconSize, Color.White * alpha);
+                x += iconSize + 8;
+            }
+        }
+
+        private void SetHoveredCard(int card)
+        {
+            if (card == hoveredCard) return;
+
+            hoveredCard = card;
+            hoverTicks = 0;
+            hoverLineDue = card >= 0;
+            if (card < 0) return;
+
+            sweep.RemoveAll(entry => entry.card == card || phaseTicks - entry.tick > 90);
+            sweep.Add((card, phaseTicks));
+            if (sweep.Count < 4 || sweepCooldown > 0 || speech.Busy) return;
+
+            sweep.Clear();
+            sweepCooldown = 720;
+            hoverLineDue = false;
+            Say(ShopEvent.Sweep);
+        }
+
+        private void DrawSellSlot(SpriteBatch spriteBatch, Rectangle slot, float alpha, bool interactive)
+        {
+            Item item = ShopRun.SellSlot(Stall);
+            bool hovered = interactive && slot.Contains(Main.MouseScreen.ToPoint());
+            DrawCell(spriteBatch, slot, hovered || !Main.mouseItem.IsAir ? Ledger.GoldColor : Ledger.DarkSilverColor, alpha);
+
+            if (!item.IsAir)
+            {
+                RunStatsPanel.DrawItemIcon(spriteBatch, item.type, slot.Center.ToVector2(), 40, Color.White * alpha);
+                if (item.stack > 1)
+                {
+                    string stack = item.stack.ToString();
+                    Ledger.DrawText(spriteBatch, stack, new Vector2(slot.Right - 4 - Ledger.TextWidth(stack, 0.8f), slot.Bottom - 20), Color.White * alpha, 0.8f);
+                }
+            }
+
+            if (!hovered) return;
+
+            if (!item.IsAir)
+            {
+                Main.HoverItem = item.Clone();
+                Main.hoverItemName = item.Name;
+                Hovered = ShopHover.SellSlot;
+            }
+
+            if (!Clicked()) return;
+
+            if (!Main.mouseItem.IsAir)
+            {
+                if (Sell(Main.mouseItem)) Main.mouseItem = new Item();
+            }
+            else if (!item.IsAir)
+            {
+                BuyBack(ItemSlot.ShiftInUse);
+            }
+        }
+
+        private void DrawReroll(SpriteBatch spriteBatch, Rectangle button, float alpha, bool interactive)
+        {
+            bool hovered = DrawButton(spriteBatch, button, alpha, interactive);
+            int price = ShopRun.RerollPrice(Stall, Main.LocalPlayer);
+            string label = Text("Reroll");
+
+            Texture2D icon = ModContent.Request<Texture2D>(AssetDirectory.UI + "LootRerollButton").Value;
+            float labelWidth = Ledger.TextWidth(label, 1f);
+            float left = button.X + 14;
+            spriteBatch.Draw(icon, new Vector2(left + 12, button.Center.Y), null, Color.White * alpha, 0f, icon.Size() / 2f, 24f / icon.Width, SpriteEffects.None, 0f);
+            Ledger.DrawTextCentered(spriteBatch, label, left + 32, button.Center.Y, (hovered ? Color.White : Ledger.GoldColor) * alpha, 1f);
+
+            float costCenter = (left + 32 + labelWidth + button.Right) / 2f;
+            if (price == 0) Ledger.DrawCentered(spriteBatch, Text("Free"), new Vector2(costCenter, button.Center.Y), Ledger.SilverColor * alpha, 0.9f);
+            else DrawPrice(spriteBatch, price, new Vector2(costCenter, button.Center.Y), Main.LocalPlayer.CanAfford(price) ? Ledger.SilverColor : UnaffordableColor, alpha);
+
+            if (hovered && Clicked()) Reroll();
+        }
+    }
+}

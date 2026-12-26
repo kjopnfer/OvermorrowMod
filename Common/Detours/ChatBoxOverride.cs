@@ -16,7 +16,7 @@ namespace OvermorrowMod.Common.Detours
 
         private void SuppressForShopkeeper(Terraria.On_Main.orig_GUIChatDrawInner orig, Main self)
         {
-            if (ShopDialogue.IsActive) return;
+            if (ShopWindow.IsActive) return;
             orig(self);
         }
     }

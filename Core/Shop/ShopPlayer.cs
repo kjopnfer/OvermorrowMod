@@ -1,59 +1,29 @@
-using OvermorrowMod.Content.NPCs.Archives.Shop;
-using OvermorrowMod.Core.Items.Collectibles;
+using OvermorrowMod.Core.UI.Shop;
 using Terraria;
+using Terraria.ID;
 using Terraria.ModLoader;
+using Terraria.UI;
 
 namespace OvermorrowMod.Core.Shop
 {
     public class ShopPlayer : ModPlayer
     {
-        public override bool CanBuyItem(NPC vendor, Item[] shopInventory, Item item)
-        {
-            if (vendor?.ModNPC is CartShopkeeper cart && cart.WasPurchased(item.type))
-                return false;
+        private bool IsShopInventory(Item[] inventory, int context) => ShopWindow.IsShopping && inventory == Player.inventory && context == ItemSlot.Context.InventoryItem;
 
+        public override bool ShiftClickSlot(Item[] inventory, int context, int slot)
+        {
+            if (!IsShopInventory(inventory, context)) return false;
+
+            ModContent.GetInstance<OvermorrowModSystem>().ShopWindow.SellFromInventory(inventory, slot);
             return true;
         }
 
-        public override void PostBuyItem(NPC vendor, Item[] shopInventory, Item item)
+        public override bool HoverSlot(Item[] inventory, int context, int slot)
         {
-            if (item.ModItem is CollectibleItem collectible)
-            {
-                collectible.Apply(Player, 1);
-                collectible.ShowPickup(Player);
-                RemoveBoughtCopy(item.type);
-            }
+            if (!IsShopInventory(inventory, context) || !ItemSlot.ShiftInUse) return false;
 
-            if (vendor?.ModNPC is not CartShopkeeper cart) return;
-
-            cart.MarkPurchased(item.type);
-
-            for (int i = 0; i < shopInventory.Length; i++)
-            {
-                if (shopInventory[i] != null && shopInventory[i].type == item.type)
-                {
-                    shopInventory[i].TurnToAir();
-                    break;
-                }
-            }
-        }
-
-        private void RemoveBoughtCopy(int type)
-        {
-            if (Main.mouseItem.type == type)
-            {
-                Main.mouseItem.TurnToAir();
-                return;
-            }
-
-            foreach (Item slot in Player.inventory)
-            {
-                if (slot.type == type)
-                {
-                    slot.TurnToAir();
-                    return;
-                }
-            }
+            Main.cursorOverride = ShopRun.CanSell(inventory[slot]) ? CursorOverrideID.QuickSell : -1;
+            return true;
         }
     }
 }

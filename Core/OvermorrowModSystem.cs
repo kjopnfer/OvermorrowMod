@@ -35,7 +35,7 @@ namespace OvermorrowMod.Core
         public RunResumePrompt RunResumePrompt;
 
         internal UserInterface ShopInterface;
-        public ShopDialogue ShopDialogue;
+        public ShopWindow ShopWindow;
 
         public SummoningChoice SummoningChoice;
         public DivinationChoice DivinationChoice;
@@ -80,8 +80,8 @@ namespace OvermorrowMod.Core
                 RunResumeManager.Initialize(RunResumePrompt);
 
                 ShopInterface = new UserInterface();
-                ShopDialogue = new ShopDialogue();
-                ShopInterface.SetState(ShopDialogue);
+                ShopWindow = new ShopWindow();
+                ShopInterface.SetState(ShopWindow);
 
                 SummoningChoice = new SummoningChoice();
                 DivinationChoice = new DivinationChoice();
@@ -136,8 +136,7 @@ namespace OvermorrowMod.Core
             if (RewardSelection != null && RewardSelection.Active) RewardInterface.Update(gameTime);
             if (ClassSelection.visible) ClassInterface.Update(gameTime);
             if (RunResumePrompt.visible) RunResumeInterface.Update(gameTime);
-            if (ShopDialogue.IsActive) ShopInterface.Update(gameTime);
-            else ShopDialogue?.NotifyClosed();
+            ShopInterface.Update(gameTime);
             if (UpgradeScreen.Visible) UpgradeInterface.Update(gameTime);
             if (DeathScreen.Visible) DeathInterface.Update(gameTime);
         }
@@ -151,7 +150,7 @@ namespace OvermorrowMod.Core
                 AddInterfaceLayer(layers, RewardSelection, mouseTextIndex, RewardSelection.Active, "Reward Selection");
                 AddInterfaceLayer(layers, ClassSelection, mouseTextIndex, ClassSelection.visible, "Class Selection");
                 AddInterfaceLayer(layers, RunResumePrompt, mouseTextIndex, RunResumePrompt.visible, "Run Resume");
-                AddInterfaceLayer(layers, ShopDialogue, mouseTextIndex, ShopDialogue.IsActive, "Shop Dialogue");
+                AddInterfaceLayer(layers, ShopWindow, mouseTextIndex, ShopWindow.IsActive, "Shop Window");
                 AddInterfaceLayer(layers, SummoningChoice, mouseTextIndex, SummoningChoice.Altar != null, "Summoning Choice");
                 AddInterfaceLayer(layers, DivinationChoice, mouseTextIndex, DivinationChoice.Ball != null, "Divination Choice");
                 AddInterfaceLayer(layers, FountainOffering, mouseTextIndex, FountainOffering.Fountain != null, "Fountain Offering");

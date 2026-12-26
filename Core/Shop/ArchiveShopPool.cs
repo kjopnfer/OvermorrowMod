@@ -27,7 +27,8 @@ namespace OvermorrowMod.Core.Shop
                 if (id == 0) continue;
 
                 used.Add(id);
-                result.Add((id, PriceFor(pool, id)));
+                Rarity rarity = LootMetadata.TryGet(pool.GetType(), id, out var meta) ? meta.Rarity : Rarity.Common;
+                result.Add((id, PriceFor(rarity)));
             }
 
             return result;
@@ -43,12 +44,8 @@ namespace OvermorrowMod.Core.Shop
             };
         }
 
-        private static int PriceFor(LootPool pool, int itemType)
+        public static int PriceFor(Rarity rarity)
         {
-            Rarity rarity = Rarity.Common;
-            if (LootMetadata.TryGet(pool.GetType(), itemType, out var meta))
-                rarity = meta.Rarity;
-
             return rarity switch
             {
                 Rarity.Rare => Item.buyPrice(gold: 1, silver: 50),

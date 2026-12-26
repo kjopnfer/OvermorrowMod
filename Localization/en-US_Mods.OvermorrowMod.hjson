@@ -42,6 +42,19 @@ UI: {
 
 	Fountain.Offer: Offer
 
+	Shop: {
+		Shop: Shop
+		Leave: Leave
+		Wares: Wares
+		Sell: Sell
+		Sold: Sold
+		Reroll: Reroll
+		Free: Free
+		SellPrice: Sell price: {0}
+		BuyBack: Buy back: {0}
+		CantSell: Can't be sold
+	}
+
 	UpgradeScreen: {
 		VendorName: Upgrade NPC
 		Message: UPGRADE_NPC_DIALOGUE_01
@@ -1635,12 +1648,162 @@ NPCs: {
 
 Dialogue: {
 	CartShopkeeper: {
-		Line0: Funny thing about the deep places: they take the people but leave the things. I just tidy up after.
-		Line1: Why charge coin? Let's just say blood and brawls aren't the only things that change hands down here. You'll find it. Or it'll find you.
-		Line2: I sell you gear for coin today. Tomorrow, if this place keeps you, I'll come collect it back. Nothing down here ever goes to waste.
-		Line3: Picked clean off the ones who didn't walk out. No sense leaving good steel to rust on a corpse, eh? Have a look.
-		Line4: Buying, or selling? Sell, I'd advise. Sooner or later it all finds its way to my cart, free of charge. Might as well get paid first, friend.
-		Line5: Who am I? Ha. I'm the fellow who's still here when everyone else isn't. Let's leave it at that.
+		Intro: {
+			Line0: Funny thing about the deep places: they take the people but leave the things. I just tidy up after.
+			Line1: Why charge coin? Let's just say blood and brawls aren't the only things that change hands down here. You'll find it. Or it'll find you.
+			Line2: I sell you gear for coin today. Tomorrow, if this place keeps you, I'll come collect it back. Nothing down here ever goes to waste.
+			Line3: Picked clean off the ones who didn't walk out. No sense leaving good steel to rust on a corpse, eh? Have a look.
+			Line4: Buying, or selling? Sell, I'd advise. Sooner or later it all finds its way to my cart, free of charge. Might as well get paid first, friend.
+			Line5: Who am I? Ha. I'm the fellow who's still here when everyone else isn't. Let's leave it at that.
+		}
+
+		Greet: {
+			Line0: Fresh off the shelves. Well. Fresh off someone.
+			Line1: Have a look. Everything's priced to move, like its last owner. Briefly.
+			Line2: Touch what you like. Buy what you can afford.
+		}
+
+		Hover: {
+			Common: {
+				Line0: That one? It's fine. It's... fine.
+				Line1: Bargain bin. Don't tell anyone I said that.
+				Line2: Cheap, and it does the job. Mostly.
+			}
+
+			Rare: {
+				Line0: Decent pick. Its last owner thought so too.
+				Line1: Barely used. The fellow didn't get far.
+				Line2: Solid. Won't save your life, but it'll make it longer.
+			}
+
+			Epic: {
+				Line0: Now you're looking. Don't drool on the merchandise.
+				Line1: Pricey, yes. So is a funeral.
+				Line2: Ooh. I was hoping someone with taste would come by.
+			}
+
+			Legendary: {
+				Line0: Careful! ...Sorry. Habit. That one's special.
+				Line1: I don't let just anyone hover over that.
+				Line2: Pulled that from a vault nobody walked out of. Well, I did.
+			}
+
+			Collectible: {
+				Line0: Keep it in your pocket and it keeps you breathing. Mostly.
+				Line1: Small thing. Does more than it looks.
+			}
+
+			Potion: {
+				Line0: Drink it before you need it. After is usually too late.
+				Line1: Tastes awful. Works, though.
+			}
+		}
+
+		Items: {
+			Pentacle: {
+				Line0: Five points, one purpose. Makes whatever sits above it better. Choose wisely.
+				Line1: That one's special. I keep it facing away from me.
+			}
+
+			BlackPage: {
+				Line0: The ink moves. I stopped asking why.
+				Line1: Whip folk love that one. Something about the screaming.
+			}
+
+			WhitePage: {
+				Line0: Don't read it out loud. Or do. I'm not your mother.
+				Line1: Glows at night. Keeps me up. Take it.
+			}
+
+			ArcanistsStaff.Line0: Hold it long enough and the room starts ticking. Don't ask whose clock.
+			QuillcrestHelm.Line0: Feathers. Very fashionable. Very pointy.
+			Cheese.Line0: It's cheese. Everything down here ignores you a bit more. Except the rats.
+			HauntedAthame.Line0: It's haunted. The ghost comes free with the knife.
+			CandlelitSanctuary.Line0: Smells nice. Explodes nicer.
+			HeartflameBellows.Line0: Blow on a fire, get a bigger fire. Ancient wisdom.
+			OrnateChalice.Line0: Drink deep. I rinsed it. Probably.
+			ArtOfBallistics.Line0: Third edition. The first two had some... fatal errata.
+			WarriorsEpic.Line0: Every chapter ends with the hero dying. Inspiring stuff.
+			Spellshot.Line0: Last bullet's always the magic one. Like any good story.
+		}
+
+		Sold: {
+			Line0: Already sold. You've got taste, you just spent it.
+			Line1: Gone. Like the last guy who wanted it.
+		}
+
+		Sweep: {
+			Line0: Looking or shopping?
+			Line1: Eyes on the goods, hands where I can see them.
+		}
+
+		Idle: {
+			Line0: Take your time. Not too much. The timer's ticking.
+			Line1: I'm not getting any younger. Neither are you, down here.
+			Line2: Buy something or keep me company. Either's fine. One's better.
+		}
+
+		Buy: {
+			Line0: Pleasure doing business.
+			Line1: No refunds. Nobody comes back for them anyway.
+			Line2: Wear it well. I'd hate to buy it back off the floor.
+		}
+
+		CantAfford: {
+			Line0: Your pockets say no. I listen to pockets.
+			Line1: Coin first, then the shiny. That's how this works.
+			Line2: Come back when you've robbed a few more corpses. Er, adventured.
+		}
+
+		NoRoom: {
+			Line0: Your pockets are stuffed. I'm not holding it for you.
+			Line1: No room. Sell me something first, I'm right here.
+		}
+
+		Reroll: {
+			Line0: Fine, fine. Let me dig around the back.
+			Line1: Picky, aren't we? Good. Picky lives longer.
+			Line2: Out with the old. Mostly cursed anyway.
+		}
+
+		Sell: {
+			Line0: Into the cart it goes.
+			Line1: I'll find it a new owner. Briefly.
+			Line2: Fair trade. Fair-ish.
+		}
+
+		SellBought: {
+			Line0: You just bought that! Fine. I'll take it back. Cheaper.
+			Line1: Didn't fit, did it? Happens. My profit, though.
+			Line2: Buyer's remorse already? I'll buy your remorse. At a discount.
+		}
+
+		Buyback: {
+			Line0: Changed your mind? Same price. I'm not a monster.
+			Line1: Back so soon? It missed you. I didn't.
+			Line2: Ha! Knew you'd come back for that.
+		}
+
+		Flip: {
+			Line0: Make up your mind!
+			Line1: In, out, in, out. Are we trading or dancing?
+			Line2: At this rate I should charge you rent on it.
+		}
+
+		Kit: {
+			Line0: Your starter gear? Keep it. Nobody wants that.
+			Line1: That's guild issue. Can't take it, wouldn't want to.
+		}
+
+		Unwanted: {
+			Line0: What am I supposed to do with that?
+			Line1: Junk. Keep it.
+		}
+
+		Leave: {
+			Line0: Don't die. Or do, and I'll see your gear again.
+			Line1: Come back alive. Or don't. Either way, I get paid.
+		}
 	}
 
 	Moxley: {
