@@ -20,12 +20,13 @@ namespace OvermorrowMod.Common.MapMarkers
         public static Vector2? PinnedTile { get; private set; }
         public static float PinnedIconRise { get; private set; }
         private static Texture2D pinnedIcon;
+        private static Rectangle arrivalArea;
 
         public static Texture2D Arrow => ModContent.Request<Texture2D>(AssetDirectory.UI + "DirectionArrow").Value;
 
         public static bool IsPinned(Vector2 tile) => PinnedTile == tile;
 
-        public static void MakePinnable(MapOverlayDrawContext.DrawResult drawn, Vector2 tile, Texture2D icon, Alignment alignment, ref string text)
+        public static void MakePinnable(MapOverlayDrawContext.DrawResult drawn, Vector2 tile, Texture2D icon, Alignment alignment, ref string text, Rectangle? area = null)
         {
             if (!drawn.IsMouseOver || !Main.mapFullscreen) return;
 
@@ -43,6 +44,7 @@ namespace OvermorrowMod.Common.MapMarkers
 
             PinnedTile = tile;
             pinnedIcon = icon;
+            arrivalArea = area ?? new Rectangle((int)tile.X, (int)tile.Y, 0, 0);
             PinnedIconRise = icon.Height * alignment.VerticalOffsetMultiplier;
             SoundEngine.PlaySound(SoundID.MenuTick);
         }
@@ -58,7 +60,10 @@ namespace OvermorrowMod.Common.MapMarkers
         {
             float arrivalDistance = 4 * 16;
 
-            if (PinnedTile is Vector2 tile && Main.LocalPlayer.Distance(tile * 16f) < arrivalDistance)
+            if (PinnedTile == null) return;
+
+            Vector2 nearest = Vector2.Clamp(Main.LocalPlayer.Center, arrivalArea.TopLeft() * 16f, arrivalArea.BottomRight() * 16f);
+            if (Main.LocalPlayer.Distance(nearest) < arrivalDistance)
                 Unpin();
         }
 

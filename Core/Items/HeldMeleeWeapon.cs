@@ -8,6 +8,7 @@ using OvermorrowMod.Core.Items.Accessories;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Terraria;
 using Terraria.Audio;
 using Terraria.Enums;
@@ -25,6 +26,13 @@ namespace OvermorrowMod.Core.Items
             Thrust,
             Rush,
             Spin,
+            Sweep,
+        }
+
+        protected enum Button
+        {
+            Use,
+            Alt,
         }
 
         [Flags]
@@ -43,9 +51,15 @@ namespace OvermorrowMod.Core.Items
 
         protected readonly record struct TrailStyle(float Inner, Color Body, Color Edge, BlendState BodyBlend, Color Glow = default, bool Tapered = false);
 
-        private record class Afterimage(Vector2[] Inner, Vector2[] Outer, TrailStyle Style)
+        public readonly record struct BladeSample(Vector2 Grip, Vector2 Along);
+
+        public sealed record class RecordedStrike(BladeSample[][] Blades, int SamplesPerTick, float HitWidth, int Damage, float KnockBack, int Direction);
+
+        private const int AfterimageLife = 8;
+
+        private record class Afterimage(Vector2[] Inner, Vector2[] Outer, TrailStyle Style, Vector2 Anchor)
         {
-            public int Life = 12;
+            public int Life = AfterimageLife;
         }
 
         protected Player Owner => Main.player[Projectile.owner];
@@ -54,22 +68,27 @@ namespace OvermorrowMod.Core.Items
         protected bool swinging;
         protected int timer;
         protected float previousTimer;
+        private float swingTicksOwed;
         protected int hitPause;
         private bool comboSwing;
         private int spinLap;
 
-        private int comboIndex;
+        private readonly Dictionary<Button, int> comboIndex = new() { [Button.Use] = 0, [Button.Alt] = 0 };
+        private readonly Dictionary<Button, int> heldTicks = new() { [Button.Use] = 0, [Button.Alt] = 0 };
         private int ticksSinceSwing;
         private int queuedTicks;
-        private int heldTicks;
+        private Button queuedButton;
+        protected Button button;
 
         protected bool charging;
         protected int chargeTicks;
+        private float chargeTicksOwed;
         protected int chargeNeeded;
         protected int flashTicks;
 
         private int comboHits;
         private int comboHitTicks;
+        private static readonly int ComboHoldTicks = ModUtils.SecondsToTicks(1.5f);
         private bool landedThisSwing;
 
         private bool wasDashing;
@@ -94,7 +113,15 @@ namespace OvermorrowMod.Core.Items
 
         protected abstract Swing[] Combo { get; }
 
+        protected virtual Swing[] AltCombo => [];
+
+        protected virtual bool UsesAltButton => false;
+
+        private const int AltChargeDelay = 10;
+
         protected virtual TrailStyle? Trail => null;
+
+
 
         protected float BladeLength => (Tip - Grip).Length();
 
@@ -106,7 +133,13 @@ namespace OvermorrowMod.Core.Items
 
         public bool CanQueue => queuedTicks == 0;
 
-        public void Queue() => queuedTicks = 14;
+        public void Queue() => Queue(Button.Use);
+
+        private void Queue(Button pressed)
+        {
+            queuedTicks = 14;
+            queuedButton = pressed;
+        }
 
         public static HeldMeleeWeapon FindHeldBy(Player player)
         {
@@ -161,7 +194,11 @@ namespace OvermorrowMod.Core.Items
             UpdateSwing();
             UpdateCharge();
 
-            if (comboHitTicks > 0 && --comboHitTicks == 0) comboHits = 0;
+            if (comboHitTicks > 0 && --comboHitTicks == 0)
+            {
+                comboHits--;
+                if (comboHits > 0) comboHitTicks = ComboHoldTicks;
+            }
             if (flashTicks > 0) flashTicks--;
             if (restTicks < 10) restTicks++;
 
@@ -187,51 +224,75 @@ namespace OvermorrowMod.Core.Items
 
         protected virtual bool Slowed => charging || (swinging && swing.Kind != Kind.Rush);
 
+        protected virtual float ChargeSeconds => 0.8f;
+
+        protected bool Holding(Button pressed)
+        {
+            if (Projectile.owner != Main.myPlayer) return false;
+            if (pressed == Button.Use) return Owner.controlUseItem;
+
+            return UsesAltButton && Main.mouseRight && !Owner.mouseInterface && Owner.noThrow == 0;
+        }
+
+        protected int HeldTicks(Button pressed) => heldTicks[pressed];
+
         private void UpdateInput()
         {
-            bool holding = Projectile.owner == Main.myPlayer && Owner.controlUseItem;
-            heldTicks = holding ? heldTicks + 1 : 0;
+            int altHeldBefore = heldTicks[Button.Alt];
+            foreach (Button each in Enum.GetValues<Button>())
+                heldTicks[each] = Holding(each) ? heldTicks[each] + 1 : 0;
+
+            bool altTapped = altHeldBefore > 0 && altHeldBefore < AltChargeDelay && heldTicks[Button.Alt] == 0;
+            if (altTapped && !charging) Queue(Button.Alt);
 
             if (queuedTicks > 0)
             {
                 if (!charging && CanChain)
                 {
-                    bool focusAgain = holding && Armed && swing.Focus && (swinging || ticksSinceSwing <= 24) && Owner.GetModPlayer<DodgePlayer>().CounterTicks == 0;
-                    if (focusAgain && heldTicks < 8) return;
+                    bool focusAgain = Holding(queuedButton) && Armed && swing.Focus && (swinging || ticksSinceSwing <= 24) && Owner.GetModPlayer<DodgePlayer>().CounterTicks == 0;
+                    if (focusAgain && HeldTicks(queuedButton) < 8) return;
 
                     queuedTicks = 0;
-                    if (focusAgain) StartCharge();
-                    else BeginNext();
+                    if (focusAgain) StartCharge(queuedButton);
+                    else BeginNext(queuedButton);
                 }
                 else queuedTicks--;
             }
 
-            if (holding && !charging && CanChain && queuedTicks == 0 && Armed)
-                StartCharge();
-            else if (charging && !holding)
+            bool ready = !charging && CanChain && queuedTicks == 0 && Armed;
+            if (ready && Holding(Button.Use))
+                StartCharge(Button.Use);
+            else if (ready && HeldTicks(Button.Alt) >= AltChargeDelay)
+                StartCharge(Button.Alt);
+            else if (charging && !Holding(button))
                 ReleaseCharge();
         }
 
         protected bool CanChain => !swinging || timer >= swing.Windup + swing.Strike + swing.Settle;
 
-        private void BeginNext()
+        private void BeginNext(Button pressed)
         {
+            button = pressed;
             DodgePlayer dodge = Owner.GetModPlayer<DodgePlayer>();
             if (dodge.CounterTicks > 0)
             {
                 NPC target = FindCounterTarget(dodge);
                 dodge.ConsumeCounter();
+                if (target?.ModNPC is OvermorrowNPC overmorrow) overmorrow.OnCountered();
                 BeginCounter(target);
                 return;
             }
 
             if (!Armed || TakeOpening()) return;
 
-            if (!swinging && ticksSinceSwing > 24) comboIndex = 0;
+            Swing[] moves = pressed == Button.Alt ? AltCombo : Combo;
+            if (moves.Length == 0) return;
 
-            Begin(Vary(Combo[comboIndex]));
+            if (!swinging && ticksSinceSwing > 24) comboIndex[pressed] = 0;
+
+            Begin(Vary(moves[comboIndex[pressed] % moves.Length]));
             comboSwing = true;
-            comboIndex = (comboIndex + 1) % Combo.Length;
+            comboIndex[pressed] = (comboIndex[pressed] + 1) % moves.Length;
         }
 
         protected abstract void BeginCounter(NPC target);
@@ -266,6 +327,7 @@ namespace OvermorrowMod.Core.Items
             landedThisSwing = false;
             timer = 0;
             previousTimer = 0;
+            swingTicksOwed = 0f;
             spinLap = 0;
             Array.Clear(Projectile.localNPCImmunity);
 
@@ -323,10 +385,55 @@ namespace OvermorrowMod.Core.Items
             }
 
             previousTimer = timer;
+            int ticks = WholeTicks(ref swingTicksOwed, swing.Kind == Kind.Rush ? 1f : SwingSpeed(Owner));
+            for (int i = 0; i < ticks && swinging; i++)
+                StepSwing();
+        }
+
+        public static float SwingSpeed(Player player)
+        {
+            float bonus = player.GetTotalAttackSpeed(DamageClass.Melee) - 1f + PrefixSpeedBonus(player.HeldItem);
+            if (bonus <= 0f) return 1f + bonus;
+
+            float maxBonus = 1f;
+            float ramp = 2.5f;
+            return 1f + maxBonus * (1f - MathF.Exp(-ramp * bonus));
+        }
+
+        // Vanilla keeps prefix stat multipliers private.
+        private static readonly MethodInfo PrefixMultipliers = typeof(Item).GetMethod("TryGetPrefixStatMultipliersForItem", BindingFlags.NonPublic | BindingFlags.Instance);
+        private static readonly Dictionary<int, float> PrefixUseTimes = [];
+
+        private static float PrefixSpeedBonus(Item item)
+        {
+            if (item.prefix == 0) return 0f;
+
+            if (!PrefixUseTimes.TryGetValue(item.prefix, out float useTime))
+            {
+                object[] args = [item.prefix, null, null, null, null, null, null, null];
+                useTime = (bool)PrefixMultipliers.Invoke(item, args) ? (float)args[3] : 1f;
+                PrefixUseTimes[item.prefix] = useTime;
+            }
+
+            return 1f / useTime - 1f;
+        }
+
+        private static int WholeTicks(ref float owed, float rate)
+        {
+            owed += rate;
+            int ticks = (int)owed;
+            owed -= ticks;
+            return ticks;
+        }
+
+        private void StepSwing()
+        {
             timer++;
 
             if (timer == swing.Windup + 1)
                 StrikeStarted();
+
+            SwingTicked();
 
             if (swing.Kind == Kind.Rush && timer > swing.Windup)
             {
@@ -347,6 +454,9 @@ namespace OvermorrowMod.Core.Items
             if (timer == swing.Windup + swing.Strike)
                 StrikeEnded();
 
+            if (timer == swing.Windup + swing.Strike + swing.Settle)
+                LeaveAfterimage();
+
             if (timer >= swing.Windup + swing.Strike + swing.Settle + swing.Recover)
                 Finished();
         }
@@ -360,24 +470,32 @@ namespace OvermorrowMod.Core.Items
                 AccessoryKeywords.TriggerFocus(Owner, Projectile);
         }
 
-        protected virtual void StrikeEnded()
+        protected virtual void StrikeEnded() { }
+
+        protected virtual void SwingTicked() { }
+
+        private void LeaveAfterimage()
         {
-            if (Trail == null || swing.Kind is not (Kind.Arc or Kind.Thrust) || swing.Damage == 0f) return;
+            if (Trail == null || swing.Kind is not (Kind.Arc or Kind.Thrust or Kind.Sweep) || swing.Damage == 0f) return;
 
             foreach (Hands hand in SwingHands)
-                afterimages.Add(SampleTrail(swing.Windup, swing.Windup + swing.Strike, 18, hand, whole: true));
+                afterimages.Add(SampleTrail(swing.Windup, swing.Windup + swing.Strike + swing.Settle, 18, hand, whole: true));
         }
 
         protected virtual void Finished() => End();
 
         protected abstract void UpdateRush();
 
-        private void StartCharge()
+        private void StartCharge(Button pressed)
         {
             End();
+            button = pressed;
             charging = true;
             chargeTicks = 0;
-            chargeNeeded = Math.Max(12, 48 - 8 * comboHits);
+            chargeTicksOwed = 0f;
+            float comboCutSeconds = 0.15f;
+            float fastestSeconds = 0.2f;
+            chargeNeeded = ModUtils.SecondsToTicks(Math.Max(fastestSeconds, ChargeSeconds - comboCutSeconds * comboHits));
         }
 
         private void UpdateCharge()
@@ -385,6 +503,13 @@ namespace OvermorrowMod.Core.Items
             if (!charging) return;
 
             Charging();
+            int ticks = WholeTicks(ref chargeTicksOwed, SwingSpeed(Owner));
+            for (int i = 0; i < ticks; i++)
+                StepCharge();
+        }
+
+        private void StepCharge()
+        {
             chargeTicks++;
             if (chargeTicks == chargeNeeded)
             {
@@ -404,6 +529,7 @@ namespace OvermorrowMod.Core.Items
             if (!full) return;
 
             comboHits = 0;
+            comboHitTicks = 0;
             ReleaseFocus();
         }
 
@@ -435,15 +561,22 @@ namespace OvermorrowMod.Core.Items
             float start = swing.From - sign * swing.Windback;
 
             if (t < swing.Windup)
-                return MathHelper.Lerp(swing.From, start, EasingUtils.EaseOutCubic(t / swing.Windup));
+                return MathHelper.Lerp(swing.From, start, swing.Kind == Kind.Sweep ? EasingUtils.EaseOutQuint(t / swing.Windup) : EasingUtils.EaseOutCubic(t / swing.Windup));
 
             t -= swing.Windup;
             if (t < swing.Strike)
-                return MathHelper.Lerp(start, swing.To, swing.Kind == Kind.Spin ? EasingUtils.EaseInOutCubic(t / swing.Strike) : EasingUtils.EaseOutQuart(t / swing.Strike));
+                return MathHelper.Lerp(start, swing.To, StrikeEasing(swing.Kind, t / swing.Strike));
 
             t -= swing.Strike;
             return swing.To + sign * swing.Overshoot * EasingUtils.EaseOutCubic(Math.Min(1f, t / swing.Settle));
         }
+
+        private static float StrikeEasing(Kind kind, float t) => kind switch
+        {
+            Kind.Spin => EasingUtils.EaseInOutCubic(t),
+            Kind.Sweep => EasingUtils.EaseInCubic(t),
+            _ => EasingUtils.EaseOutQuart(t),
+        };
 
         protected Vector2 PlaneOffset(Swing swing, float phi, float aim)
         {
@@ -577,7 +710,7 @@ namespace OvermorrowMod.Core.Items
             if (comboSwing && !landedThisSwing)
             {
                 comboHits = Math.Min(4, comboHits + 1);
-                comboHitTicks = 90;
+                comboHitTicks = ComboHoldTicks;
             }
 
             landedThisSwing = true;
@@ -610,7 +743,7 @@ namespace OvermorrowMod.Core.Items
                 outer[i] = BladePoint(pose, edge, hand);
             }
 
-            return new Afterimage(inner, outer, style);
+            return new Afterimage(inner, outer, style, Owner.Center);
         }
 
         public override bool PreDraw(ref Color lightColor)
@@ -627,7 +760,10 @@ namespace OvermorrowMod.Core.Items
         private void DrawTrails()
         {
             foreach (Afterimage afterimage in afterimages)
-                DrawRibbon(afterimage.Inner, afterimage.Outer, afterimage.Style, 0.8f * afterimage.Life / 12f);
+            {
+                Vector2 carried = Owner.Center - afterimage.Anchor;
+                DrawRibbon(afterimage.Inner.Select(point => point + carried).ToArray(), afterimage.Outer.Select(point => point + carried).ToArray(), afterimage.Style, 0.8f * afterimage.Life / AfterimageLife);
+            }
 
             bool trailing = swinging && timer > swing.Windup && timer < swing.Windup + swing.Strike + swing.Settle;
             if (!trailing || Trail == null || swing.Kind == Kind.Rush || swing.Damage == 0f) return;
@@ -643,7 +779,7 @@ namespace OvermorrowMod.Core.Items
             }
         }
 
-        private static void DrawRibbon(Vector2[] inner, Vector2[] outer, TrailStyle style, float alpha)
+        protected virtual void DrawRibbon(Vector2[] inner, Vector2[] outer, TrailStyle style, float alpha)
         {
             Texture2D body = ModContent.Request<Texture2D>(AssetDirectory.SlashTrails + "Blurred").Value;
             Texture2D edge = ModContent.Request<Texture2D>(AssetDirectory.SlashTrails + "Edge").Value;
@@ -685,12 +821,38 @@ namespace OvermorrowMod.Core.Items
             return vertices;
         }
 
-        protected Matrix BladeTransform(Pose pose, Hands hand = Hands.Front)
+        public RecordedStrike RecordFocusStrike()
         {
-            Vector2 grip = Hand(pose, hand) - Main.screenPosition;
-            float spriteAngle = (Tip - Grip).ToRotation();
-            return Matrix.CreateTranslation(-Grip.X, -Grip.Y, 0f) * Matrix.CreateRotationZ(-spriteAngle) * Matrix.CreateScale(pose.Offset.Length(), direction, 1f) * Matrix.CreateRotationZ(pose.Offset.ToRotation()) * Matrix.CreateTranslation(grip.X, grip.Y, 0f) * Main.GameViewMatrix.TransformationMatrix;
+            int samplesPerTick = 4;
+
+            if (!swinging || !swing.Focus || swing.Damage == 0f)
+                return null;
+
+            BladeSample[][] blades = [.. SwingHands.Select(hand => SampleStrike(hand, samplesPerTick))];
+            return new RecordedStrike(blades, samplesPerTick, HitWidth, Projectile.damage, Projectile.knockBack, direction);
         }
+
+        private BladeSample[] SampleStrike(Hands hand, int samplesPerTick)
+        {
+            BladeSample[] samples = new BladeSample[swing.Strike * samplesPerTick + 1];
+            for (int i = 0; i < samples.Length; i++)
+            {
+                Pose pose = PoseAt(swing, swing.Windup + i / (float)samplesPerTick, hand);
+                samples[i] = new BladeSample(Hand(pose, hand) - Owner.Center, HitLine(pose.Offset, BladeLength, swing.Reach));
+            }
+
+            return samples;
+        }
+
+        protected Matrix BladeTransform(Pose pose, Hands hand = Hands.Front) => SpriteToWorld(Grip, Tip, Hand(pose, hand), pose.Offset.ToRotation(), pose.Offset.Length()) * WorldToScreen;
+
+        protected Matrix SpriteToWorld(Vector2 spriteGrip, Vector2 spriteTip, Vector2 worldGrip, float rotation, float length = 1f)
+        {
+            float spriteAngle = (spriteTip - spriteGrip).ToRotation();
+            return Matrix.CreateTranslation(-spriteGrip.X, -spriteGrip.Y, 0f) * Matrix.CreateRotationZ(-spriteAngle) * Matrix.CreateScale(length, direction, 1f) * Matrix.CreateRotationZ(rotation) * Matrix.CreateTranslation(worldGrip.X, worldGrip.Y, 0f);
+        }
+
+        protected static Matrix WorldToScreen => Matrix.CreateTranslation(-Main.screenPosition.X, -Main.screenPosition.Y, 0f) * Main.GameViewMatrix.TransformationMatrix;
 
         protected static void RestartBatch(BlendState blend, SamplerState sampler, Matrix transform)
         {

@@ -39,16 +39,37 @@ namespace OvermorrowMod.Content.Tiles.Archives
         {
             Tile tile = Main.tile[i, j];
             int wall = Main.tile[i - tile.TileFrameX / 18, j - tile.TileFrameY / 18].WallType;
-            frameXOffset = SheetColumnFor(wall) * Width * 18;
+            frameXOffset = (SheetColumnFor(wall) ?? 0) * Width * 18;
         }
 
-        private static int SheetColumnFor(int wall)
+        private static int? SheetColumnFor(int wall)
         {
+            if (wall == ModContent.WallType<ArchiveWoodWallBlack>()) return 0;
             if (wall == ModContent.WallType<ArchiveWoodWallBlue>()) return 1;
             if (wall == ModContent.WallType<ArchiveWoodWallYellow>()) return 2;
             if (wall == ModContent.WallType<ArchiveWoodWallGreen>()) return 3;
             if (wall == ModContent.WallType<ArchiveWoodWallRed>()) return 4;
-            return 0;
+            return null;
+        }
+
+        /// <summary>
+        /// Places a crack only where its whole footprint is open and on one panel wall the sheet has a color for.
+        /// </summary>
+        public static bool TryPlace(int type, int x, int y)
+        {
+            TileObjectData data = TileObjectData.GetTileData(type, 0);
+            int wall = Main.tile[x, y].WallType;
+            if (SheetColumnFor(wall) == null) return false;
+
+            for (int i = x; i < x + data.Width; i++)
+            {
+                for (int j = y; j < y + data.Height; j++)
+                {
+                    Tile tile = Main.tile[i, j];
+                    if (tile.HasTile || tile.WallType != wall) return false;
+                }
+            }
+            return WorldGen.PlaceObject(x, y, type);
         }
     }
 

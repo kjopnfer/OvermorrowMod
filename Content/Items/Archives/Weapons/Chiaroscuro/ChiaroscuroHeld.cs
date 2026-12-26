@@ -60,6 +60,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         protected override int HeldItemType => ModContent.ItemType<Chiaroscuro>();
 
+        protected override float ChargeSeconds => 0.7f;
+
         protected override Vector2 Grip => GripPoint;
 
         protected override Vector2 Tip => TipPoint;

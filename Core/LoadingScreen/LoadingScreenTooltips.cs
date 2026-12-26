@@ -27,7 +27,8 @@ namespace OvermorrowMod.Core.LoadingScreen
             "Minibosses",
             "Reloading",
             "Rerolls",
-            "Rebinds"
+            "Rebinds",
+            "MeleeSpeed"
         };
 
         private static readonly List<string> jermaQuotes = new List<string>

@@ -78,9 +78,11 @@ namespace OvermorrowMod.Core.Particles.Modular
         /// <summary>
         /// Spawns a single particle into the world (for hold-to-stream callers that pace their own rate).
         /// </summary>
-        public static void EmitWorldOne(ParticleSpec spec, Vector2 worldPos)
+        public static void EmitWorldOne(ParticleSpec spec, Vector2 worldPos, Vector2? velocity = null)
         {
             ParticleState state = Roll(spec, worldPos);
+            if (velocity.HasValue) state.Velocity = velocity.Value;
+
             var particle = new ModularParticle(spec, state);
             ParticleManager.CreateParticleDirect(particle, state.Position, Vector2.Zero, state.Color,
                 state.Alpha, state.Scale, state.Rotation, spec.DrawLayer, spec.Additive);

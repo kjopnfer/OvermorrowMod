@@ -43,6 +43,8 @@ namespace OvermorrowMod.Core.Particles.Modular
         public float AngularVelMin { get; set; } = 0f;
         public float AngularVelMax { get; set; } = 0f;
         public float Turbulence { get; set; } = 0f;
+        public ParticleSpec Becomes { get; set; } = null;
+        public float BecomesBelowSpeed { get; set; } = 0f;
 
         // Render
         public string Texture { get; set; } = "trace_04";
@@ -55,6 +57,11 @@ namespace OvermorrowMod.Core.Particles.Modular
         public ParticleDrawLayer DrawLayer { get; set; } = ParticleDrawLayer.AboveAll;
         public ParticleOrientation Orientation { get; set; } = ParticleOrientation.FaceVelocity;
         public float RotationOffsetDeg { get; set; } = 0f;
+
+        /// <summary>
+        /// Stretches the texture's height by this fraction per pixel a tick of speed.
+        /// </summary>
+        public float StretchPerSpeed { get; set; } = 0f;
         public bool FlipHorizontal { get; set; } = false;
         public bool FlipVertical { get; set; } = false;
 

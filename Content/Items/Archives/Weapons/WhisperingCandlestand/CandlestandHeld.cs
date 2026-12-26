@@ -3,9 +3,12 @@ using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core.Items;
+using OvermorrowMod.Core.Items.Accessories;
 using System;
 using Terraria;
+using Terraria.Audio;
 using Terraria.GameContent;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.Archives.Weapons
@@ -25,7 +28,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private readonly record struct Key(float Tick, float Angle, Func<float, float> Ease = null);
 
-        private static readonly Step[] Combo = [Step.Swipe, Step.BackSwipe, Step.Point];
+        private static readonly Step[] Combo = [Step.Swipe, Step.BackSwipe];
 
         private const Player.CompositeArmStretchAmount Stretch = Player.CompositeArmStretchAmount.Full;
         private static readonly Vector2 Grip = new(28, 17);
@@ -42,6 +45,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private int idleTicks;
         private int comboIndex;
         private bool queued;
+        private int useHeldTicks;
+        private bool focusing;
+        private int chargedTicks;
 
         // Degrees in the owner's facing space: 0 ahead, 90 up, 180 behind.
         private float angle;
@@ -107,17 +113,20 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             if (Sweeping)
                 ReleaseCrossedCandles();
-
-            if (step == Step.Point && timer == PointFireTick)
-                FirePoint();
         }
 
         private void UpdateCombo()
         {
             int chainWindow = 3;
+            int holdToFocusTicks = 8;
 
             bool attacking = step is Step.Swipe or Step.BackSwipe or Step.Point;
-            if (queued && (!attacking || timer >= keys[^1].Tick - chainWindow))
+            bool chainable = !attacking || timer >= keys[^1].Tick - chainWindow;
+            bool holding = Projectile.owner == Main.myPlayer && Owner.controlUseItem;
+            useHeldTicks = holding ? useHeldTicks + 1 : 0;
+
+            bool deciding = queued && holding && useHeldTicks < holdToFocusTicks;
+            if (queued && chainable && !holding)
             {
                 if (!attacking)
                     comboIndex = 0;
@@ -125,6 +134,11 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 queued = false;
                 Begin(Combo[comboIndex]);
                 comboIndex = (comboIndex + 1) % Combo.Length;
+            }
+            else if (holding && chainable && !focusing && !deciding)
+            {
+                queued = false;
+                Begin(Step.Point);
             }
 
             previousAngle = angle;
@@ -137,8 +151,15 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 return;
             }
 
-            timer++;
-            if (step == Step.Point && timer < PointFireTick)
+            if (focusing && !holding)
+                ReleaseFocus();
+
+            if (focusing && timer >= PointFireTick)
+                UpdateCharged();
+            else
+                timer++;
+
+            if (focusing)
                 TrackAim();
 
             if (step == Step.Recover)
@@ -163,10 +184,13 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private void Begin(Step next)
         {
             float from = angle;
+            bool fromSwipe = step is Step.Swipe or Step.BackSwipe;
 
             step = next;
             timer = 0;
             idleTicks = 0;
+            focusing = next == Step.Point;
+            chargedTicks = 0;
             Array.Clear(candleReleased);
             sweepCount++;
             sweptAngle = 0f;
@@ -197,10 +221,14 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                         from = 180f - from;
                         target = AimNear(from);
                     }
-                    else
+                    else if (fromSwipe)
                     {
                         float aim = AimAngle();
                         target = aim + 360f * MathF.Ceiling((from - aim) / 360f);
+                    }
+                    else
+                    {
+                        target = AimNear(from);
                     }
 
                     pointTurns = target - AimAngle();
@@ -218,6 +246,32 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private static Key[] PointKeys(float from, float target) => [new(0, from), new(PointAimTick, target, EasingUtils.EaseInOutCubic), new(PointFireTick, target), new(41, target + 10, EasingUtils.EaseOutCubic), new(52, target, EasingUtils.EaseOutCubic)];
 
         private void TrackAim() => keys = PointKeys(keys[0].Angle, AimAngle() + pointTurns);
+
+        private void UpdateCharged()
+        {
+            int reflashTicks = 40;
+
+            if (chargedTicks == 0)
+            {
+                focusFlashTicks = 12;
+                SoundEngine.PlaySound(SoundID.MaxMana, Owner.Center);
+            }
+            else if (chargedTicks % reflashTicks == 0)
+            {
+                focusFlashTicks = 8;
+            }
+
+            chargedTicks++;
+        }
+
+        private void ReleaseFocus()
+        {
+            focusing = false;
+            if (timer >= PointFireTick && Owner.CheckMana(Owner.HeldItem, pay: true))
+                FirePoint();
+            else
+                Begin(Step.Recover);
+        }
 
         private bool Sweeping => (step is Step.Swipe or Step.BackSwipe) && timer >= sweepStartTick;
 
@@ -258,9 +312,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             Vector2 aim = WorldRotation(angle, direction).ToRotationVector2();
             PointFired(aim);
-
-            if (Projectile.owner != Main.myPlayer)
-                return;
+            AccessoryKeywords.TriggerFocus(Owner, Projectile);
 
             Vector2 velocity = aim * speed;
             int damage = (int)(Owner.GetWeaponDamage(Owner.HeldItem) * damageMultiplier);
@@ -346,8 +398,15 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             bool flipped = direction == -1;
             Vector2 origin = flipped ? new Vector2(Grip.X, texture.Height - Grip.Y) : Grip;
             Vector2 position = Hand(angle, direction) + new Vector2(0, Owner.gfxOffY) - Main.screenPosition;
+            float rotation = WorldRotation(angle, direction);
+            SpriteEffects effects = flipped ? SpriteEffects.FlipVertically : SpriteEffects.None;
 
-            Main.spriteBatch.Draw(texture, position, null, lightColor, WorldRotation(angle, direction), origin, 1f, flipped ? SpriteEffects.FlipVertically : SpriteEffects.None, 0f);
+            Main.spriteBatch.Draw(texture, position, null, lightColor, rotation, origin, 1f, effects, 0f);
+
+            float glow = Math.Max(focusFlashTicks / 12f, Charging && charge < 1f ? 0.4f * charge : 0f);
+            if (glow > 0f)
+                Main.spriteBatch.Draw(texture, position, null, new Color(255, 255, 255, 0) * glow, rotation, origin, 1f, effects, 0f);
+
             return false;
         }
     }

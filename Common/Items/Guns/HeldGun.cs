@@ -236,7 +236,8 @@ namespace OvermorrowMod.Common.Items.Guns
                     }
                 }
 
-                if (CanRightClick && rightClickDelay == 0 && shootCounter == 0 && Main.mouseRight)
+                bool hoveringInteractable = player.noThrow > 0;
+                if (CanRightClick && rightClickDelay == 0 && shootCounter == 0 && Main.mouseRight && !hoveringInteractable)
                 {
                     if (UsesRightClickDelay) rightClickDelay = 10;
 

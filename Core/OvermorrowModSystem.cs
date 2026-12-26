@@ -39,6 +39,7 @@ namespace OvermorrowMod.Core
 
         public SummoningChoice SummoningChoice;
         public DivinationChoice DivinationChoice;
+        public FountainOffering FountainOffering;
 
         internal UserInterface UpgradeInterface;
         public UpgradeScreen UpgradeScreen;
@@ -84,6 +85,7 @@ namespace OvermorrowMod.Core
 
                 SummoningChoice = new SummoningChoice();
                 DivinationChoice = new DivinationChoice();
+                FountainOffering = new FountainOffering();
 
                 UpgradeInterface = new UserInterface();
                 UpgradeScreen = new UpgradeScreen();
@@ -121,6 +123,8 @@ namespace OvermorrowMod.Core
 
         public override void OnWorldUnload() => DeathScreenManager.Hide();
 
+        public override void PreSaveAndQuit() => FountainOffering.Close();
+
         public override void PostUpdateEverything()
         {
             PrimitiveManager.UpdateTrails();
@@ -150,6 +154,7 @@ namespace OvermorrowMod.Core
                 AddInterfaceLayer(layers, ShopDialogue, mouseTextIndex, ShopDialogue.IsActive, "Shop Dialogue");
                 AddInterfaceLayer(layers, SummoningChoice, mouseTextIndex, SummoningChoice.Altar != null, "Summoning Choice");
                 AddInterfaceLayer(layers, DivinationChoice, mouseTextIndex, DivinationChoice.Ball != null, "Divination Choice");
+                AddInterfaceLayer(layers, FountainOffering, mouseTextIndex, FountainOffering.Fountain != null, "Fountain Offering");
                 AddInterfaceLayer(layers, UpgradeScreen, mouseTextIndex, UpgradeScreen.Visible, "Upgrade Screen");
                 AddInterfaceLayer(layers, RunStatsPanel, mouseTextIndex, RunStatsPanel.PopupVisible || RunStatsPanel.TabVisible, "Stats");
                 AddInterfaceLayer(layers, MonkeyStoneDisplay, mouseTextIndex, true, "Monkey Stones");

@@ -51,6 +51,7 @@ namespace OvermorrowMod.Content.Items.Archives.Accessories
         {
             Item.width = 30;
             Item.height = 40;
+            Item.defense = 8;
             Item.rare = ItemRarityID.Green;
             Item.value = Item.buyPrice(0, 5, 0, 0);
         }

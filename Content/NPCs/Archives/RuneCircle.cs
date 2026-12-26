@@ -12,9 +12,11 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private const float FadeInTicks = 20f;
         public const float FadeOutTicks = 30f;
 
+        public static float FadeInAlpha(float counter) => MathHelper.Clamp(counter / FadeInTicks, 0f, 1f);
+
         public static float FadeAlpha(float counter, float castTime)
         {
-            if (counter < FadeInTicks) return MathHelper.Lerp(0f, 1f, counter / FadeInTicks);
+            if (counter < FadeInTicks) return FadeInAlpha(counter);
             if (counter > castTime - FadeOutTicks) return MathHelper.Lerp(1f, 0f, (counter - (castTime - FadeOutTicks)) / FadeOutTicks);
             return 1f;
         }

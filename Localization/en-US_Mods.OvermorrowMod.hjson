@@ -40,6 +40,8 @@ UI: {
 		Treasure: Treasure Room
 	}
 
+	Fountain.Offer: Offer
+
 	UpgradeScreen: {
 		VendorName: Upgrade NPC
 		Message: UPGRADE_NPC_DIALOGUE_01
@@ -285,7 +287,10 @@ Biomes: {
 	}
 }
 
-DamageClasses.TrapDamageClass.DisplayName: " trap damage"
+DamageClasses: {
+	TrapDamageClass.DisplayName: " trap damage"
+	MeleeMagicDamageClass.DisplayName: " melee and magic damage"
+}
 
 Buffs: {
 	FlameVortexCooldown: {
@@ -383,6 +388,11 @@ Buffs: {
 		DisplayName: Cohort of Wisps
 		Description: The candles will fight for you
 	}
+
+	ArcaneDomainBuff: {
+		DisplayName: Clockwork Domain
+		Description: Right click to cancel your domain
+	}
 }
 
 TooltipEntities: {
@@ -417,6 +427,17 @@ TooltipEntities: {
 	ArcanePulse: {
 		DisplayName: Arcane Pulse
 		Description.Line0: • Hits nearby enemies, dealing strong knockback
+	}
+
+	ClockworkDomain: {
+		DisplayName: Clockwork Domain
+
+		Description: {
+			Line0: • While inside this domain, gain increased defense but at the cost of mana
+			Line1: • The circle attacks any enemies that enter it
+			Line2: • While out of range of the domain, it becomes inactive
+			Line3: • Right click the buff to cancel your domain
+		}
 	}
 
 	ArcanistsHammer: {
@@ -565,6 +586,31 @@ TooltipEntities: {
 			Line2: • Restore {KillHeal} health on the next enemy you kill
 		}
 	}
+
+	SwordMark: {
+		DisplayName: Sword Mark
+
+		Description: {
+			Line0: • Staff hits on the target explode
+			Line1: • Staff Focus causes a big explosion
+		}
+	}
+
+	StaffMark: {
+		DisplayName: Staff Mark
+		Description.Line0: • Sword hits on the target release seeking bolts
+	}
+
+	CeladonSpear: {
+		DisplayName: Celadon Spear
+
+		Description: {
+			Line0: • A fast midrange combo
+			Line1: • Right click throws a slash
+			Line2: • Focus charges forward and explodes
+			Line3: • Counter rushes in with an uppercut, or spins if no enemy is near
+		}
+	}
 }
 
 LoadingTips: {
@@ -580,7 +626,7 @@ LoadingTips: {
 
 	Dodging: {
 		DisplayName: Dodging
-		Description: Dashing through attacks allows you to dodge them. Dash through attacks rather than away to keep up the pressure.
+		Description: Dashing through attacks allows you to dodge them. Use this keep up the pressure at close range.
 	}
 
 	ElementalBuildup: {
@@ -632,6 +678,11 @@ LoadingTips: {
 		DisplayName: Rebinds
 		Description: Not satisfied with how you dash or reload? Rebind them in the controls menu for more convenience.
 	}
+
+	MeleeSpeed: {
+		DisplayName: Melee Speed
+		Description: Increasing melee speed allows you to attack faster, including reducing the time it takes for Focus strikes to charge up.
+	}
 }
 
 Keywords: {
@@ -673,6 +724,11 @@ Keywords: {
 	Awakened: {
 		DisplayName: Awakened
 		Description: Activates bonuses while inside the "dungeon"
+	}
+
+	Counter: {
+		DisplayName: Counter
+		Description: Triggers when attacking right after dashing through an attack
 	}
 
 	DeathsDoor: {
@@ -1073,7 +1129,11 @@ Items: {
 
 	WhisperingCandlestand: {
 		DisplayName: Whispering Candlestand
-		Tooltip: Flings balls of fire at your enemies
+		Tooltip:
+			'''
+			Flings balls of fire at your enemies
+			{Keyword:Focus}: Fire a lingering ring of flames
+			'''
 	}
 
 	HerosBlade: {
@@ -1106,6 +1166,11 @@ Items: {
 			'''
 	}
 
+	ArcanistsStaff: {
+		DisplayName: Arcanist's Staff
+		Tooltip: Hold down attack to create a <Projectile:Clockwork Domain>
+	}
+
 	Pentacle: {
 		DisplayName: Pentacle
 		Tooltip: Enchants the accessory in the slot above, increasing every number on it by {EnchantBonus}
@@ -1135,7 +1200,7 @@ Items: {
 
 	CapturedMirage: {
 		DisplayName: Captured Mirage
-		Tooltip: "{Keyword:Focus}: {MirageChance} chance to leave a fragile mirage that repeats your shot at {EchoDamage} damage"
+		Tooltip: "{Keyword:Focus}: {MirageChance} chance to leave a fragile mirage that repeats your attack at {EchoDamage} damage"
 	}
 
 	BearTrap: {
@@ -1261,6 +1326,17 @@ Items: {
 			Every {OrbInterval}, spawn a <Projectile:Fae Orb> for each minion you control
 			'''
 		Flavor: For centuries, the Fae tricked the unwary for their names. Then they discovered coffee shops.
+	}
+
+	Celadon: {
+		DisplayName: Celadon Sword and Staff
+		Tooltip:
+			'''
+			Left click swings the sword. {Keyword:Focus} inflicts <Debuff:Sword Mark>
+			Right click casts from the staff. {Keyword:Focus} inflicts <Debuff:Staff Mark>
+			{Keyword:Counter} with either click to perform that weapon's Focus attack
+			When the meter is full, press both to combine into the <Projectile:Celadon Spear>
+			'''
 	}
 
 	CarvingKnife: {
@@ -1518,6 +1594,7 @@ NPCs: {
 	ArchiveRat.DisplayName: Rat Rogue
 	TrainingDummy.DisplayName: Practice Stupid
 	RatWizard.DisplayName: Rat Wizard
+	ReadWraith.DisplayName: Read Wraith
 	WaxBearer.DisplayName: Wax Bearer
 	BridgeCollision.DisplayName: Bridge Collision
 	LeftShelfCollision.DisplayName: Left Shelf Collision
@@ -1579,6 +1656,7 @@ Subworlds.GuildSubworld.DisplayName: Adventurer's Guild
 Bestiary: {
 	ArchiveRat: A sneaky rodent with a knack for disappearing, it reemerges in a blur of speed to catch its target off guard.
 	RatWizard: A rat that learned a single spell from the Archive's stacks. It raises the furniture against intruders and slips through the floor whenever they draw near.
+	ReadWraith: A reader that never left the stacks. It glides between the shelves without a sound, and the only warning is the glint of its blade.
 	AnimatedChair: A humble chair turned hostile, it scrambles after foes with legs meant for more than just support.
 	AnimatedSofa: Once a cozy place to rest, this enchanted armchair now lunges at intruders, proving comfort can be deceiving.
 	BasicBook: A restless tome that darts about like a dragonfly, then rams headlong into anyone who lingers in its path.
@@ -1690,11 +1768,24 @@ Projectiles: {
 	RazorgleamShuriken.DisplayName: Razorgleam Star
 	RazorgleamSaw.DisplayName: Razorgleam Saw
 	RazorgleamPiece.DisplayName: Razorgleam Piece
+	ArcanistsStaffHeld.DisplayName: Arcanist's Staff
+	ArcaneDomain.DisplayName: Clockwork Domain
+	DomainBolt.DisplayName: Domain Bolt
+	DomainPulse.DisplayName: Domain Pulse
 	FireballHeld.DisplayName: Fireball
 	FireballShot.DisplayName: Fireball
 	FireballBlast.DisplayName: Fireball Blast
 	FlyingTableware.DisplayName: Flying Tableware
 	WandOfWeldingHeld.DisplayName: Wand of Welding
+	MirageSlash.DisplayName: Mirage Slash
+	CeladonBeam.DisplayName: Celadon Beam
+	CeladonBolt.DisplayName: Celadon Bolt
+	CeladonBurst.DisplayName: Celadon Burst
+	CeladonGhost.DisplayName: Celadon Ghost
+	CeladonHeld.DisplayName: Celadon Held
+	CeladonWave.DisplayName: Celadon Wave
+	ReadWraithRisingSlash.DisplayName: Read Wraith Rising Slash
+	ReadWraithThrust.DisplayName: Read Wraith Thrust
 }
 
 CollectibleBonus: {

@@ -5,21 +5,20 @@ using OvermorrowMod.Common.Items;
 using OvermorrowMod.Common.Items.Bows;
 using OvermorrowMod.Core.Elements;
 using OvermorrowMod.Core.Globals;
+using OvermorrowMod.Core.Items;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
-using Terraria.GameContent;
-using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 {
     /// <summary>
-    /// Replays the owner's movement and shots from <see cref="Delay"/> ticks ago.
+    /// Replays the owner's movement and attacks from <see cref="Delay"/> ticks ago.
     /// </summary>
     public class MirageEcho : ModProjectile
     {
@@ -46,9 +45,10 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
 
         private Player snapshot;
         private MiragePose? pose;
-        private uint shotTick;
+        private uint attackTick;
         private float damageShare;
         private readonly List<Shot> shots = new();
+        private HeldMeleeWeapon.RecordedStrike strike;
 
         private ref float Counter => ref Projectile.ai[0];
 
@@ -62,7 +62,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
             if (projectile.ModProjectile is not MirageEcho echo) return;
 
             echo.snapshot = MiragePose.Snapshot(player);
-            echo.shotTick = Main.GameUpdateCount;
+            echo.attackTick = Main.GameUpdateCount;
             echo.damageShare = damageShare;
         }
 
@@ -85,7 +85,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
             Counter++;
             if (snapshot == null) return;
 
-            if (Counter == 1) RecordShot();
+            if (Counter == 1) RecordAttack();
             UpdatePose();
 
             if (Counter < Delay && Main.myPlayer == Projectile.owner && IsTouched())
@@ -94,7 +94,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
                 return;
             }
 
-            if (Counter == Delay) ReplayShot();
+            if (Counter == Delay) ReplayAttack();
         }
 
         private void UpdatePose()
@@ -133,21 +133,26 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
             Projectile.Kill();
         }
 
-        private void RecordShot()
+        private void RecordAttack()
         {
+            strike = HeldMeleeWeapon.FindHeldBy(Main.player[Projectile.owner])?.RecordFocusStrike();
+
             foreach (Projectile p in Main.ActiveProjectiles)
             {
                 if (p.owner != Projectile.owner || !p.friendly || p.damage <= 0 || p.ModProjectile is HeldBow or MirageEcho) continue;
 
                 var tracker = p.GetGlobalProjectile<MirageTracker>();
-                if (tracker.SpawnTick != shotTick || tracker.IsMirageCopy) continue;
+                if (tracker.SpawnTick != attackTick || tracker.IsMirageCopy) continue;
 
-                shots.Add(new Shot(p.type, p.Center - Projectile.Center, p.velocity, p.damage, p.knockBack, p.ai[0], p.ai[1], p.ai[2], p.arrow, p.GetGlobalProjectile<GlobalProjectiles>().IsPowerShot, p.GetGlobalProjectile<ElementProjectile>().Elements));
+                shots.Add(new Shot(p.type, tracker.SpawnCenter - Projectile.Center, tracker.SpawnVelocity, p.damage, p.knockBack, tracker.SpawnAi[0], tracker.SpawnAi[1], tracker.SpawnAi[2], p.arrow, p.GetGlobalProjectile<GlobalProjectiles>().IsPowerShot, p.GetGlobalProjectile<ElementProjectile>().Elements));
             }
         }
 
-        private void ReplayShot()
+        private void ReplayAttack()
         {
+            if (strike != null)
+                MirageSlash.Spawn(Projectile.GetSource_FromThis(), Projectile.Center, strike, damageShare, Projectile.owner);
+
             foreach (Shot shot in shots)
             {
                 Projectile copy = Projectile.NewProjectileDirect(Projectile.GetSource_FromThis(), Projectile.Center + shot.Offset, shot.Velocity, shot.Type, (int)(shot.Damage * damageShare), shot.KnockBack, Projectile.owner, shot.Ai0, shot.Ai1, shot.Ai2);
@@ -176,27 +181,27 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
                 if (recorder.PoseAt(TimelineTick(k * TrailSpacing)) is not MiragePose ghost || Vector2.DistanceSquared(ghost.Position, current.Position) < TrailMinDistance * TrailMinDistance) continue;
 
                 float fade = TrailOpacity * (1f - (float)k / (TrailLength + 1));
-                DrawFigure(ghost, Vector2.Zero, Color.White * (opacity * fade));
+                DrawFigure(ghost, Vector2.Zero, Color.White * (opacity * fade), withHeld: false);
             }
 
             for (int i = 0; i < HaloCopies; i++)
             {
-                DrawFigure(current, HaloOffset(i, time, haloRadius), haloColor);
+                DrawFigure(current, HaloOffset(i, time, haloRadius), haloColor, withHeld: true);
             }
-            DrawFigure(current, Vector2.Zero, Color.White * opacity);
+            DrawFigure(current, Vector2.Zero, Color.White * opacity, withHeld: true);
 
             Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
             return false;
         }
 
-        private uint TimelineTick(int lag) => (uint)Math.Min((long)shotTick - Delay + (long)Counter - lag, shotTick);
+        private uint TimelineTick(int lag) => (uint)((long)attackTick - Delay + (long)Counter - lag);
 
         private static Vector2 HaloOffset(int index, float time, float radius) => Vector2.UnitX.RotatedBy(MathHelper.TwoPi * index / HaloCopies + time) * radius;
 
         /// <summary>
         /// Expects the sprite batch to be ended and leaves it ended.
         /// </summary>
-        private void DrawFigure(MiragePose figure, Vector2 offset, Color color)
+        private void DrawFigure(MiragePose figure, Vector2 offset, Color color, bool withHeld)
         {
             figure.ApplyTo(snapshot);
 
@@ -206,20 +211,18 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
             Main.PlayerRenderer.DrawPlayer(Main.Camera, snapshot, snapshot.position + offset, 0f, Vector2.Zero);
             DrawColor = null;
 
-            if (figure.BowType > 0)
-            {
-                Texture2D bow = TextureAssets.Projectile[figure.BowType].Value;
-                SpriteEffects effects = figure.Direction == 1 ? SpriteEffects.None : SpriteEffects.FlipVertically;
-                DrawData bowData = new(bow, snapshot.Center + figure.BowOffset + offset - Main.screenPosition, null, color, figure.BowRotation, bow.Size() / 2f, 1f, effects);
-                GameShaders.Armor.Apply(CapturedMirage.MirageShader, Projectile, bowData);
-                bowData.Draw(Main.spriteBatch);
-            }
-
             Main.spriteBatch.End();
+
+            if (withHeld && MirageHeldFrames.FrameAt(figure.Tick) is Rectangle frame)
+            {
+                Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.Camera.Sampler, DepthStencilState.None, Main.Camera.Rasterizer, null, Main.Camera.GameViewMatrix.TransformationMatrix);
+                Main.spriteBatch.Draw(MirageHeldFrames.Atlas, MirageHeldFrames.TopLeftFor(snapshot.Center) + offset - Main.screenPosition, frame, color);
+                Main.spriteBatch.End();
+            }
         }
     }
 
-    public readonly record struct MiragePose(uint Tick, Vector2 Position, float GfxOffY, int Direction, float GravDir, Rectangle HeadFrame, Rectangle BodyFrame, Rectangle LegFrame, float FullRotation, Vector2 FullRotationOrigin, float HeadRotation, float BodyRotation, float LegRotation, Player.CompositeArmData FrontArm, Player.CompositeArmData BackArm, int WingFrame, int BowType, Vector2 BowOffset, float BowRotation)
+    public readonly record struct MiragePose(uint Tick, Vector2 Position, float GfxOffY, int Direction, float GravDir, Rectangle HeadFrame, Rectangle BodyFrame, Rectangle LegFrame, float FullRotation, Vector2 FullRotationOrigin, float HeadRotation, float BodyRotation, float LegRotation, Player.CompositeArmData FrontArm, Player.CompositeArmData BackArm, int WingFrame)
     {
         /// <summary>
         /// Shallow copy. Arrays like armor and the ModPlayer instances are shared with the real player.
@@ -234,13 +237,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
             return copy;
         }
 
-        public static MiragePose Capture(Player player)
-        {
-            Projectile held = player.heldProj >= 0 ? Main.projectile[player.heldProj] : null;
-            bool hasBow = held is { active: true, ModProjectile: HeldBow } && held.owner == player.whoAmI;
-
-            return new MiragePose(Main.GameUpdateCount, player.position, player.gfxOffY, player.direction, player.gravDir, player.headFrame, player.bodyFrame, player.legFrame, player.fullRotation, player.fullRotationOrigin, player.headRotation, player.bodyRotation, player.legRotation, player.compositeFrontArm, player.compositeBackArm, player.wingFrame, hasBow ? held.type : 0, hasBow ? held.Center - player.Center : Vector2.Zero, hasBow ? held.rotation : 0f);
-        }
+        public static MiragePose Capture(Player player) => new MiragePose(Main.GameUpdateCount, player.position, player.gfxOffY, player.direction, player.gravDir, player.headFrame, player.bodyFrame, player.legFrame, player.fullRotation, player.fullRotationOrigin, player.headRotation, player.bodyRotation, player.legRotation, player.compositeFrontArm, player.compositeBackArm, player.wingFrame);
 
         public void ApplyTo(Player player)
         {
@@ -303,7 +300,7 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
     }
 
     /// <summary>
-    /// Must run after held bows set the arm positions.
+    /// Must run after held projectiles set the arm positions.
     /// </summary>
     public class MiragePoseRecorder : ModSystem
     {
@@ -320,8 +317,17 @@ namespace OvermorrowMod.Content.Items.AdventurersGuild.Accessories
         public override bool InstancePerEntity => true;
 
         public uint SpawnTick;
+        public Vector2 SpawnCenter;
+        public Vector2 SpawnVelocity;
+        public float[] SpawnAi;
         public bool IsMirageCopy;
 
-        public override void OnSpawn(Projectile projectile, IEntitySource source) => SpawnTick = Main.GameUpdateCount;
+        public override void OnSpawn(Projectile projectile, IEntitySource source)
+        {
+            SpawnTick = Main.GameUpdateCount;
+            SpawnCenter = projectile.Center;
+            SpawnVelocity = projectile.velocity;
+            SpawnAi = (float[])projectile.ai.Clone();
+        }
     }
 }

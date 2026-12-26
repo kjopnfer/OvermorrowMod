@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
+using System;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
@@ -23,6 +24,14 @@ namespace OvermorrowMod.Content.NPCs
         }
 
         public override void AI() => Lighting.AddLight(Projectile.Center, 0.5f, 0.35f, 0.2f);
+
+        public override bool CanHitPlayer(Player target) => target.statLife > 1;
+
+        public override void ModifyHitPlayer(Player target, ref Player.HurtModifiers modifiers)
+        {
+            int maxHit = 10;
+            modifiers.ModifyHurtInfo += (ref Player.HurtInfo info) => info.Damage = Math.Min(info.Damage, Math.Min(maxHit, target.statLife - 1));
+        }
 
         public override bool PreDraw(ref Color lightColor)
         {

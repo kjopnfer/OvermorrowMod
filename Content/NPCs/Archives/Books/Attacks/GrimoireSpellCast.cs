@@ -1,7 +1,6 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
-using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.NPCs;
 using System;
 using System.Linq;
@@ -70,33 +69,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
         {
             switch (NPC.ModNPC)
             {
-                case BarrierBook:
-                    if (npc.AICounter == 10)
-                    {
-                        SoundEngine.PlaySound(new SoundStyle($"{nameof(OvermorrowMod)}/Sounds/SpellShot")
-                        {
-                            MaxInstances = 0,
-                            PitchVariance = 0.1f,
-                            Volume = 0.75f,
-                            Pitch = -0.5f,
-                        }, NPC.Center);
-
-                        float radius = 500f;
-                        var nearbyHostileEnemies = Main.npc
-                       .Where(enemy => enemy.active &&
-                              !enemy.friendly &&
-                              Vector2.Distance(NPC.Center, enemy.Center) <= radius &&
-                              enemy.whoAmI != NPC.whoAmI &&
-                              enemy.GetGlobalNPC<BarrierNPC>().CanGainBarrier)
-                       .ToList();
-
-                        foreach (NPC enemy in nearbyHostileEnemies)
-                        {
-                            enemy.AddBarrier(50, 100);
-                            Projectile.NewProjectile(NPC.GetSource_FromAI(), enemy.Center, Vector2.Zero, ModContent.ProjectileType<BarrierEffect>(), 1, 1f, Main.myPlayer, ai0: enemy.whoAmI);
-                        }
-                    }
-                    break;
                 case BlasterBook:
                     if (npc.AICounter == 20)
                     {

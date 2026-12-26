@@ -51,6 +51,8 @@ namespace OvermorrowMod.Core.Globals
             BarrierDecayTimer = duration;
         }
 
+        public void ClearBarrier() => BarrierPoints = 0;
+
         public override void ResetEffects(NPC npc)
         {
             if (HasBarrier)

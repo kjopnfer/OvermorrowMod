@@ -4,7 +4,6 @@ using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Biomes;
 using OvermorrowMod.Content.Items.Archives;
-using OvermorrowMod.Content.Misc;
 using OvermorrowMod.Core.NPCs;
 using System;
 using System.Collections.Generic;
@@ -12,7 +11,6 @@ using System.Linq;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
-using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -39,8 +37,6 @@ namespace OvermorrowMod.Content.NPCs.Archives
         private const int SummonPickPool = 3;
 
         private const float KnockbackResist = 0.3f;
-        private const int MiranthChanceNumerator = 3;
-        private const int MiranthChanceDenominator = 4;
 
         private const int SheetColumns = 5;
         private const int SheetRows = 10;
@@ -152,21 +148,12 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public int MissingSummons() => MaxSummons - Summons().Count();
 
-        public List<Vector2> ReachableFloor(int maxTiles)
-        {
-            List<Vector2> floor = TileUtils.FloorSpots(NPC.Bottom, maxTiles, HeadroomTiles);
-            if (CombatOrchestrator.RoomOf(this) is Rectangle room)
-                floor.RemoveAll(spot => !room.Contains((spot - Vector2.UnitY).ToPoint()));
-
-            return floor;
-        }
-
         public void SummonPiece()
         {
             SoundEngine.PlaySound(SoundID.DD2_DarkMageHealImpact with { Pitch = 0.25f, PitchVariance = 0.25f }, NPC.Center);
             if (Main.netMode == NetmodeID.MultiplayerClient) return;
 
-            List<Vector2> floor = ReachableFloor(SummonRangeTiles);
+            List<Vector2> floor = ReachableFloor(NPC.Bottom, SummonRangeTiles, HeadroomTiles);
             List<Vector2> candidates = floor.Where(candidate => Math.Abs(candidate.X - NPC.Center.X) >= MinSummonDistance).ToList();
             if (candidates.Count == 0) candidates = floor.Count > 0 ? floor : new List<Vector2> { NPC.Bottom };
 
@@ -287,7 +274,7 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
         public override void ModifyNPCLoot(NPCLoot npcLoot)
         {
-            npcLoot.Add(new CommonDrop(ModContent.ItemType<MonkeyStoneBlue>(), MiranthChanceDenominator, 1, 1, MiranthChanceNumerator));
+            npcLoot.Add(MonkeyStoneBlue.EliteDrop());
         }
     }
 }

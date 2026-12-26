@@ -23,8 +23,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private float charge;
         private float flash;
+        private int focusFlashTicks;
 
-        private bool Charging => step == Step.Point && timer >= PointAimTick && timer < PointFireTick;
+        private bool Charging => focusing && timer >= PointAimTick;
 
         private void UpdateEffects()
         {
@@ -40,6 +41,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             charge = Charging ? Utils.GetLerpValue(PointAimTick, PointFireTick, timer) : Math.Max(0f, charge - 0.15f);
             flash = Math.Max(0f, flash - 0.08f);
+            if (focusFlashTicks > 0)
+                focusFlashTicks--;
 
             Vector2 head = HeadCenter;
             Lighting.AddLight(head, new Vector3(0.35f, 0.22f, 0.6f) * (1f + charge));

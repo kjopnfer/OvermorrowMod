@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.ModLoader;
+using Terraria.ObjectData;
 
 using OvermorrowMod.Core.WorldGeneration.Procedural.Grid;
 
@@ -412,6 +413,49 @@ namespace OvermorrowMod.Content.Dungeons.Archive
 
                 ClearObjectFootprint(stairX, topY, 4, 4);
                 WorldGen.PlaceObject(stairX, topY, stairCapType);
+            }
+        }
+
+        public override void DecorateArenaRoute(DungeonGrid grid, IReadOnlyDictionary<int, float> progress, Random rand)
+        {
+            const float CracksPerCellAtEntry = 0.3f;
+            const float CracksPerCellAtArena = 2.5f;
+
+            for (int col = 0; col < grid.Cols; col++)
+            {
+                for (int row = 0; row < grid.Rows; row++)
+                {
+                    var slot = grid.GetSlot(col, row);
+                    if (slot.IsEmpty || slot.SubCol != 0 || slot.SubRow != 0 || !progress.TryGetValue(slot.GroupId, out float along)) continue;
+
+                    Point origin = grid.GridToWorld(col, row);
+                    var room = new Rectangle(origin.X, origin.Y, slot.Room.FootprintWidth, slot.Room.FootprintHeight);
+                    float cracks = MathHelper.Lerp(CracksPerCellAtEntry, CracksPerCellAtArena, along) * slot.Room.CellWidth * slot.Room.CellHeight;
+                    ScatterImpactCracks(room, (int)(cracks + rand.NextDouble()), rand);
+                }
+            }
+        }
+
+        private static void ScatterImpactCracks(Rectangle room, int count, Random rand)
+        {
+            const int SpotTries = 10;
+            const double ClusterChance = 0.4;
+            const int ClusterReach = 5;
+
+            int[] crackTypes = [ModContent.TileType<Crack1>(), ModContent.TileType<Crack2>(), ModContent.TileType<Crack3>(), ModContent.TileType<Crack4>()];
+            Point? lastCrack = null;
+            for (int i = 0; i < count; i++)
+            {
+                int type = crackTypes[rand.Next(crackTypes.Length)];
+                TileObjectData size = TileObjectData.GetTileData(type, 0);
+                for (int attempt = 0; attempt < SpotTries; attempt++)
+                {
+                    Point spot = lastCrack is Point near && rand.NextDouble() < ClusterChance ? new Point(near.X + rand.Next(-ClusterReach, ClusterReach + 1), near.Y + rand.Next(-ClusterReach, ClusterReach + 1)) : new Point(rand.Next(room.Left, room.Right - size.Width + 1), rand.Next(room.Top, room.Bottom - size.Height + 1));
+                    if (!room.Contains(new Rectangle(spot.X, spot.Y, size.Width, size.Height)) || !WallCrack.TryPlace(type, spot.X, spot.Y)) continue;
+
+                    lastCrack = spot;
+                    break;
+                }
             }
         }
 

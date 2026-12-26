@@ -90,7 +90,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             public Point CoarseCoord;
             public bool Placed;
             public Point WorldOrigin;
-            public Point SpawnTile;
             public int Zone;
             public readonly Dictionary<LayoutDirection, IDungeonDoor> Doors = new();
         }
@@ -112,6 +111,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         private readonly List<Node> _nodes = new();
         private readonly List<Edge> _edges = new();
         private readonly List<(int Node, Func<GridRoom> Factory)> _extraRooms = new();
+        private readonly List<(IReadOnlyList<int> Candidates, Func<GridRoom> Factory)> _dealtRooms = new();
         private readonly List<(int Node, LayoutDirection Dir, Func<GridRoom> Factory)> _exits = new();
         private int _rootId = -1;
 
@@ -137,6 +137,13 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         public void AddRoom(int node, Func<GridRoom> factory) => _extraRooms.Add((node, factory));
 
         /// <summary>
+        /// Adds a feature room to a random one of <paramref name="candidates"/> whose spine still has room for it
+        /// (<see cref="GridGenerator.SpineHasSpace"/>), picked when the layout is planned. List a dungeon more than once to
+        /// weight it.
+        /// </summary>
+        public void AddRoom(IReadOnlyList<int> candidates, Func<GridRoom> factory) => _dealtRooms.Add((candidates, factory));
+
+        /// <summary>
         /// Places a door to the next biome in <paramref name="node"/>'s dungeon toward <paramref name="dir"/>: a spine end when
         /// <see cref="LayoutDirections.SpineEnd"/> gives one, a fork otherwise.
         /// </summary>
@@ -157,6 +164,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         /// </summary>
         public DungeonPlan[] Plan(Random rand, PlanOptions options)
         {
+            DealRooms(rand);
+
             var seeds = new int[_nodes.Count];
             for (int i = 0; i < seeds.Length; i++)
                 seeds[i] = rand.Next();
@@ -191,10 +200,13 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             AssignCoarseCoords();
             AssignWorldOrigins(worldCenter, plans);
 
+            Point spawn = GridGenerator.SpawnTile(plans[_rootId], _nodes[_rootId].WorldOrigin);
+            Main.spawnTileX = spawn.X;
+            Main.spawnTileY = spawn.Y;
+
             for (int i = 0; i < _nodes.Count; i++)
             {
-                GridGenerator.Render(plans[i], i, _nodes[i].WorldOrigin, rand, out Point spawnTile, out var placements);
-                _nodes[i].SpawnTile = spawnTile;
+                GridGenerator.Render(plans[i], i, _nodes[i].WorldOrigin, rand, out var placements);
 
                 foreach (var kv in placements)
                 {
@@ -239,10 +251,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 exit.PairedDoor = entrance.DoorID;
                 entrance.PairedDoor = exit.DoorID;
             }
-
-            var root = _nodes[_rootId];
-            Main.spawnTileX = root.SpawnTile.X;
-            Main.spawnTileY = root.SpawnTile.Y;
         }
 
         /// <summary>Walks the graph from the root, assigning each dungeon a coarse grid cell by following edge directions.</summary>
@@ -499,6 +507,17 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 if (ends.Count(e => e < 0) > 1 || ends.Count(e => e > 0) > 1)
                     Terraria.ModLoader.Logging.PublicLogger.Warn($"OvermorrowDungeon: dungeon {i} has more than one door at the same spine end; the extras become forks or spine rooms.");
             }
+        }
+
+        private void DealRooms(Random rand)
+        {
+            foreach (var (candidates, factory) in _dealtRooms)
+            {
+                var open = candidates.Where(node => GridGenerator.SpineHasSpace(_nodes[node].Content, DoorDirectionsFor(node), ExtraRoomsFor(node).Append(factory), ExitsFor(node))).ToList();
+                if (open.Count == 0) throw new InvalidOperationException($"No dungeon among {string.Join(", ", candidates.Distinct())} has spine room for {factory().GetType().Name}.");
+                _extraRooms.Add((open[rand.Next(open.Count)], factory));
+            }
+            _dealtRooms.Clear();
         }
 
         /// <summary>The extra feature rooms assigned to a dungeon.</summary>

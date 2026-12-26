@@ -58,7 +58,8 @@ namespace OvermorrowMod.Content.Misc
         private const int WaveDelayTicks = 90;
         private const float WaveBookChance = 0.35f;
         private int elitesSpawned;
-        private int MaxElites => Tier?.MaxElites ?? 1;
+        private bool bringsFeature;
+        private int MaxElites => (Tier?.MaxElites ?? 1) - (bringsFeature ? 1 : 0);
 
         private const int TelegraphDuration = 70;
         private int telegraphTimer = 0;
@@ -642,6 +643,9 @@ namespace OvermorrowMod.Content.Misc
             if (left == null || right == null) return;
 
             currentWave++;
+            if (currentWave == 1)
+                bringsFeature = Tier is SummonTier tier && Main.rand.NextFloat() < tier.FeatureChance;
+
             waveDelayTimer = 0;
             spawnedNPCs.Clear();
             embeddedTicks.Clear();
@@ -659,8 +663,20 @@ namespace OvermorrowMod.Content.Misc
             else
             {
                 int playerX = (int)(Main.LocalPlayer.Center.X / 16);
-                foreach (int tileX in WaveSpawnColumns(playerX, leftDoorX + MinTilesFromDoor, rightDoorX - MinTilesFromDoor))
-                    QueueSpawn(PickWaveEnemy(), tileX, floorRow, tileX < playerX ? 1 : -1);
+                int minX = leftDoorX + MinTilesFromDoor;
+                int maxX = rightDoorX - MinTilesFromDoor;
+                List<int> columns = WaveSpawnColumns(playerX, minX, maxX);
+                SpawnPool pool = ArchiveSpawnPool.GroundPoolFor(Zone);
+                float distance = Tier.HasValue ? 0f : SpawnDistance.Fraction(new Point(midX, floorRow));
+                int featureIndex = bringsFeature && currentWave == Waves ? Main.rand.Next(columns.Count) : -1;
+
+                List<int> types = new(columns.Count);
+                for (int i = 0; i < columns.Count; i++)
+                    types.Add(i == featureIndex ? pool.SummonFeature : PickWaveEnemy(pool, distance));
+                PlaceSupportsBesideAllies(types, columns, playerX, minX, maxX);
+
+                for (int i = 0; i < columns.Count; i++)
+                    QueueSpawn(types[i], columns[i], floorRow, columns[i] < playerX ? 1 : -1);
             }
 
             telegraphTimer = TelegraphDuration;
@@ -685,18 +701,40 @@ namespace OvermorrowMod.Content.Misc
             return columns;
         }
 
-        private int PickWaveEnemy()
+        private static void PlaceSupportsBesideAllies(List<int> types, List<int> columns, int playerX, int minX, int maxX)
         {
-            SpawnPool pool = ArchiveSpawnPool.GroundPoolFor(Zone);
+            int supportType = ModContent.NPCType<BarrierBook>();
+            int allyIndex = types.FindIndex(type => type != supportType);
+            int besideTiles = 3;
+
+            for (int i = 0; i < types.Count; i++)
+            {
+                if (types[i] != supportType) continue;
+
+                if (allyIndex < 0)
+                {
+                    types[i] = ModContent.NPCType<ArchiveRat>();
+                    allyIndex = i;
+                    continue;
+                }
+
+                int awayFromPlayer = columns[allyIndex] < playerX ? -1 : 1;
+                columns[i] = System.Math.Clamp(columns[allyIndex] + awayFromPlayer * besideTiles, minX, maxX);
+            }
+        }
+
+        private int PickWaveEnemy(SpawnPool pool, float distance)
+        {
             float eliteChance = Tier?.EliteChance ?? pool.WaveEliteChance;
             if (elitesSpawned < MaxElites && Main.rand.NextFloat() < eliteChance)
             {
                 elitesSpawned++;
-                return SpawnPool.PickWeighted(pool.Elites, Main.rand.NextDouble()).NpcType;
+                List<PoolEntry> elites = Tier.HasValue ? pool.Elites.FindAll(e => e.NpcType != pool.SummonFeature) : pool.Elites;
+                return SpawnPool.PickWeighted(elites, Main.rand.NextDouble(), distance).NpcType;
             }
 
             if (Main.rand.NextFloat() < WaveBookChance)
-                return SpawnPool.PickWeighted(ArchiveSpawnPool.WallPool.Entries, Main.rand.NextDouble()).NpcType;
+                return SpawnPool.PickWeighted(ArchiveSpawnPool.WallPool.Entries, Main.rand.NextDouble(), distance).NpcType;
             return ModContent.NPCType<ArchiveRat>();
         }
 

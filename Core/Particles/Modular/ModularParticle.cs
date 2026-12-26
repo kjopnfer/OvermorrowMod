@@ -34,6 +34,12 @@ namespace OvermorrowMod.Core.Particles.Modular
             particle.color = state.Color;
             particle.alpha = state.Alpha;
 
+            if (spec.Becomes != null && !state.Dead && state.Velocity.Length() < spec.BecomesBelowSpeed)
+            {
+                state.Dead = true;
+                ParticleEmitter.EmitWorldOne(spec.Becomes, state.Position, state.Velocity);
+            }
+
             if (state.Dead) particle.Kill();
         }
 

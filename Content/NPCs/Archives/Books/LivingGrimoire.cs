@@ -263,6 +263,11 @@ namespace OvermorrowMod.Content.NPCs.Archives
 
                     AnimateWings();
                     break;
+                case AttackState attackState when attackState.currentSubstate is BarrierWard:
+                    drawRuneCircle = true;
+                    yFrame = AICounter <= 6 ? 9 : 10;
+                    AnimateWings();
+                    break;
             }
         }
 

@@ -58,6 +58,11 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
 
         public int ZoneOf(GridSlot slot) => BorderZones.TryGetValue(slot.GroupId, out int zone) ? zone : Zone;
 
+        /// <summary>
+        /// Rooms (by group id) on the shortest walk from the entry to the arena, with how far along that walk each one is (0 to 1).
+        /// </summary>
+        public Dictionary<int, float> ArenaRoute = new();
+
         public int FootprintWidth => (BoundsMax.X - BoundsMin.X) * DungeonGrid.HorizontalSpacing + DungeonGrid.CellTileWidth + StoneMarginX * 2;
         public int FootprintHeight => (BoundsMax.Y - BoundsMin.Y) * DungeonGrid.VerticalSpacing + DungeonGrid.CellTileHeight + StoneMarginY * 2;
     }
@@ -124,7 +129,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             _placedRooms = new List<Func<GridRoom>[]>(placedRooms);
             _spineRequiredRooms = new List<Func<GridRoom>>(requiredRooms);
             if (extraRequiredRooms != null) _spineRequiredRooms.AddRange(extraRequiredRooms);
-            if (_spineRequiredRooms.Any(factory => factory().IsArena) && _placedRooms.FirstOrDefault(slot => slot.Any(factory => factory().IsWaypoint)) is { } waypointSlot)
+            if (WaypointSlot(_spineRequiredRooms, _placedRooms) is { } waypointSlot)
             {
                 _placedRooms.Remove(waypointSlot);
                 _spineRequiredRooms.Add(waypointSlot.First(factory => factory().IsWaypoint));
@@ -159,18 +164,9 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             var required = content.RequiredRooms;
             var placed = content.RequiredRoomChoices.Select(choices => choices.Skip(rand.Next(choices.Length)).Concat(choices).Distinct().ToArray()).ToList();
 
-            var rooms = new List<Func<GridRoom>>();
-            if (extraRequiredRooms != null) rooms.AddRange(extraRequiredRooms);
-            var plannedExits = new List<(LayoutDirection Dir, Func<GridRoom> Factory)>();
+            var (rooms, plannedExits) = SplitExits(doorDirections, extraRequiredRooms, exits);
             var dirs = doorDirections.Concat(exits.Select(e => e.Dir)).ToList();
             bool hasSpawn = rooms.Any(factory => factory().IsSpawnRoom);
-            foreach (var exit in exits)
-            {
-                int end = exit.Dir.SpineEnd(dirs, hasSpawn);
-                bool endTaken = end != 0 && doorDirections.Concat(plannedExits.Select(e => e.Dir)).Any(dir => dir.SpineEnd(dirs, hasSpawn) == end);
-                if (endTaken) rooms.Add(exit.Factory);
-                else plannedExits.Add(exit);
-            }
 
             DungeonPlan plan = null;
             for (int attempt = 0; attempt < ExitPlanAttempts && plan == null; attempt++)
@@ -187,6 +183,73 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         }
 
         private const int ExitPlanAttempts = 3;
+
+        /// <returns>
+        /// The spine rooms: <paramref name="extraRooms"/> plus every exit whose spine end a door already takes. Also the exits
+        /// left to build as doors.
+        /// </returns>
+        private static (List<Func<GridRoom>> Rooms, List<(LayoutDirection Dir, Func<GridRoom> Factory)> Exits) SplitExits(IReadOnlyCollection<LayoutDirection> doorDirections, IEnumerable<Func<GridRoom>> extraRooms, IReadOnlyList<(LayoutDirection Dir, Func<GridRoom> Factory)> exits)
+        {
+            var rooms = new List<Func<GridRoom>>();
+            if (extraRooms != null) rooms.AddRange(extraRooms);
+            var plannedExits = new List<(LayoutDirection Dir, Func<GridRoom> Factory)>();
+            var dirs = doorDirections.Concat(exits.Select(e => e.Dir)).ToList();
+            bool hasSpawn = rooms.Any(factory => factory().IsSpawnRoom);
+            foreach (var exit in exits)
+            {
+                int end = exit.Dir.SpineEnd(dirs, hasSpawn);
+                bool endTaken = end != 0 && doorDirections.Concat(plannedExits.Select(e => e.Dir)).Any(dir => dir.SpineEnd(dirs, hasSpawn) == end);
+                if (endTaken) rooms.Add(exit.Factory);
+                else plannedExits.Add(exit);
+            }
+            return (rooms, plannedExits);
+        }
+
+        private static Func<GridRoom>[] WaypointSlot(IEnumerable<Func<GridRoom>> spineRooms, IEnumerable<Func<GridRoom>[]> placedSlots) => spineRooms.Any(factory => factory().IsArena) ? placedSlots.FirstOrDefault(slot => slot.Any(factory => factory().IsWaypoint)) : null;
+
+        private static bool HubShaped(bool marchesDown, bool doorAtStart, bool doorAtEnd, IEnumerable<LayoutDirection> forkDirs) => !marchesDown && doorAtStart != doorAtEnd && forkDirs.Any(d => d.Delta().Y > 0);
+
+        private static (int Start, int End) SpineEndColumns(int gridCols) => (ForkHeadroom + EdgeBorder, gridCols - 1 - EdgeBorder - ForkHeadroom);
+
+        /// <summary>
+        /// Whether a west-to-east spine has the columns <see cref="CurveMarch.FitTargets"/> needs for every room it must hold,
+        /// with <paramref name="extraRooms"/> added and the most void strips the content rolls. A top-to-bottom switchback
+        /// spreads its rooms over rows and has no such limit.
+        /// </summary>
+        public static bool SpineHasSpace(DungeonContent content, IReadOnlyCollection<LayoutDirection> doorDirections, IEnumerable<Func<GridRoom>> extraRooms, IReadOnlyList<(LayoutDirection Dir, Func<GridRoom> Factory)> exits)
+        {
+            var (rooms, plannedExits) = SplitExits(doorDirections, extraRooms, exits);
+            var spine = content.RequiredRooms.Concat(rooms).ToList();
+            if (WaypointSlot(spine, content.RequiredRoomChoices) is { } waypointSlot) spine.Add(waypointSlot.First(factory => factory().IsWaypoint));
+            var onSpine = spine.Select(factory => factory()).ToList();
+
+            var dirs = doorDirections.Concat(exits.Select(e => e.Dir)).ToList();
+            bool hasSpawn = rooms.Any(factory => factory().IsSpawnRoom);
+            if (LayoutDirections.MarchesDown(dirs, hasSpawn)) return true;
+
+            bool doorAtStart = dirs.Any(dir => dir.SpineEnd(dirs, hasSpawn) < 0);
+            bool doorAtEnd = dirs.Any(dir => dir.SpineEnd(dirs, hasSpawn) > 0);
+            var spawnRoom = onSpine.FirstOrDefault(room => room.IsSpawnRoom);
+            var junction = onSpine.FirstOrDefault(room => room.IsHubJunction);
+            bool hub = HubShaped(false, doorAtStart, doorAtEnd, doorDirections.Where(dir => dir.SpineEnd(dirs, hasSpawn) == 0)) && spawnRoom != null && junction != null;
+
+            var (startCol, endCol) = SpineEndColumns(content.Cols + 2 * ForkHeadroom);
+            if (hub)
+            {
+                onSpine.Remove(spawnRoom);
+                onSpine.Remove(junction);
+                if (doorAtEnd) startCol += JunctionColumns;
+                else endCol -= JunctionColumns;
+            }
+
+            var startExit = plannedExits.FirstOrDefault(e => e.Dir.SpineEnd(dirs, hasSpawn) < 0);
+            GridRoom startDoor = hub && doorAtEnd ? junction : startExit.Factory != null ? startExit.Factory() : doorAtStart ? content.CreateDoor(true) : content.CreateFiller(true);
+            int freeColumns = endCol - (startCol + startDoor.CellWidth - 1) - 1;
+
+            int columnsPerStrip = content.VoidStripWidth + 2 * DungeonGrid.PlacedRoomVoidClearance - CurveMarch.MinLegColumns;
+            int neededColumns = onSpine.Sum(room => room.CellWidth) + (onSpine.Count + 1) * CurveMarch.MinLegColumns + content.MaxVoidStrips * columnsPerStrip;
+            return neededColumns <= freeColumns;
+        }
 
         /// <param name="dropMayFail">
         /// Whether a door below a spawn room whose drop doesn't fit fails the plan; otherwise it becomes a fork door.
@@ -224,7 +287,7 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             // junction to the door below.
             var requestedRooms = _spineRequiredRooms.Select(factory => new[] { factory }).Concat(_placedRooms).Select(slot => slot.Select(factory => factory().GetType()).ToArray()).ToList();
             Func<GridRoom> spawnFactory = null, junctionFactory = null;
-            if (!_marchesDown && doorAtStart != doorAtEnd && forkDirs.Any(d => d.Delta().Y > 0))
+            if (HubShaped(_marchesDown, doorAtStart, doorAtEnd, forkDirs))
             {
                 spawnFactory = _spineRequiredRooms.FirstOrDefault(f => f().IsSpawnRoom);
                 junctionFactory = _spineRequiredRooms.FirstOrDefault(f => f().IsHubJunction);
@@ -340,8 +403,9 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                     baseRow = rand.Next(doorRowMin, doorRowMax + 1);
                     startRow = ClampRow(baseRow + rand.Next(-MaxDoorRowOffset, MaxDoorRowOffset + 1), gridRows);
                     endRow = ClampRow(baseRow + rand.Next(-MaxDoorRowOffset, MaxDoorRowOffset + 1), gridRows);
-                    start = new Point(ForkHeadroom + EdgeBorder, startRow);
-                    endTarget = new Point(gridCols - 1 - EdgeBorder - ForkHeadroom, endRow);
+                    var (startCol, endCol) = SpineEndColumns(gridCols);
+                    start = new Point(startCol, startRow);
+                    endTarget = new Point(endCol, endRow);
                 }
 
                 if (hub)
@@ -691,7 +755,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             PlaceInlineTreasureDoors(grid, spawnAnchor, rand);
             _stats.TreasureDoors = grid.CountPlacements(RoomType.TreasureDoor);
 
-            var borderZones = AssignBorderZones(grid, doorAnchors, spawnRoomAnchor, zone, doorZones);
+            var borderZones = AssignBorderZones(grid, doorAnchors, spawnRoomAnchor, zone, doorZones, rand);
+            var arenaRoute = _walkOrigin is Point entry ? ArenaRoute(grid, entry) : new Dictionary<int, float>();
 
             stopwatch.Stop();
             _stats.ElapsedMs = stopwatch.ElapsedMilliseconds;
@@ -768,14 +833,23 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 Stats = _stats,
                 Zone = zone,
                 BorderZones = borderZones,
+                ArenaRoute = arenaRoute,
             };
+        }
+
+        private static Point GridOrigin(DungeonPlan plan, Point worldOrigin) => new(worldOrigin.X + DungeonPlan.StoneMarginX - plan.BoundsMin.X * DungeonGrid.HorizontalSpacing, worldOrigin.Y + DungeonPlan.StoneMarginY - plan.BoundsMin.Y * DungeonGrid.VerticalSpacing);
+
+        public static Point SpawnTile(DungeonPlan plan, Point worldOrigin)
+        {
+            Point origin = GridOrigin(plan, worldOrigin);
+            return new Point(origin.X + plan.SpawnAnchor.X * DungeonGrid.HorizontalSpacing + DungeonGrid.CellTileWidth / 2, origin.Y + plan.SpawnAnchor.Y * DungeonGrid.VerticalSpacing + DungeonGrid.CellTileHeight - 4);
         }
 
         /// <summary>
         /// Paints a planned dungeon into the world at <paramref name="worldOrigin"/> (the
-        /// top-left of its footprint), then resolves the spawn tile and the door placements.
+        /// top-left of its footprint), then resolves the door placements.
         /// </summary>
-        public static void Render(DungeonPlan plan, int dungeonIndex, Point worldOrigin, Random rand, out Point spawnTile, out Dictionary<LayoutDirection, DoorPlacement> doors)
+        public static void Render(DungeonPlan plan, int dungeonIndex, Point worldOrigin, Random rand, out Dictionary<LayoutDirection, DoorPlacement> doors)
         {
             var grid = plan.Grid;
             var content = plan.Content;
@@ -784,10 +858,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             float baseDensity = content.BaseDensity;
             float eliteChance = content.EliteChance;
             DungeonPalette PaletteOf(GridSlot slot) => content.ZonePalette(plan.ZoneOf(slot));
-            int marginX = DungeonPlan.StoneMarginX;
-            int marginY = DungeonPlan.StoneMarginY;
 
-            grid.Origin = new Point(worldOrigin.X + marginX - plan.BoundsMin.X * DungeonGrid.HorizontalSpacing, worldOrigin.Y + marginY - plan.BoundsMin.Y * DungeonGrid.VerticalSpacing);
+            grid.Origin = GridOrigin(plan, worldOrigin);
 
             ushort fill = (ushort)fillTileType;
             for (int x = 0; x < plan.FootprintWidth; x++)
@@ -829,6 +901,8 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
                 }
             }
 
+            content.DecorateArenaRoute(grid, plan.ArenaRoute, rand);
+
             WriteGapCheck(grid, dungeonIndex);
 
             var allSlots = new List<SpawnSlot>();
@@ -849,9 +923,6 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
             allSlots.RemoveAll(s => System.Math.Abs(s.GridCoord.X - spawnGrid.X) <= StartRoomSpawnBuffer && System.Math.Abs(s.GridCoord.Y - spawnGrid.Y) <= StartRoomSpawnBuffer);
 
             EncounterSelector.Run(allSlots, content.SpawnBindingsFor, cellLocalBindings, baseDensity, eliteChance, rand);
-
-            Point spawnCellOrigin = grid.GridToWorld(plan.SpawnAnchor.X, plan.SpawnAnchor.Y);
-            spawnTile = new Point(spawnCellOrigin.X + DungeonGrid.CellTileWidth / 2, spawnCellOrigin.Y + DungeonGrid.CellTileHeight - 4);
 
             doors = new Dictionary<LayoutDirection, DoorPlacement>();
             foreach (var kv in plan.DoorAnchors)
@@ -1111,45 +1182,109 @@ namespace OvermorrowMod.Core.WorldGeneration.Procedural.Grid
         }
 
         /// <summary>
-        /// Share of the walk from the spawn to a door within which rooms take the zone beyond that door.
-        /// </summary>
-        private const double SpawnBorderShare = 0.25;
-
-        /// <summary>
         /// Rooms' walk from a door within which rooms take the zone beyond it, in a dungeon without a spawn room.
         /// </summary>
         private const int BorderRooms = 3;
 
-        /// <summary>
-        /// Gives the rooms near each door into a dungeon of another zone that zone: within <see cref="SpawnBorderShare"/>
-        /// of the spawn's walk to the door, or <see cref="BorderRooms"/> rooms' walk without a spawn room. Distances are
-        /// walks through the dungeon with dead-end branches left out, so a dead end keeps the dungeon's own zone. A room
-        /// near two such doors takes the nearer one's zone.
-        /// </summary>
         /// <returns>
-        /// The zone of each border room, by group id.
+        /// The zone of each room that takes the zone beyond one of the doors, by group id.
         /// </returns>
-        private static Dictionary<int, int> AssignBorderZones(DungeonGrid grid, Dictionary<LayoutDirection, Point> doorAnchors, Point? spawnRoomAnchor, int zone, IReadOnlyDictionary<LayoutDirection, int> doorZones)
+        private static Dictionary<int, int> AssignBorderZones(DungeonGrid grid, Dictionary<LayoutDirection, Point> doorAnchors, Point? spawnRoomAnchor, int zone, IReadOnlyDictionary<LayoutDirection, int> doorZones, Random rand)
+        {
+            if (doorZones == null) return new Dictionary<int, int>();
+            return spawnRoomAnchor is Point spawn ? RouteBorderZones(grid, doorAnchors, spawn, zone, doorZones, rand) : DoorBorderZones(grid, doorAnchors, zone, doorZones);
+        }
+
+        /// <summary>
+        /// Colors each door's shortest walk from the spawn, leaving out rooms also on the walk to a door of another zone.
+        /// The color starts right after the first fork on that walk, or at a random share of the walk before the door if
+        /// that comes first.
+        /// </summary>
+        private static Dictionary<int, int> RouteBorderZones(DungeonGrid grid, Dictionary<LayoutDirection, Point> doorAnchors, Point spawn, int zone, IReadOnlyDictionary<LayoutDirection, int> doorZones, Random rand)
+        {
+            const float MinLeadShare = 0.5f;
+            const float MaxLeadShare = 0.7f;
+
+            var fromSpawn = WalkTiles(grid, spawn);
+            var links = grid.GroupLinks();
+            var routes = doorAnchors.Where(door => fromSpawn.ContainsKey(door.Value)).Select(door => (Zone: doorZones[door.Key], Door: door.Value, Groups: ShortestRouteGroups(grid, fromSpawn, door.Value))).ToList();
+
+            var zones = new Dictionary<int, int>();
+            foreach (var route in routes)
+            {
+                if (route.Zone == zone) continue;
+
+                var own = route.Groups.Where(group => !routes.Any(other => other.Zone != route.Zone && other.Groups.ContainsKey(group.Key))).OrderBy(group => group.Value).ToList();
+                bool IsFork(int group) => links[group].Any(neighbor => !route.Groups.ContainsKey(neighbor));
+                bool FollowsFork(int group, int walk) => links[group].Any(neighbor => route.Groups.TryGetValue(neighbor, out int neighborWalk) && neighborWalk < walk && IsFork(neighbor));
+
+                int length = fromSpawn[route.Door];
+                int start = length - (int)(length * MathHelper.Lerp(MinLeadShare, MaxLeadShare, (float)rand.NextDouble()));
+                foreach (var (group, walk) in own)
+                {
+                    if (walk >= start) break;
+                    if (FollowsFork(group, walk))
+                    {
+                        start = walk;
+                        break;
+                    }
+                }
+
+                foreach (var (group, walk) in own)
+                    if (walk >= start) zones[group] = route.Zone;
+            }
+            return zones;
+        }
+
+        /// <summary>
+        /// Gives the rooms within <see cref="BorderRooms"/> rooms' walk of each door into a dungeon of another zone that
+        /// zone, walking only through rooms on loops or routes between doors so a dead end keeps the dungeon's own zone.
+        /// A room near two such doors takes the nearer one's zone.
+        /// </summary>
+        private static Dictionary<int, int> DoorBorderZones(DungeonGrid grid, Dictionary<LayoutDirection, Point> doorAnchors, int zone, IReadOnlyDictionary<LayoutDirection, int> doorZones)
         {
             var nearest = new Dictionary<int, (int Tiles, int Zone)>();
-            if (doorZones == null) return new Dictionary<int, int>();
-
-            var keep = doorAnchors.Values.ToList();
-            if (spawnRoomAnchor.HasValue) keep.Add(spawnRoomAnchor.Value);
-            var routeGroups = RouteGroups(grid, keep);
+            var routeGroups = RouteGroups(grid, doorAnchors.Values.ToList());
             foreach (var (dir, door) in doorAnchors)
             {
                 if (!doorZones.TryGetValue(dir, out int doorZone) || doorZone == zone) continue;
-                var tiles = WalkTiles(grid, door, routeGroups);
-                int reach = spawnRoomAnchor.HasValue && tiles.TryGetValue(spawnRoomAnchor.Value, out int spawnTiles) ? (int)(spawnTiles * SpawnBorderShare) : BorderRooms * DungeonGrid.HorizontalSpacing;
-                foreach (var (cell, walk) in tiles)
+                foreach (var (cell, walk) in WalkTiles(grid, door, routeGroups))
                 {
-                    if (walk > reach) continue;
+                    if (walk > BorderRooms * DungeonGrid.HorizontalSpacing) continue;
                     int group = grid.GetSlot(cell.X, cell.Y).GroupId;
                     if (!nearest.TryGetValue(group, out var current) || walk < current.Tiles) nearest[group] = (walk, doorZone);
                 }
             }
             return nearest.ToDictionary(kv => kv.Key, kv => kv.Value.Zone);
+        }
+
+        private static Dictionary<int, float> ArenaRoute(DungeonGrid grid, Point entry)
+        {
+            var fromEntry = WalkTiles(grid, entry);
+            var arenaCells = fromEntry.Keys.Where(cell => grid.GetSlot(cell.X, cell.Y).Room.IsArena).ToList();
+            if (arenaCells.Count == 0) return new Dictionary<int, float>();
+
+            Point arenaEnd = arenaCells.MinBy(cell => fromEntry[cell]);
+            float length = fromEntry[arenaEnd];
+            return ShortestRouteGroups(grid, fromEntry, arenaEnd).ToDictionary(group => group.Key, group => group.Value / length);
+        }
+
+        /// <summary>
+        /// The rooms (by group id) on any shortest walk from the origin of <paramref name="fromStart"/> to <paramref name="end"/>,
+        /// each with its walk from that origin.
+        /// </summary>
+        private static Dictionary<int, int> ShortestRouteGroups(DungeonGrid grid, Dictionary<Point, int> fromStart, Point end)
+        {
+            var toEnd = WalkTiles(grid, end);
+            int length = fromStart[end];
+            var groups = new Dictionary<int, int>();
+            foreach (var (cell, walk) in fromStart)
+            {
+                if (!toEnd.TryGetValue(cell, out int rest) || walk + rest != length) continue;
+                int group = grid.GetSlot(cell.X, cell.Y).GroupId;
+                if (!groups.TryGetValue(group, out int best) || walk < best) groups[group] = walk;
+            }
+            return groups;
         }
 
         /// <summary>

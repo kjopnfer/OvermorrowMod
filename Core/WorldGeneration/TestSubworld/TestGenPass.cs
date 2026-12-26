@@ -63,7 +63,7 @@ namespace OvermorrowMod.Core.WorldGeneration.TestSubworld
             {
                 var sw = System.Diagnostics.Stopwatch.StartNew();
                 var layout = CreateLayout(rand);
-                Main.LocalPlayer.GetModPlayer<DivinationPlayer>().AddForetoldRoom(layout, rand);
+                Main.LocalPlayer.GetModPlayer<DivinationPlayer>().AddForetoldRoom(layout);
                 layout.Build(new Point(centerX, centerY), rand);
 
                 sw.Stop();

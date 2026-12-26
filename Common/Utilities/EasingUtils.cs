@@ -114,6 +114,11 @@ namespace OvermorrowMod.Common.Utilities
             }
         }
 
+        public static float EaseInOutSine(float x)
+        {
+            return -(MathF.Cos(MathF.PI * x) - 1f) / 2f;
+        }
+
         public static float EaseInOutCubic(float x)
         {
             return x < 0.5f

@@ -26,11 +26,11 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             _ => throw new ArgumentOutOfRangeException(nameof(room)),
         };
 
-        public void AddForetoldRoom(DungeonLayout layout, Random rand)
+        public void AddForetoldRoom(DungeonLayout layout)
         {
             if (Foretold is not ForetoldRoom room) return;
 
-            layout.AddRoom(rand.Next(layout.Contents.Count()), () =>
+            layout.AddRoom(Enumerable.Range(0, layout.Contents.Count()).ToList(), () =>
             {
                 GridRoom foretold = Create(room);
                 foretold.RevealedOnMap = true;
