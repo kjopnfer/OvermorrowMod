@@ -84,6 +84,7 @@ namespace OvermorrowMod.Core.UI.Shop
         }
 
         private readonly ShopSpeech speech = new();
+        private int shopkeeper;
         private string shopkeeperName;
         private string intro;
         private int phaseTicks;
@@ -98,6 +99,8 @@ namespace OvermorrowMod.Core.UI.Shop
         private Point lastMouse;
 
         internal static string Text(string key, params object[] args) => Language.GetTextValue(LocalizationPath.UI + "Shop." + key, args);
+
+        public ShopMood FaceFor(NPC npc) => phase is Phase.Shopping or Phase.Leaving && npc.whoAmI == shopkeeper ? speech.Mood : ShopMood.Neutral;
 
         public override void Update(GameTime gameTime)
         {
@@ -114,7 +117,8 @@ namespace OvermorrowMod.Core.UI.Shop
 
         private void Greet()
         {
-            NPC npc = Main.npc[Main.LocalPlayer.talkNPC];
+            shopkeeper = Main.LocalPlayer.talkNPC;
+            NPC npc = Main.npc[shopkeeper];
             Stall = ((CartShopkeeper)npc.ModNPC).Stall;
             shopkeeperName = npc.GivenOrTypeName;
             intro = CartShopkeeper.RandomLine("Intro");
@@ -205,8 +209,8 @@ namespace OvermorrowMod.Core.UI.Shop
             ShopEvent.Hover => rarity switch
             {
                 Rarity.Common => ShopMood.Bored,
-                Rarity.Epic or Rarity.Legendary => ShopMood.Excited,
-                _ => ShopMood.Neutral,
+                Rarity.Rare => ShopMood.Curious,
+                _ => ShopMood.Excited,
             },
             ShopEvent.Sell => rarity >= Rarity.Epic ? ShopMood.Excited : ShopMood.Happy,
             ShopEvent.Buy or ShopEvent.Buyback => ShopMood.Happy,
@@ -316,8 +320,7 @@ namespace OvermorrowMod.Core.UI.Shop
             spriteBatch.Draw(panelTexture, panelCenter, null, Color.White * 0.92f, 0f, panelTexture.Size() / 2f, new Vector2(1.15f, 1f), SpriteEffects.None, 0f);
 
             Rectangle inner = Utils.CenteredRectangle(panelCenter, new Vector2(540, 200));
-            Texture2D portrait = ModContent.Request<Texture2D>(AssetDirectory.NPCs + "ShopCart").Value;
-            spriteBatch.Draw(portrait, new Vector2(inner.Left + 95, panelCenter.Y), null, Color.White, 0f, portrait.Size() / 2f, 0.8f, SpriteEffects.None, 0f);
+            CartShopkeeper.DrawCart(spriteBatch, new Vector2(inner.Left + 95, panelCenter.Y), 0.8f, Color.White, SpriteEffects.None, ShopMood.Neutral);
 
             int textX = inner.Left + 190;
             Utils.DrawBorderString(spriteBatch, shopkeeperName, new Vector2(textX, inner.Top + 20), new Color(255, 220, 130), 1.05f);
@@ -361,13 +364,13 @@ namespace OvermorrowMod.Core.UI.Shop
             Rectangle content = panel;
             content.Inflate(-28, -28);
 
-            Rectangle portrait = new(content.X, content.Y, 160, 146);
+            Rectangle portrait = new(content.X, content.Y, 188, 160);
             DrawPortrait(spriteBatch, portrait, alpha);
             DrawSpeech(spriteBatch, new Rectangle(portrait.Right + 16, content.Y, content.Right - portrait.Right - 16, portrait.Height), alpha, interactive);
 
             int waresY = portrait.Bottom + 14;
             Ledger.DrawText(spriteBatch, Text("Wares").ToUpperInvariant(), new Vector2(content.X, waresY), Ledger.GoldColor * alpha, 0.9f);
-            DrawCards(spriteBatch, new Rectangle(content.X, waresY + 28, content.Width, 178), alpha, interactive);
+            DrawCards(spriteBatch, new Rectangle(content.X, waresY + 28, content.Width, 170), alpha, interactive);
 
             Rectangle sellSlot = new(content.X, content.Bottom - 56, 56, 56);
             Ledger.DrawText(spriteBatch, Text("Sell").ToUpperInvariant(), new Vector2(content.X, sellSlot.Y - 26), Ledger.GoldColor * alpha, 0.9f);
@@ -403,22 +406,7 @@ namespace OvermorrowMod.Core.UI.Shop
         private void DrawPortrait(SpriteBatch spriteBatch, Rectangle box, float alpha)
         {
             DrawCell(spriteBatch, box, Ledger.DarkSilverColor, alpha);
-
-            Texture2D portrait = ModContent.Request<Texture2D>(AssetDirectory.NPCs + "ShopCart").Value;
-            float scale = Math.Min((box.Width - 16f) / portrait.Width, (box.Height - 16f) / portrait.Height);
-            float t = speech.MoodTicks;
-            float settle = Math.Max(0f, 1f - t / 30f);
-
-            (Vector2 offset, float rotation) = speech.Mood switch
-            {
-                ShopMood.Happy or ShopMood.Excited => (new Vector2(0f, -MathF.Abs(MathF.Sin(t * 0.25f)) * 10f * settle), 0f),
-                ShopMood.Annoyed => (new Vector2(MathF.Sin(t * 1.2f) * 6f * settle, 0f), 0f),
-                ShopMood.Bored => (new Vector2(0f, 5f), 0.035f),
-                ShopMood.Sly => (new Vector2(-4f, 0f), -0.09f),
-                _ => (new Vector2(0f, MathF.Sin(t * 0.045f) * 2f), 0f),
-            };
-
-            spriteBatch.Draw(portrait, box.Center.ToVector2() + offset, null, Color.White * alpha, rotation, portrait.Size() / 2f, scale, SpriteEffects.None, 0f);
+            CartShopkeeper.DrawCart(spriteBatch, box.Center.ToVector2(), 1f, Color.White * alpha, SpriteEffects.None, speech.Mood);
         }
 
         private void DrawSpeech(SpriteBatch spriteBatch, Rectangle area, float alpha, bool interactive)

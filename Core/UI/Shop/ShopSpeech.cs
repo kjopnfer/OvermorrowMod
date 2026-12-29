@@ -7,6 +7,7 @@ namespace OvermorrowMod.Core.UI.Shop
     {
         Neutral,
         Bored,
+        Curious,
         Excited,
         Happy,
         Annoyed,
@@ -27,8 +28,6 @@ namespace OvermorrowMod.Core.UI.Shop
 
         public ShopMood Mood { get; private set; }
 
-        public int MoodTicks { get; private set; }
-
         public int Shown => (int)shown;
 
         public bool Typing => shown < Line.Length;
@@ -40,7 +39,6 @@ namespace OvermorrowMod.Core.UI.Shop
             Line = text;
             shown = 0f;
             Mood = mood;
-            MoodTicks = 0;
             holdTicks = hold ? HoldTicks : 0;
             SoundEngine.PlaySound(TypeSound);
         }
@@ -49,7 +47,6 @@ namespace OvermorrowMod.Core.UI.Shop
 
         public void Update()
         {
-            MoodTicks++;
             if (Typing) shown = Math.Min(Line.Length, shown + CharactersPerTick);
             else if (holdTicks > 0) holdTicks--;
         }
