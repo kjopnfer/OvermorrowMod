@@ -88,7 +88,6 @@ namespace OvermorrowMod.Core.UI.Shop
         private readonly ShopSpeech speech = new();
         private int shopkeeper;
         private string shopkeeperName;
-        private string intro;
         private int phaseTicks;
 
         private int hoveredCard = -1;
@@ -111,7 +110,11 @@ namespace OvermorrowMod.Core.UI.Shop
         {
             bool talking = TalkingToShopkeeper;
             if (phase is Phase.Closed or Phase.Leaving && talking && !Main.playerInventory) Greet();
-            else if (phase == Phase.Greeting && (!talking || Main.playerInventory)) phase = Phase.Closed;
+            else if (phase == Phase.Greeting && (!talking || Main.playerInventory))
+            {
+                phase = Phase.Closed;
+                speech.SkipTyping();
+            }
             else if (phase == Phase.Shopping && (!talking || !Main.playerInventory || RunDeathPlayer.LocalDead)) Leave();
             else if (phase == Phase.Leaving && phaseTicks >= LeaveTicks) phase = Phase.Closed;
 
@@ -126,10 +129,9 @@ namespace OvermorrowMod.Core.UI.Shop
             NPC npc = Main.npc[shopkeeper];
             Stall = ((CartShopkeeper)npc.ModNPC).Stall;
             shopkeeperName = npc.GivenOrTypeName;
-            intro = CartShopkeeper.RandomLine("Intro");
             phase = Phase.Greeting;
             phaseTicks = 0;
-            SoundEngine.PlaySound(new SoundStyle("OvermorrowMod/Sounds/DialogueDraw") { Volume = 0.6f });
+            speech.Say(CartShopkeeper.RandomLine("Intro"), ShopMood.Neutral, false);
         }
 
         private void OpenShop()
@@ -335,8 +337,8 @@ namespace OvermorrowMod.Core.UI.Shop
 
             int textX = inner.Left + 190;
             Utils.DrawBorderString(spriteBatch, shopkeeperName, new Vector2(textX, inner.Top + 20), new Color(255, 220, 130), 1.05f);
-            string wrapped = FontAssets.MouseText.Value.CreateWrappedText(intro, inner.Right - textX - 10);
-            Utils.DrawBorderString(spriteBatch, wrapped, new Vector2(textX, inner.Top + 52), Color.White, 0.8f);
+            string wrapped = FontAssets.MouseText.Value.CreateWrappedText(speech.Line, inner.Right - textX - 10);
+            Utils.DrawBorderString(spriteBatch, wrapped[..Math.Min(speech.Shown, wrapped.Length)], new Vector2(textX, inner.Top + 52), Color.White, 0.8f);
 
             Rectangle shopButton = new(textX, inner.Bottom - 50, 130, 42);
             Rectangle leaveButton = shopButton with { X = shopButton.Right + 14 };
