@@ -365,7 +365,7 @@ namespace OvermorrowMod.Core.UI.Shop
 
         private void DrawShop(SpriteBatch spriteBatch, float alpha, bool interactive)
         {
-            Rectangle panel = new(590, 100, 670, 520);
+            Rectangle panel = new(590, (int)TitleCard.TimerBottom + 30, 670, 520);
             Ledger.DrawBand(spriteBatch, panel, alpha);
             Ledger.DrawBanner(spriteBatch, panel.Center.X, panel.Y, panel.Width / 2 - 40, alpha);
             Ledger.DrawBanner(spriteBatch, panel.Center.X, panel.Bottom, panel.Width / 2 - 40, alpha);

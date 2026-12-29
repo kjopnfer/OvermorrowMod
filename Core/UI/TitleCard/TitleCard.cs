@@ -35,6 +35,8 @@ namespace OvermorrowMod.Core.UI
         private const float BaseBottomY = 160f;
         private const float ContentY = 120f;
 
+        public static float TimerBottom => TopRowY + (BaseBottomY - TopRowY) * TimerShrinkScale;
+
         private int SwapStart => FadeDuration + TitleHoldDuration;
         private int SwapEnd => SwapStart + FadeDuration;
 
