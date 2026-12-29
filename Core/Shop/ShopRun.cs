@@ -1,3 +1,5 @@
+using OvermorrowMod.Common.RoomManager;
+using OvermorrowMod.Content.NPCs.Archives.Shop;
 using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.Items.Collectibles;
 using OvermorrowMod.Core.Loot;
@@ -29,6 +31,7 @@ namespace OvermorrowMod.Core.Shop
             public List<(int type, int price)> Stock;
             public readonly HashSet<int> SoldSlots = new();
             public int Rerolls;
+            public int Purchases;
 
             public Item SellSlot = new();
             public int SellSlotPrice;
@@ -44,25 +47,43 @@ namespace OvermorrowMod.Core.Shop
 
         public static bool IsSold(Point16 stall, int slot) => shelves.TryGetValue(stall, out Shelf shelf) && shelf.SoldSlots.Contains(slot);
 
-        public static int PriceOf(int basePrice, Player player)
+        public static bool PaysInLife(Point16 stall) => TileEntity.ByPosition.TryGetValue(stall, out TileEntity entity) && entity is ShopkeeperSpawnPoint spawn && NPCLoader.GetNPC(spawn.NPCType) is CartShopkeeper { PaysInLife: true };
+
+        public static ShopPrice PriceOf(Point16 stall, int slot, Player player)
         {
-            int discount = player.GetModPlayer<MetaUpgradePlayer>().Value(MetaUpgrade.Haggler);
-            return (int)Math.Round(basePrice * (100 - discount) / 100.0);
+            Shelf shelf = ShelfAt(stall, player);
+            (int type, int coins) = shelf.Stock[slot];
+            if (!PaysInLife(stall))
+            {
+                int discount = player.GetModPlayer<MetaUpgradePlayer>().Value(MetaUpgrade.Haggler);
+                return new ShopPrice(Currency.Coins, (int)Math.Round(coins * (100 - discount) / 100.0));
+            }
+
+            int maxLife = player.GetModPlayer<ShadyShopPlayer>().UntouchedMaxLife;
+            float risePerPurchase = 0.05f;
+            return LootMetadata.RarityOf(type) switch
+            {
+                Rarity.Common => new ShopPrice(Currency.Life, (int)Math.Ceiling(maxLife * (0.15f + risePerPurchase * shelf.Purchases))),
+                Rarity.Rare => new ShopPrice(Currency.Life, (int)Math.Ceiling(maxLife * (0.25f + risePerPurchase * shelf.Purchases))),
+                Rarity.Epic => new ShopPrice(Currency.MaxLife, 20 + 5 * shelf.Purchases),
+                _ => new ShopPrice(Currency.MaxLife, 40 + 5 * shelf.Purchases),
+            };
         }
 
         public static ShopResult TryBuy(Point16 stall, int slot, Player player)
         {
             Shelf shelf = ShelfAt(stall, player);
             Item item = new(shelf.Stock[slot].type);
-            int price = PriceOf(shelf.Stock[slot].price, player);
+            ShopPrice price = PriceOf(stall, slot, player);
             CollectibleItem collectible = item.ModItem as CollectibleItem;
             int inventorySlot = OpenSlot(player);
 
-            if (!player.CanAfford(price)) return ShopResult.CantAfford;
+            if (!price.CanPay(player)) return ShopResult.CantAfford;
             if (collectible == null && inventorySlot < 0) return ShopResult.NoRoom;
 
-            player.BuyItem(price);
+            price.Pay(player);
             shelf.SoldSlots.Add(slot);
+            shelf.Purchases++;
 
             if (collectible != null)
             {
@@ -76,18 +97,20 @@ namespace OvermorrowMod.Core.Shop
             return ShopResult.Done;
         }
 
-        public static int RerollPrice(Point16 stall, Player player)
+        public static ShopPrice RerollPrice(Point16 stall, Player player)
         {
             bool firstIsFree = player.GetModPlayer<MetaUpgradePlayer>().Value(MetaUpgrade.Restock) > 0;
             int rerolls = ShelfAt(stall, player).Rerolls;
             int paidRerollNumber = firstIsFree ? rerolls : rerolls + 1;
-            return Item.buyPrice(silver: 50) * paidRerollNumber;
+            return PaysInLife(stall) ? new ShopPrice(Currency.Life, 10 * paidRerollNumber) : new ShopPrice(Currency.Coins, Item.buyPrice(silver: 50) * paidRerollNumber);
         }
 
         public static ShopResult TryReroll(Point16 stall, Player player)
         {
-            int price = RerollPrice(stall, player);
-            if (!player.BuyItem(price)) return ShopResult.CantAfford;
+            ShopPrice price = RerollPrice(stall, player);
+            if (!price.CanPay(player)) return ShopResult.CantAfford;
+
+            price.Pay(player);
 
             Shelf shelf = ShelfAt(stall, player);
             shelf.Stock = Roll(stall, player);
@@ -184,6 +207,7 @@ namespace OvermorrowMod.Core.Shop
                 ["Prices"] = entry.Value.Stock.Select(item => item.price).ToList(),
                 ["PurchasedSlots"] = entry.Value.SoldSlots.ToList(),
                 ["Rerolls"] = entry.Value.Rerolls,
+                ["Purchases"] = entry.Value.Purchases,
                 ["SellSlot"] = ItemIO.Save(entry.Value.SellSlot),
                 ["SellSlotPrice"] = entry.Value.SellSlotPrice,
             }).ToList();
@@ -199,6 +223,7 @@ namespace OvermorrowMod.Core.Shop
                 {
                     Stock = types.Select((type, i) => (type, prices[i])).ToList(),
                     Rerolls = saved.GetInt("Rerolls"),
+                    Purchases = saved.GetInt("Purchases"),
                     SellSlotPrice = saved.GetInt("SellSlotPrice"),
                 };
                 shelf.SoldSlots.UnionWith(saved.GetList<int>("PurchasedSlots"));

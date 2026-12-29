@@ -57,6 +57,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             layout.AddRoom(spawn, () => new StartingRoom());
             layout.AddRoom([spawn, west], () => new ShopRoom());
             if (rand.NextDouble() < FarShopChance) layout.AddRoom(waxhead, () => new ShopRoom());
+            layout.AddRoom([west, waxhead, inkwell], () => new ShadyShopRoom());
             int[] dungeons = [spawn, west, waxhead, inkwell];
             layout.AddRoom(dungeons, () => new DivinationRoom());
 

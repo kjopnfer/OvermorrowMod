@@ -65,6 +65,7 @@ namespace OvermorrowMod.Core.UI.Shop
 
         private static readonly SoundStyle DenySound = SoundID.MenuTick with { Pitch = -0.7f };
         private static readonly Color UnaffordableColor = new(255, 106, 94);
+        private static readonly Color AuraColor = new(200, 20, 40);
 
         private static Phase phase;
 
@@ -87,6 +88,7 @@ namespace OvermorrowMod.Core.UI.Shop
 
         private readonly ShopSpeech speech = new();
         private int shopkeeper;
+        private CartShopkeeper cart;
         private string shopkeeperName;
         private int phaseTicks;
 
@@ -99,7 +101,7 @@ namespace OvermorrowMod.Core.UI.Shop
         private int idleTicks;
         private Point lastMouse;
 
-        private (int type, int price, bool sold)[] dealtOut = [];
+        private (int type, ShopPrice price, bool sold)[] dealtOut = [];
         private int dealTicks;
 
         internal static string Text(string key, params object[] args) => Language.GetTextValue(LocalizationPath.UI + "Shop." + key, args);
@@ -128,11 +130,12 @@ namespace OvermorrowMod.Core.UI.Shop
         {
             shopkeeper = Main.LocalPlayer.talkNPC;
             NPC npc = Main.npc[shopkeeper];
-            Stall = ((CartShopkeeper)npc.ModNPC).Stall;
+            cart = (CartShopkeeper)npc.ModNPC;
+            Stall = cart.Stall;
             shopkeeperName = npc.GivenOrTypeName;
             phase = Phase.Greeting;
             phaseTicks = 0;
-            speech.Say(CartShopkeeper.RandomLine("Intro"), ShopMood.Neutral, false);
+            speech.Say(cart.RandomLine("Intro"), ShopMood.Neutral, false);
         }
 
         private void OpenShop()
@@ -195,7 +198,7 @@ namespace OvermorrowMod.Core.UI.Shop
         private void Say(ShopEvent shopEvent, Rarity rarity = Rarity.Common)
         {
             bool hold = shopEvent is not (ShopEvent.Hover or ShopEvent.Sold or ShopEvent.Sweep or ShopEvent.Idle);
-            speech.Say(CartShopkeeper.RandomLine(shopEvent.ToString()), MoodFor(shopEvent, rarity), hold);
+            speech.Say(cart.RandomLine(shopEvent.ToString()), MoodFor(shopEvent, rarity), hold);
             idleTicks = 0;
         }
 
@@ -210,7 +213,7 @@ namespace OvermorrowMod.Core.UI.Shop
             Item item = ContentSamples.ItemsByType[ShopRun.GetStock(Stall, Main.LocalPlayer)[card].type];
             Rarity rarity = LootMetadata.RarityOf(item.type);
             string kind = item.ModItem is CollectibleItem ? "Collectible" : item.potion ? "Potion" : rarity.ToString();
-            string line = ModUtils.RandomText(LocalizationPath.Items + item.ModItem?.Name + ".ShopFlavor") ?? CartShopkeeper.RandomLine("Hover." + kind);
+            string line = ModUtils.RandomText(LocalizationPath.Items + item.ModItem?.Name + "." + cart.FlavorKey) ?? cart.RandomLine("Hover." + kind);
 
             speech.Say(line, MoodFor(ShopEvent.Hover, rarity), false);
         }
@@ -247,13 +250,13 @@ namespace OvermorrowMod.Core.UI.Shop
             }
 
             hoverLineDue = false;
-            SoundEngine.PlaySound(SoundID.Coins);
+            if (!cart.PaysInLife) SoundEngine.PlaySound(SoundID.Coins);
             Say(ShopEvent.Buy, rarity);
         }
 
         private void Reroll()
         {
-            (int type, int price, bool sold)[] shelf = ShopRun.GetStock(Stall, Main.LocalPlayer).Select((entry, i) => (entry.type, entry.price, ShopRun.IsSold(Stall, i))).ToArray();
+            (int type, ShopPrice price, bool sold)[] shelf = ShopRun.GetStock(Stall, Main.LocalPlayer).Select((entry, i) => (entry.type, ShopRun.PriceOf(Stall, i, Main.LocalPlayer), ShopRun.IsSold(Stall, i))).ToArray();
             ShopResult result = ShopRun.TryReroll(Stall, Main.LocalPlayer);
             if (result != ShopResult.Done)
             {
@@ -270,7 +273,7 @@ namespace OvermorrowMod.Core.UI.Shop
 
         public void SellFromInventory(Item[] inventory, int slot)
         {
-            if (!inventory[slot].IsAir && Sell(inventory[slot])) inventory[slot] = new Item();
+            if (!cart.PaysInLife && !inventory[slot].IsAir && Sell(inventory[slot])) inventory[slot] = new Item();
         }
 
         private bool Sell(Item item)
@@ -334,7 +337,7 @@ namespace OvermorrowMod.Core.UI.Shop
             spriteBatch.Draw(panelTexture, panelCenter, null, Color.White * 0.92f, 0f, panelTexture.Size() / 2f, new Vector2(1.15f, 1f), SpriteEffects.None, 0f);
 
             Rectangle inner = Utils.CenteredRectangle(panelCenter, new Vector2(540, 200));
-            CartShopkeeper.DrawCart(spriteBatch, new Vector2(inner.Left + 95, panelCenter.Y), 0.8f, Color.White, SpriteEffects.None, ShopMood.Neutral);
+            cart.DrawCart(spriteBatch, new Vector2(inner.Left + 95, panelCenter.Y), 0.8f, Color.White, SpriteEffects.None, ShopMood.Neutral);
 
             int textX = inner.Left + 190;
             Utils.DrawBorderString(spriteBatch, shopkeeperName, new Vector2(textX, inner.Top + 20), new Color(255, 220, 130), 1.05f);
@@ -386,9 +389,12 @@ namespace OvermorrowMod.Core.UI.Shop
             Ledger.DrawText(spriteBatch, Text("Wares").ToUpperInvariant(), new Vector2(content.X, waresY), Ledger.GoldColor * alpha, 0.9f);
             DrawCards(spriteBatch, new Rectangle(content.X, waresY + 28, content.Width, 170), alpha, interactive);
 
-            Rectangle sellSlot = new(content.X, content.Bottom - 56, 56, 56);
-            Ledger.DrawText(spriteBatch, Text("Sell").ToUpperInvariant(), new Vector2(content.X, sellSlot.Y - 26), Ledger.GoldColor * alpha, 0.9f);
-            DrawSellSlot(spriteBatch, sellSlot, alpha, interactive);
+            if (!cart.PaysInLife)
+            {
+                Rectangle sellSlot = new(content.X, content.Bottom - 56, 56, 56);
+                Ledger.DrawText(spriteBatch, Text("Sell").ToUpperInvariant(), new Vector2(content.X, sellSlot.Y - 26), Ledger.GoldColor * alpha, 0.9f);
+                DrawSellSlot(spriteBatch, sellSlot, alpha, interactive);
+            }
 
             Rectangle leaveButton = new(content.Right - 190, content.Bottom - 42, 190, 42);
             Rectangle rerollButton = leaveButton with { X = leaveButton.X - 14 - leaveButton.Width };
@@ -420,7 +426,7 @@ namespace OvermorrowMod.Core.UI.Shop
         private void DrawPortrait(SpriteBatch spriteBatch, Rectangle box, float alpha)
         {
             DrawCell(spriteBatch, box, Ledger.DarkSilverColor, alpha);
-            CartShopkeeper.DrawCart(spriteBatch, box.Center.ToVector2(), 1f, Color.White * alpha, SpriteEffects.None, speech.Mood);
+            cart.DrawCart(spriteBatch, box.Center.ToVector2(), 1f, Color.White * alpha, SpriteEffects.None, speech.Mood);
         }
 
         private void DrawSpeech(SpriteBatch spriteBatch, Rectangle area, float alpha, bool interactive)
@@ -479,7 +485,7 @@ namespace OvermorrowMod.Core.UI.Shop
 
                 card.Y += (int)(10 * (1f - arriving));
                 if (isHovered && !sold) card.Y -= 3;
-                DrawShelfCard(spriteBatch, card, stock[i].type, stock[i].price, sold, isHovered, alpha * arriving);
+                DrawShelfCard(spriteBatch, card, stock[i].type, ShopRun.PriceOf(Stall, i, Main.LocalPlayer), sold, isHovered, alpha * arriving);
 
                 if (!isHovered) continue;
 
@@ -496,7 +502,7 @@ namespace OvermorrowMod.Core.UI.Shop
             SetHoveredCard(hovered);
         }
 
-        private static void DrawShelfCard(SpriteBatch spriteBatch, Rectangle card, int type, int price, bool sold, bool hovered, float alpha)
+        private static void DrawShelfCard(SpriteBatch spriteBatch, Rectangle card, int type, ShopPrice price, bool sold, bool hovered, float alpha)
         {
             if (sold)
             {
@@ -506,16 +512,24 @@ namespace OvermorrowMod.Core.UI.Shop
             }
 
             Item item = ContentSamples.ItemsByType[type];
-            DrawCard(spriteBatch, card, item, LootMetadata.RarityOf(type), ShopRun.PriceOf(price, Main.LocalPlayer), hovered, alpha);
+            DrawCard(spriteBatch, card, item, LootMetadata.RarityOf(type), price, hovered, alpha);
         }
 
-        private static void DrawCard(SpriteBatch spriteBatch, Rectangle card, Item item, Rarity rarity, int price, bool hovered, float alpha)
+        private static void DrawCard(SpriteBatch spriteBatch, Rectangle card, Item item, Rarity rarity, ShopPrice price, bool hovered, float alpha)
         {
             Color rarityColor = RarityColors.For(rarity);
-            DrawCell(spriteBatch, card, hovered ? Ledger.LightSilverColor : Ledger.DarkSilverColor, alpha);
+            Texture2D glow = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05").Value;
+            bool cursed = price.Currency == Currency.MaxLife;
+            if (cursed)
+            {
+                float pulse = (MathF.Sin(Main.GlobalTimeWrappedHourly * 3.5f) + 1f) / 2f;
+                Vector2 auraScale = new Vector2(card.Width, card.Height) * MathHelper.Lerp(1.5f, 1.8f, pulse) / glow.Width;
+                spriteBatch.Draw(glow, card.Center.ToVector2(), null, AuraColor with { A = 0 } * MathHelper.Lerp(0.45f, 0.8f, pulse) * alpha, 0f, glow.Size() / 2f, auraScale, SpriteEffects.None, 0f);
+            }
+
+            DrawCell(spriteBatch, card, hovered ? Ledger.LightSilverColor : cursed ? AuraColor : Ledger.DarkSilverColor, alpha);
 
             Vector2 well = new(card.Center.X, card.Y + 48);
-            Texture2D glow = ModContent.Request<Texture2D>(AssetDirectory.Textures + "circle_05").Value;
             spriteBatch.Draw(glow, well, null, rarityColor with { A = 0 } * (hovered ? 0.5f : 0.28f) * alpha, 0f, glow.Size() / 2f, 76f / glow.Width, SpriteEffects.None, 0f);
             RunStatsPanel.DrawItemIcon(spriteBatch, item.type, well, 60, Color.White * alpha);
 
@@ -527,15 +541,21 @@ namespace OvermorrowMod.Core.UI.Shop
                 lineY += 20;
             }
 
-            Color priceColor = Main.LocalPlayer.CanAfford(price) ? Color.White : UnaffordableColor;
+            Color priceColor = price.CanPay(Main.LocalPlayer) ? Color.White : UnaffordableColor;
             DrawPrice(spriteBatch, price, new Vector2(card.Center.X, card.Bottom - 18), priceColor, alpha);
         }
 
-        private static void DrawPrice(SpriteBatch spriteBatch, int value, Vector2 center, Color color, float alpha)
+        private static void DrawPrice(SpriteBatch spriteBatch, ShopPrice price, Vector2 center, Color color, float alpha)
         {
             float scale = 0.9f;
             int iconSize = 14;
-            int[] coins = Utils.CoinsSplit(value);
+            if (price.Currency != Currency.Coins)
+            {
+                DrawLifePrice(spriteBatch, price, center, color, alpha, scale, iconSize);
+                return;
+            }
+
+            int[] coins = Utils.CoinsSplit(price.Amount);
             var parts = Enumerable.Range(0, coins.Length).Reverse().Where(i => coins[i] > 0).Select(i => (amount: coins[i].ToString(), coinType: ShopRun.CoinTypes[i])).ToList();
 
             float width = parts.Sum(part => Ledger.TextWidth(part.amount, scale) + 3 + iconSize) + 8 * (parts.Count - 1);
@@ -547,6 +567,19 @@ namespace OvermorrowMod.Core.UI.Shop
                 RunStatsPanel.DrawItemIcon(spriteBatch, coinType, new Vector2(x + iconSize / 2f, center.Y), iconSize, Color.White * alpha);
                 x += iconSize + 8;
             }
+        }
+
+        private static void DrawLifePrice(SpriteBatch spriteBatch, ShopPrice price, Vector2 center, Color color, float alpha, float scale, int iconSize)
+        {
+            bool fromMax = price.Currency == Currency.MaxLife;
+            string amount = price.Amount.ToString();
+            string max = fromMax ? " " + Text("Max") : "";
+            float width = iconSize + 4 + Ledger.TextWidth(amount + max, scale);
+            float x = center.X - width / 2f;
+
+            Texture2D heart = TextureAssets.Heart.Value;
+            spriteBatch.Draw(heart, new Vector2(x + iconSize / 2f, center.Y), null, (fromMax ? AuraColor : Color.White) * alpha, 0f, heart.Size() / 2f, (float)iconSize / heart.Width, SpriteEffects.None, 0f);
+            Ledger.DrawTextCentered(spriteBatch, amount + max, x + iconSize + 4, center.Y, color * alpha, scale);
         }
 
         private void SetHoveredCard(int card)
@@ -608,7 +641,7 @@ namespace OvermorrowMod.Core.UI.Shop
         private void DrawReroll(SpriteBatch spriteBatch, Rectangle button, float alpha, bool interactive)
         {
             bool hovered = DrawButton(spriteBatch, button, alpha, interactive && !Dealing);
-            int price = ShopRun.RerollPrice(Stall, Main.LocalPlayer);
+            ShopPrice price = ShopRun.RerollPrice(Stall, Main.LocalPlayer);
             string label = Text("Reroll");
 
             Texture2D icon = ModContent.Request<Texture2D>(AssetDirectory.UI + "LootRerollButton").Value;
@@ -618,8 +651,8 @@ namespace OvermorrowMod.Core.UI.Shop
             Ledger.DrawTextCentered(spriteBatch, label, left + 32, button.Center.Y, (hovered ? Color.White : Ledger.GoldColor) * alpha, 1f);
 
             float costCenter = (left + 32 + labelWidth + button.Right) / 2f;
-            if (price == 0) Ledger.DrawCentered(spriteBatch, Text("Free"), new Vector2(costCenter, button.Center.Y), Ledger.SilverColor * alpha, 0.9f);
-            else DrawPrice(spriteBatch, price, new Vector2(costCenter, button.Center.Y), Main.LocalPlayer.CanAfford(price) ? Ledger.SilverColor : UnaffordableColor, alpha);
+            if (price.IsFree) Ledger.DrawCentered(spriteBatch, Text("Free"), new Vector2(costCenter, button.Center.Y), Ledger.SilverColor * alpha, 0.9f);
+            else DrawPrice(spriteBatch, price, new Vector2(costCenter, button.Center.Y), price.CanPay(Main.LocalPlayer) ? Ledger.SilverColor : UnaffordableColor, alpha);
 
             if (hovered && Clicked()) Reroll();
         }

@@ -22,7 +22,7 @@ namespace OvermorrowMod.Core.Shop
 
         public override void ModifyTooltips(Item item, List<TooltipLine> tooltips)
         {
-            if (!ShopWindow.IsShopping || ShopWindow.Hovered == ShopHover.Card || item.IsACoin || item.ModItem is LockedSlot) return;
+            if (!ShopWindow.IsShopping || ShopWindow.Hovered == ShopHover.Card || item.IsACoin || item.ModItem is LockedSlot || ShopRun.PaysInLife(ShopWindow.Stall)) return;
 
             string line;
             if (ShopWindow.Hovered == ShopHover.SellSlot) line = ShopWindow.Text("BuyBack", Main.ValueToCoins(ShopRun.SellSlotPrice(ShopWindow.Stall)));

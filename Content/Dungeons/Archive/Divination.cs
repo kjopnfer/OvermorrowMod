@@ -12,6 +12,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
         Shop,
         SummoningChamber,
         Treasure,
+        ShadyShop,
     }
 
     public class DivinationPlayer : ModPlayer
@@ -23,6 +24,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             ForetoldRoom.Shop => new ShopRoom(),
             ForetoldRoom.SummoningChamber => new SummoningChamber(),
             ForetoldRoom.Treasure => new ChestRoom(),
+            ForetoldRoom.ShadyShop => new ShadyShopRoom(),
             _ => throw new ArgumentOutOfRangeException(nameof(room)),
         };
 

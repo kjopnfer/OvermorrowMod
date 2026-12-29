@@ -2,6 +2,7 @@ using OvermorrowMod.Content.Dungeons.Archive;
 using OvermorrowMod.Core.Globals;
 using OvermorrowMod.Core.Items.Collectibles;
 using OvermorrowMod.Core.Loot.Rerolls;
+using OvermorrowMod.Core.Shop;
 using OvermorrowMod.Core.WorldGeneration;
 using SubworldLibrary;
 using System.IO;
@@ -39,6 +40,7 @@ namespace OvermorrowMod.Core.Runs
             player.GetModPlayer<CollectiblePlayer>().Reset();
             player.GetModPlayer<RerollPlayer>().Reset();
             player.GetModPlayer<DivinationPlayer>().Foretold = null;
+            player.GetModPlayer<ShadyShopPlayer>().Reset();
             player.GetModPlayer<RunSavePlayer>().ClearRun();
             player.GetModPlayer<MonkeyStonePlayer>().ClearRun();
             player.GetModPlayer<RunRecordPlayer>().Clear();

@@ -27,6 +27,8 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
 
         public static readonly (byte R, byte G, byte B) ShopkeeperMarker = (220, 255, 4);
 
+        protected virtual int ShopkeeperType => ModContent.NPCType<CartShopkeeper>();
+
         private static readonly IReadOnlySet<string> VerticalTags = new HashSet<string> { ArchiveTags.Shaft };
 
         public override string NeighborTag => ArchiveTags.Shop;
@@ -119,7 +121,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive.Cells
                 int teId = ModContent.GetInstance<ShopkeeperSpawnPoint>().Place(slot.WorldPos.X, slot.WorldPos.Y);
                 if (teId != -1 && TileEntity.ByID.TryGetValue(teId, out var te) && te is ShopkeeperSpawnPoint sp)
                 {
-                    sp.NPCType = ModContent.NPCType<CartShopkeeper>();
+                    sp.NPCType = ShopkeeperType;
                     sp.Facing = FacingFromOpenSide(ctx);
                 }
             }

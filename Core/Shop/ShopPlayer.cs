@@ -20,7 +20,7 @@ namespace OvermorrowMod.Core.Shop
 
         public override bool HoverSlot(Item[] inventory, int context, int slot)
         {
-            if (!IsShopInventory(inventory, context) || !ItemSlot.ShiftInUse) return false;
+            if (!IsShopInventory(inventory, context) || !ItemSlot.ShiftInUse || ShopRun.PaysInLife(ShopWindow.Stall)) return false;
 
             Main.cursorOverride = ShopRun.CanSell(inventory[slot]) ? CursorOverrideID.QuickSell : -1;
             return true;

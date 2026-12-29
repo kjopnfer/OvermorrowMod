@@ -38,6 +38,7 @@ UI: {
 		Shop: Shop
 		SummoningChamber: Summoning Chamber
 		Treasure: Treasure Room
+		ShadyShop: Shady Shop
 	}
 
 	Fountain.Offer: Offer
@@ -53,6 +54,7 @@ UI: {
 		SellPrice: Sell price: {0}
 		BuyBack: Buy back: {0}
 		CantSell: Can't be sold
+		Max: max
 	}
 
 	UpgradeScreen: {
@@ -1006,7 +1008,6 @@ Items: {
 			• Enemies lose interest in you faster
 			'''
 		Flavor: Finally, we can cheese the boss.
-		ShopFlavor: It's cheese. Everything down here ignores you a bit more. Except the rats.
 	}
 
 	CandlelitSanctuary: {
@@ -1079,6 +1080,7 @@ Items: {
 			Line0: The ink moves. I stopped asking why.
 			Line1: Whip folk love that one. Something about the screaming.
 		}
+		ShadyShopFlavor: Written in the old ink. You'll be supplying the new ink.
 	}
 
 	ChaosDiamond: {
@@ -1203,6 +1205,7 @@ Items: {
 		DisplayName: Arcanist's Staff
 		Tooltip: Hold down attack to create a <Projectile:Clockwork Domain>
 		ShopFlavor: Real powerful magic. Easy to set up, hard to control. I wouldn't recommend it for a novice.
+		ShadyShopFlavor: Time's a funny price. You're paying in something faster.
 	}
 
 	Pentacle: {
@@ -1212,6 +1215,10 @@ Items: {
 		ShopFlavor: {
 			Line0: Great power, but with great cost. I'm just talking about the coins... Mostly.
 			Line1: Not sure which God this belongs to, but they seem to have a thing for pentagrams.
+		}
+		ShadyShopFlavor: {
+			Line0: Five points. One for every pint it's going to cost you.
+			Line1: Its last owner paid in full. Kept paying, too.
 		}
 	}
 
@@ -1336,6 +1343,7 @@ Items: {
 			'''
 		Flavor: Old draconic script etched around the rim translates to 'seriously, don't mix these.'
 		ShopFlavor: Drink deep. I rinsed it. Probably.
+		ShadyShopFlavor: Don't ask what it held. Do ask what it'll hold next.
 	}
 
 	HauntedAthame: {
@@ -1349,6 +1357,7 @@ Items: {
 			'''
 		Flavor: An old forgotten ritual dagger tainted by dark energies
 		ShopFlavor: It's haunted. The ghost comes free with the knife.
+		ShadyShopFlavor: It's already had a taste of you. It's only polite to pay.
 	}
 
 	ArcanistsHammer: {
@@ -1670,6 +1679,7 @@ NPCs: {
 	CombatOrchestrator.DisplayName: Combat Orchestrator
 	WoodenLadderCollision.DisplayName: Wooden Ladder Collision
 	CartShopkeeper.DisplayName: Cart Shopkeeper
+	ShadyCartShopkeeper.DisplayName: Shady Cart Shopkeeper
 	GhostCrawler.DisplayName: ???
 	GhostHead.DisplayName: ???
 	Moxley.DisplayName: Moxley
@@ -1811,6 +1821,101 @@ Dialogue: {
 		Leave: {
 			Line0: Don't die. Or do, and I'll see your gear again.
 			Line1: Until next time. If there is a next time.
+		}
+	}
+
+	ShadyCartShopkeeper: {
+		Intro: {
+			Line0: Oh, a customer. A living one. My favorite kind.
+			Line1: My cousin up the road takes gold. Gold doesn't bleed. Where's the fun in that?
+			Line2: No refunds, no receipts, no questions. Just a little prick. You'll hardly feel it.
+			Line3: You found me. Or I found you. Let's not argue over details.
+		}
+
+		Greet: {
+			Line0: Coin? Keep it. I deal in something warmer.
+			Line1: Everything's for sale. Everything's paid in you.
+			Line2: Don't look so pale. You'll need the color.
+		}
+
+		Hover: {
+			Common: {
+				Line0: Cheap. A sip, really.
+				Line1: Barely a scratch for that one.
+				Line2: Low price. You won't even feel faint.
+			}
+
+			Rare: {
+				Line0: A fair cut. A clean one, I promise.
+				Line1: Good pick. Costs a little more of you.
+				Line2: That one's worth a pint. Roughly.
+			}
+
+			Epic: {
+				Line0: That one takes something you won't get back.
+				Line1: Feel that? It's hungry. It likes you.
+				Line2: Permanent power. Permanent price.
+			}
+
+			Legendary: {
+				Line0: Oh, that one. Bring a bigger heart.
+				Line1: Pay me in what you could have been.
+				Line2: Careful. The last fellow paid for it and kept paying.
+			}
+
+			Collectible: {
+				Line0: Small thing. Small cut.
+				Line1: Trinkets for a taste. Fair's fair.
+			}
+
+			Potion: {
+				Line0: Drink it after you pay me. That's the trick.
+				Line1: Funny, isn't it? Pay in blood, buy it back in a bottle.
+			}
+		}
+
+		Sold: {
+			Line0: Gone. Bled dry, that slot.
+			Line1: Sold. The stain's still fresh.
+		}
+
+		Sweep: {
+			Line0: Window shopping? The window's watching back.
+			Line1: Look all you like. Looking's free. For now.
+		}
+
+		Idle: {
+			Line0: Tick, tock. Your blood's still moving, at least.
+			Line1: Take your time. I'll take mine.
+		}
+
+		Buy: {
+			Line0: Thank you. Warm, too.
+			Line1: A pleasure. Mine, mostly.
+			Line2: Lovely. Sit down if you feel dizzy.
+			Line3: That's a piece of you I'll keep forever.
+		}
+
+		CantAfford: {
+			Line0: You haven't got enough in you for that.
+			Line1: Pay that and there's nothing left to walk out with. Bad for repeat business.
+			Line2: Come back with more to give.
+		}
+
+		NoRoom: {
+			Line0: Your hands are full. Your veins aren't.
+			Line1: No room for it. Make some and come back.
+		}
+
+		Reroll: {
+			Line0: Another look costs a little more of you.
+			Line1: Picky. I like picky. Picky bleeds more.
+			Line2: Fine. Let me see what else crawled in.
+		}
+
+		Leave: {
+			Line0: Come back when you've healed up. I'll be hungry.
+			Line1: Don't spill it all out there. Save some for me.
 		}
 	}
 

@@ -36,11 +36,17 @@ namespace OvermorrowMod.Content.NPCs.Archives.Shop
             return new Rectangle(frame % columns * 80, frame / columns * 48, 64, 32);
         }
 
-        public static void DrawCart(SpriteBatch spriteBatch, Vector2 center, float scale, Color color, SpriteEffects effects, ShopMood mood)
+        public virtual bool PaysInLife => false;
+
+        public virtual string FlavorKey => "ShopFlavor";
+
+        protected virtual string CartName => "Cart";
+
+        public void DrawCart(SpriteBatch spriteBatch, Vector2 center, float scale, Color color, SpriteEffects effects, ShopMood mood)
         {
-            Texture2D cart = ModContent.Request<Texture2D>(AssetDirectory.NPCs + "ShopCart").Value;
-            Texture2D face = ModContent.Request<Texture2D>(AssetDirectory.NPCs + "ShopCart_Face").Value;
-            Texture2D eyes = ModContent.Request<Texture2D>(AssetDirectory.NPCs + "ShopCart_Face_Glow").Value;
+            Texture2D cart = ModContent.Request<Texture2D>(Texture).Value;
+            Texture2D face = ModContent.Request<Texture2D>(Texture + "_Face").Value;
+            Texture2D eyes = ModContent.Request<Texture2D>(Texture + "_Face_Glow").Value;
             Rectangle frame = FaceFrame(mood);
             Vector2 origin = cart.Size() / 2f;
             spriteBatch.Draw(cart, center, null, color, 0f, origin, scale, effects, 0f);
@@ -51,7 +57,7 @@ namespace OvermorrowMod.Content.NPCs.Archives.Shop
             spriteBatch.Draw(eyes, facePosition, frame, Color.White * (color.A / 255f), 0f, Vector2.Zero, scale, effects, 0f);
         }
 
-        public static string RandomLine(string group) => ModUtils.RandomText(LocalizationPath.Dialogue + "CartShopkeeper." + group);
+        public string RandomLine(string group) => ModUtils.RandomText(LocalizationPath.Dialogue + Name + "." + group);
 
         /// <summary>
         /// Fixed horizontal facing set at spawn from the room's open side (-1 left, 1 right).
@@ -86,7 +92,7 @@ namespace OvermorrowMod.Content.NPCs.Archives.Shop
 
         public override void OnSpawn(IEntitySource source)
         {
-            NPC.GivenName = "Cart";
+            NPC.GivenName = CartName;
         }
 
         public override void AI()
