@@ -40,12 +40,15 @@ namespace OvermorrowMod.Content.NPCs.Archives.Shop
         {
             Texture2D cart = ModContent.Request<Texture2D>(AssetDirectory.NPCs + "ShopCart").Value;
             Texture2D face = ModContent.Request<Texture2D>(AssetDirectory.NPCs + "ShopCart_Face").Value;
+            Texture2D eyes = ModContent.Request<Texture2D>(AssetDirectory.NPCs + "ShopCart_Face_Glow").Value;
             Rectangle frame = FaceFrame(mood);
             Vector2 origin = cart.Size() / 2f;
             spriteBatch.Draw(cart, center, null, color, 0f, origin, scale, effects, 0f);
 
             Vector2 faceTopLeft = effects.HasFlag(SpriteEffects.FlipHorizontally) ? new Vector2(cart.Width - FaceOffset.X - frame.Width, FaceOffset.Y) : FaceOffset;
-            spriteBatch.Draw(face, center + (faceTopLeft - origin) * scale, frame, color, 0f, Vector2.Zero, scale, effects, 0f);
+            Vector2 facePosition = center + (faceTopLeft - origin) * scale;
+            spriteBatch.Draw(face, facePosition, frame, color, 0f, Vector2.Zero, scale, effects, 0f);
+            spriteBatch.Draw(eyes, facePosition, frame, Color.White * (color.A / 255f), 0f, Vector2.Zero, scale, effects, 0f);
         }
 
         public static string RandomLine(string group) => ModUtils.RandomText(LocalizationPath.Dialogue + "CartShopkeeper." + group);
