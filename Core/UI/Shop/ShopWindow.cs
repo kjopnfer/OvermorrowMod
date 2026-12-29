@@ -337,8 +337,8 @@ namespace OvermorrowMod.Core.UI.Shop
 
             int textX = inner.Left + 190;
             Utils.DrawBorderString(spriteBatch, shopkeeperName, new Vector2(textX, inner.Top + 20), new Color(255, 220, 130), 1.05f);
-            string wrapped = FontAssets.MouseText.Value.CreateWrappedText(speech.Line, inner.Right - textX - 10);
-            Utils.DrawBorderString(spriteBatch, wrapped[..Math.Min(speech.Shown, wrapped.Length)], new Vector2(textX, inner.Top + 52), Color.White, 0.8f);
+            string wrapped = FontAssets.MouseText.Value.CreateWrappedText(speech.Line, (inner.Right - textX - 10) / 0.8f);
+            Utils.DrawBorderString(spriteBatch, speech.Typed(wrapped), new Vector2(textX, inner.Top + 52), Color.White, 0.8f);
 
             Rectangle shopButton = new(textX, inner.Bottom - 50, 130, 42);
             Rectangle leaveButton = shopButton with { X = shopButton.Right + 14 };
@@ -431,7 +431,7 @@ namespace OvermorrowMod.Core.UI.Shop
 
             float scale = 0.9f;
             string wrapped = FontAssets.MouseText.Value.CreateWrappedText(speech.Line, (box.Width - 28) / scale);
-            Ledger.DrawText(spriteBatch, wrapped[..Math.Min(speech.Shown, wrapped.Length)], new Vector2(box.X + 14, box.Y + 10), Ledger.LightSilverColor * alpha, scale);
+            Ledger.DrawText(spriteBatch, speech.Typed(wrapped), new Vector2(box.X + 14, box.Y + 10), Ledger.LightSilverColor * alpha, scale);
 
             if (interactive && speech.Typing && box.Contains(Main.MouseScreen.ToPoint()) && Clicked()) speech.SkipTyping();
         }

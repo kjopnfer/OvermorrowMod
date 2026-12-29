@@ -30,11 +30,11 @@ namespace OvermorrowMod.Core.UI.Shop
 
         public ShopMood Mood { get; private set; }
 
-        public int Shown => (int)shown;
-
         public bool Typing => shown < Line.Length;
 
         public bool Busy => Typing || holdTicks > 0;
+
+        public string Typed(string wrappedLine) => Typing ? wrappedLine[..(int)(wrappedLine.Length * shown / Line.Length)] : wrappedLine;
 
         public void Say(string text, ShopMood mood, bool hold)
         {
