@@ -819,11 +819,13 @@ Items: {
 	Spellshot: {
 		DisplayName: Spellshot
 		Tooltip: "{Keyword:Reload}: Converts the last bullet in your magazine to an <Projectile:Arcane Shot>"
+		ShopFlavor: Last bullet's always the magic one. Like any good story.
 	}
 
 	HeartflameBellows: {
 		DisplayName: Heartflame Bellows
 		Tooltip: On {Keyword:Burn} reaction, create a <Projectile:Flame Vortex> for {Duration}
+		ShopFlavor: Blow on a fire, get a bigger fire. Ancient wisdom.
 	}
 
 	ContaminatedApplicator: {
@@ -851,6 +853,7 @@ Items: {
 			5% increased ranged damage
 			{Keyword:Vigor}: Bows have a chance to fire an additional <Projectile:Quill Arrow>
 			'''
+		ShopFlavor: Feathers. Very fashionable. Very pointy.
 	}
 
 	StargazersCap: {
@@ -1003,6 +1006,7 @@ Items: {
 			• Enemies lose interest in you faster
 			'''
 		Flavor: Finally, we can cheese the boss.
+		ShopFlavor: It's cheese. Everything down here ignores you a bit more. Except the rats.
 	}
 
 	CandlelitSanctuary: {
@@ -1019,6 +1023,7 @@ Items: {
 			The quiet burns with cursed intent,  
 			Its final spark is violence spent.
 			'''
+		ShopFlavor: Smells nice. Explodes nicer.
 	}
 
 	WarriorsEpic: {
@@ -1031,12 +1036,18 @@ Items: {
 			• This buff cannot be triggered for {Cooldown} after activation
 			'''
 		Flavor: A lifetime of battles bound in parchment and hide
+		ShopFlavor: Every chapter ends with the hero dying. Inspiring stuff.
 	}
 
 	WhitePage: {
 		DisplayName: The White Page
 		Tooltip: "{Keyword:Strike}: Magic hits have a {CoronaChance} chance to create a <Projectile:Stellar Corona>"
 		Flavor: You feel compelled to read this
+		ShopFlavor:
+			'''
+			Don't read it out loud. Or do. I'm not your mother.
+			Glows at night. Keeps me up. Take it.
+			'''
 	}
 
 	ArchiveKey: {
@@ -1062,6 +1073,11 @@ Items: {
 			Enemies that die with <Debuff:Shadowbrand> spawn {EchoCount} <Projectile:Black Echoes>
 			'''
 		Flavor: YOU SHOULDN'T BE READING THIS
+		ShopFlavor:
+			'''
+			The ink moves. I stopped asking why.
+			Whip folk love that one. Something about the screaming.
+			'''
 	}
 
 	ChaosDiamond: {
@@ -1093,6 +1109,7 @@ Items: {
 			{Keyword:Strike}: Gain an additional {CritPerHit}% crit chance and {DamagePerHit} damage for each target hit by that projectile
 			'''
 		Flavor: Chapter 11: Cascading Damage Theory
+		ShopFlavor: Third edition. The first two had some... fatal errata.
 	}
 
 	PatronusBow: {
@@ -1182,11 +1199,17 @@ Items: {
 	ArcanistsStaff: {
 		DisplayName: Arcanist's Staff
 		Tooltip: Hold down attack to create a <Projectile:Clockwork Domain>
+		ShopFlavor: Hold it long enough and the room starts ticking. Don't ask whose clock.
 	}
 
 	Pentacle: {
 		DisplayName: Pentacle
 		Tooltip: Enchants the accessory in the slot above, increasing every number on it by {EnchantBonus}
+		ShopFlavor:
+			'''
+			Five points, one purpose. Makes whatever sits above it better. Choose wisely.
+			That one's special. I keep it facing away from me.
+			'''
 	}
 
 	BondingNecklace: {
@@ -1305,6 +1328,7 @@ Items: {
 			On any activation, you cannot gain either buff for {Cooldown}
 			'''
 		Flavor: Old draconic script etched around the rim translates to 'seriously, don't mix these.'
+		ShopFlavor: Drink deep. I rinsed it. Probably.
 	}
 
 	HauntedAthame: {
@@ -1317,6 +1341,7 @@ Items: {
 			• This effect cannot be activated again for {Cooldown}
 			'''
 		Flavor: An old forgotten ritual dagger tainted by dark energies
+		ShopFlavor: It's haunted. The ghost comes free with the knife.
 	}
 
 	ArcanistsHammer: {
@@ -1697,34 +1722,6 @@ Dialogue: {
 				Line0: Drink it before you need it. After is usually too late.
 				Line1: Tastes awful. Works, though.
 			}
-		}
-
-		Items: {
-			Pentacle: {
-				Line0: Five points, one purpose. Makes whatever sits above it better. Choose wisely.
-				Line1: That one's special. I keep it facing away from me.
-			}
-
-			BlackPage: {
-				Line0: The ink moves. I stopped asking why.
-				Line1: Whip folk love that one. Something about the screaming.
-			}
-
-			WhitePage: {
-				Line0: Don't read it out loud. Or do. I'm not your mother.
-				Line1: Glows at night. Keeps me up. Take it.
-			}
-
-			ArcanistsStaff.Line0: Hold it long enough and the room starts ticking. Don't ask whose clock.
-			QuillcrestHelm.Line0: Feathers. Very fashionable. Very pointy.
-			Cheese.Line0: It's cheese. Everything down here ignores you a bit more. Except the rats.
-			HauntedAthame.Line0: It's haunted. The ghost comes free with the knife.
-			CandlelitSanctuary.Line0: Smells nice. Explodes nicer.
-			HeartflameBellows.Line0: Blow on a fire, get a bigger fire. Ancient wisdom.
-			OrnateChalice.Line0: Drink deep. I rinsed it. Probably.
-			ArtOfBallistics.Line0: Third edition. The first two had some... fatal errata.
-			WarriorsEpic.Line0: Every chapter ends with the hero dying. Inspiring stuff.
-			Spellshot.Line0: Last bullet's always the magic one. Like any good story.
 		}
 
 		Sold: {

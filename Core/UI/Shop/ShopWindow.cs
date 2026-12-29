@@ -199,9 +199,10 @@ namespace OvermorrowMod.Core.UI.Shop
             Item item = ContentSamples.ItemsByType[ShopRun.GetStock(Stall, Main.LocalPlayer)[card].type];
             Rarity rarity = LootMetadata.RarityOf(item.type);
             string kind = item.ModItem is CollectibleItem ? "Collectible" : item.potion ? "Potion" : rarity.ToString();
-            string itemLine = item.ModItem == null ? null : CartShopkeeper.RandomLine("Items." + item.ModItem.Name);
+            string flavorKey = LocalizationPath.Items + item.ModItem?.Name + ".ShopFlavor";
+            string line = Language.Exists(flavorKey) ? Main.rand.Next(Language.GetTextValue(flavorKey).Split('\n')) : CartShopkeeper.RandomLine("Hover." + kind);
 
-            speech.Say(itemLine ?? CartShopkeeper.RandomLine("Hover." + kind), MoodFor(ShopEvent.Hover, rarity), false);
+            speech.Say(line, MoodFor(ShopEvent.Hover, rarity), false);
         }
 
         private static ShopMood MoodFor(ShopEvent shopEvent, Rarity rarity) => shopEvent switch
