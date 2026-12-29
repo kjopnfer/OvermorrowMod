@@ -61,6 +61,7 @@ namespace OvermorrowMod.Core.UI.Shop
         }
 
         private const int LeaveTicks = 80;
+        private const int DealOutTicks = 20;
 
         private static readonly SoundStyle DenySound = SoundID.MenuTick with { Pitch = -0.7f };
         private static readonly Color UnaffordableColor = new(255, 106, 94);
@@ -98,6 +99,9 @@ namespace OvermorrowMod.Core.UI.Shop
 
         private int idleTicks;
         private Point lastMouse;
+
+        private (int type, int price, bool sold)[] dealtOut = [];
+        private int dealTicks;
 
         internal static string Text(string key, params object[] args) => Language.GetTextValue(LocalizationPath.UI + "Shop." + key, args);
 
@@ -141,6 +145,8 @@ namespace OvermorrowMod.Core.UI.Shop
             sweep.Clear();
             sweepCooldown = 0;
             idleTicks = 0;
+            dealtOut = [];
+            dealTicks = DealOutTicks;
 
             SoundEngine.PlaySound(SoundID.MenuOpen);
             Say(ShopEvent.Greet);
@@ -169,6 +175,7 @@ namespace OvermorrowMod.Core.UI.Shop
             idleTicks = mouse != lastMouse || Main.mouseLeft ? 0 : idleTicks + 1;
             lastMouse = mouse;
             if (sweepCooldown > 0) sweepCooldown--;
+            dealTicks++;
 
             if (idleTicks >= 660 && !speech.Busy) Say(ShopEvent.Idle);
 
@@ -243,6 +250,7 @@ namespace OvermorrowMod.Core.UI.Shop
 
         private void Reroll()
         {
+            (int type, int price, bool sold)[] shelf = ShopRun.GetStock(Stall, Main.LocalPlayer).Select((entry, i) => (entry.type, entry.price, ShopRun.IsSold(Stall, i))).ToArray();
             ShopResult result = ShopRun.TryReroll(Stall, Main.LocalPlayer);
             if (result != ShopResult.Done)
             {
@@ -250,6 +258,8 @@ namespace OvermorrowMod.Core.UI.Shop
                 return;
             }
 
+            dealtOut = shelf;
+            dealTicks = 0;
             hoverLineDue = false;
             SoundEngine.PlaySound(SoundID.Item37);
             Say(ShopEvent.Reroll);
@@ -424,42 +434,74 @@ namespace OvermorrowMod.Core.UI.Shop
             if (interactive && speech.Typing && box.Contains(Main.MouseScreen.ToPoint()) && Clicked()) speech.SkipTyping();
         }
 
+        private static Rectangle CardSlot(Rectangle row, int card, int count)
+        {
+            int gap = 10;
+            int width = (row.Width - gap * (count - 1)) / count;
+            return new Rectangle(row.X + card * (width + gap), row.Y, width, row.Height);
+        }
+
+        private float CardLeaving(int card) => MathHelper.Clamp((dealTicks - card * 2) / 10f, 0f, 1f);
+
+        private float CardArriving(int card) => EasingUtils.EaseOutCubic(MathHelper.Clamp((dealTicks - DealOutTicks - card * 4) / 18f, 0f, 1f));
+
         private void DrawCards(SpriteBatch spriteBatch, Rectangle row, float alpha, bool interactive)
         {
+            if (dealTicks < DealOutTicks)
+            {
+                for (int i = 0; i < dealtOut.Length; i++)
+                {
+                    float leaving = CardLeaving(i);
+                    Rectangle card = CardSlot(row, i, dealtOut.Length);
+                    card.Y -= (int)(8 * leaving);
+                    DrawShelfCard(spriteBatch, card, dealtOut[i].type, dealtOut[i].price, dealtOut[i].sold, false, alpha * (1f - leaving));
+                }
+
+                SetHoveredCard(-1);
+                return;
+            }
+
             IReadOnlyList<(int type, int price)> stock = ShopRun.GetStock(Stall, Main.LocalPlayer);
             if (stock.Count == 0) return;
 
-            int gap = 10;
-            int width = (row.Width - gap * (stock.Count - 1)) / stock.Count;
             int hovered = -1;
-
             for (int i = 0; i < stock.Count; i++)
             {
-                Rectangle card = new(row.X + i * (width + gap), row.Y, width, row.Height);
-                bool isHovered = interactive && card.Contains(Main.MouseScreen.ToPoint());
+                float arriving = CardArriving(i);
+                Rectangle card = CardSlot(row, i, stock.Count);
+                bool isHovered = interactive && arriving >= 1f && card.Contains(Main.MouseScreen.ToPoint());
                 bool sold = ShopRun.IsSold(Stall, i);
-                Item item = ContentSamples.ItemsByType[stock[i].type];
-                Rarity rarity = LootMetadata.RarityOf(item.type);
 
-                if (isHovered) hovered = i;
-                if (sold)
-                {
-                    DrawCell(spriteBatch, card, Ledger.DarkSilverColor, alpha * 0.42f);
-                    Ledger.DrawCentered(spriteBatch, Text("Sold").ToUpperInvariant(), new Vector2(card.Center.X, card.Y + 48), Ledger.SilverColor * alpha * 0.42f, 1f);
-                    continue;
-                }
+                card.Y += (int)(10 * (1f - arriving));
+                if (isHovered && !sold) card.Y -= 3;
+                DrawShelfCard(spriteBatch, card, stock[i].type, stock[i].price, sold, isHovered, alpha * arriving);
 
-                if (isHovered) card.Y -= 3;
-                DrawCard(spriteBatch, card, item, rarity, ShopRun.PriceOf(stock[i].price, Main.LocalPlayer), isHovered, alpha);
                 if (!isHovered) continue;
 
+                hovered = i;
+                if (sold) continue;
+
+                Item item = ContentSamples.ItemsByType[stock[i].type];
                 Main.HoverItem = item.Clone();
                 Main.hoverItemName = item.Name;
                 Hovered = ShopHover.Card;
-                if (Clicked()) Buy(i, rarity);
+                if (Clicked()) Buy(i, LootMetadata.RarityOf(item.type));
             }
 
             SetHoveredCard(hovered);
+        }
+
+        private static void DrawShelfCard(SpriteBatch spriteBatch, Rectangle card, int type, int price, bool sold, bool hovered, float alpha)
+        {
+            if (sold)
+            {
+                DrawCell(spriteBatch, card, Ledger.DarkSilverColor, alpha * 0.42f);
+                Ledger.DrawCentered(spriteBatch, Text("Sold").ToUpperInvariant(), new Vector2(card.Center.X, card.Y + 48), Ledger.SilverColor * alpha * 0.42f, 1f);
+                return;
+            }
+
+            Item item = ContentSamples.ItemsByType[type];
+            DrawCard(spriteBatch, card, item, LootMetadata.RarityOf(type), ShopRun.PriceOf(price, Main.LocalPlayer), hovered, alpha);
         }
 
         private static void DrawCard(SpriteBatch spriteBatch, Rectangle card, Item item, Rarity rarity, int price, bool hovered, float alpha)
