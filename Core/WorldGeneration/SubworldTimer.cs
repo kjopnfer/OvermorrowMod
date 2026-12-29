@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Core.UI.Shop;
 using Terraria;
 using Terraria.Audio;
 
@@ -65,7 +66,7 @@ namespace OvermorrowMod.Core.WorldGeneration
 
         public static void Tick()
         {
-            if (Main.gamePaused) return;
+            if (Main.gamePaused || ShopWindow.IsActive) return;
             if (!Running || RemainingTicks <= 0) return;
 
             RemainingTicks--;
