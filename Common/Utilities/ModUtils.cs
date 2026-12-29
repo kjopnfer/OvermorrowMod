@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace OvermorrowMod.Common.Utilities
@@ -15,6 +16,18 @@ namespace OvermorrowMod.Common.Utilities
     /// </summary>
     public static class ModUtils
     {
+        /// <summary>
+        /// The key's own text, or one of its child keys' texts picked at random.
+        /// </summary>
+        /// <returns>
+        /// Null if neither exists.
+        /// </returns>
+        public static string RandomText(string key)
+        {
+            LocalizedText[] texts = Language.FindAll((found, _) => found == key || found.StartsWith(key + "."));
+            return texts.Length == 0 ? null : Main.rand.Next(texts).Value;
+        }
+
         /// <summary>
         /// Converts a world position to the interface layer's UI-scaled coordinates.
         /// </summary>

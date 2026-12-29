@@ -1,13 +1,13 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
+using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Core;
 using OvermorrowMod.Core.UI.Shop;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
@@ -48,14 +48,7 @@ namespace OvermorrowMod.Content.NPCs.Archives.Shop
             spriteBatch.Draw(face, center + (faceTopLeft - origin) * scale, frame, color, 0f, Vector2.Zero, scale, effects, 0f);
         }
 
-        /// <returns>
-        /// A random line from the localization group, or null if the group has none.
-        /// </returns>
-        public static string RandomLine(string group)
-        {
-            LocalizedText[] lines = Language.FindAll(Lang.CreateDialogFilter(LocalizationPath.Dialogue + "CartShopkeeper." + group + "."));
-            return lines.Length == 0 ? null : Main.rand.Next(lines).Value;
-        }
+        public static string RandomLine(string group) => ModUtils.RandomText(LocalizationPath.Dialogue + "CartShopkeeper." + group);
 
         /// <summary>
         /// Fixed horizontal facing set at spawn from the room's open side (-1 left, 1 right).
