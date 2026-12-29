@@ -1080,7 +1080,8 @@ Items: {
 			Line0: The ink moves. I stopped asking why.
 			Line1: Whip folk love that one. Something about the screaming.
 		}
-		ShadyShopFlavor: Written in the old ink. You'll be supplying the new ink.
+
+		ShadyShopFlavor: Ah, a classic, written in the old ink. Blood like that can't be found any more.
 	}
 
 	ChaosDiamond: {
@@ -1205,7 +1206,7 @@ Items: {
 		DisplayName: Arcanist's Staff
 		Tooltip: Hold down attack to create a <Projectile:Clockwork Domain>
 		ShopFlavor: Real powerful magic. Easy to set up, hard to control. I wouldn't recommend it for a novice.
-		ShadyShopFlavor: Time's a funny price. You're paying in something faster.
+		ShadyShopFlavor: Those Arcanists tried to build something far beyond them. Now look where that got them.
 	}
 
 	Pentacle: {
@@ -1216,9 +1217,10 @@ Items: {
 			Line0: Great power, but with great cost. I'm just talking about the coins... Mostly.
 			Line1: Not sure which God this belongs to, but they seem to have a thing for pentagrams.
 		}
+
 		ShadyShopFlavor: {
-			Line0: Five points. One for every pint it's going to cost you.
-			Line1: Its last owner paid in full. Kept paying, too.
+			Line0: He would've demanded your blood in full. I merely offer a discount.
+			Line1: Quite an eye you got there. This will take more than a few nicks of blood, however.
 		}
 	}
 
@@ -1827,7 +1829,7 @@ Dialogue: {
 	ShadyCartShopkeeper: {
 		Intro: {
 			Line0: Oh, a customer. A living one. My favorite kind.
-			Line1: My cousin up the road takes gold. Gold doesn't bleed. Where's the fun in that?
+			Line1: Gold? Gold doesn't bleed. Where's the fun in that?
 			Line2: No refunds, no receipts, no questions. Just a little prick. You'll hardly feel it.
 			Line3: You found me. Or I found you. Let's not argue over details.
 		}
@@ -1931,11 +1933,11 @@ Subworlds.GuildSubworld.DisplayName: Adventurer's Guild
 
 Bestiary: {
 	ArchiveRat: A sneaky rodent with a knack for disappearing, it reemerges in a blur of speed to catch its target off guard.
-	RatWizard: A rat that learned a single spell from the Archive's stacks. It raises the furniture against intruders and slips through the floor whenever they draw near.
+	RatWizard: A rat that learned a single spell from the Archive's stacks. It raises the furniture both against intruders and to do its chores.
 	ReadWraith: A reader that never left the stacks. It glides between the shelves without a sound, and the only warning is the glint of its blade.
 	AnimatedChair: A humble chair turned hostile, it scrambles after foes with legs meant for more than just support.
 	AnimatedSofa: Once a cozy place to rest, this enchanted armchair now lunges at intruders, proving comfort can be deceiving.
-	BasicBook: A restless tome that darts about like a dragonfly, then rams headlong into anyone who lingers in its path.
+	BasicBook: A restless tome that darts about to ram headlong into anyone who lingers in its path.
 	BarrierBook: This enchanted tome weaves protective barriers for its allies, shielding them from harm with its cryptic magic.
 	BlasterBook: A cursed book that hurls magical bolts at anyone who comes too close, its pages crackle with arcane energy.
 	ClockworkSpider: Powered by a gravity core and precision gears, it crawls along floors and ceilings alike enabling it to patrol even the most vertically complex areas.
