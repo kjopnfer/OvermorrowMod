@@ -60,7 +60,7 @@ namespace OvermorrowMod.Core.UI.Shop
             Leaving,
         }
 
-        private const int LeaveTicks = 80;
+        private const int LeaveFadeTicks = 20;
         private const int DealOutTicks = 20;
 
         private static readonly SoundStyle DenySound = SoundID.MenuTick with { Pitch = -0.7f };
@@ -116,10 +116,11 @@ namespace OvermorrowMod.Core.UI.Shop
                 speech.SkipTyping();
             }
             else if (phase == Phase.Shopping && (!talking || !Main.playerInventory || RunDeathPlayer.LocalDead)) Leave();
-            else if (phase == Phase.Leaving && phaseTicks >= LeaveTicks) phase = Phase.Closed;
+            else if (phase == Phase.Leaving && phaseTicks >= LeaveFadeTicks) phase = Phase.Closed;
 
             phaseTicks++;
             speech.Update();
+            if (phase == Phase.Leaving && speech.Busy) phaseTicks = 0;
             if (phase == Phase.Shopping) UpdateShopping();
         }
 
@@ -321,7 +322,7 @@ namespace OvermorrowMod.Core.UI.Shop
                     DrawShop(spriteBatch, MathHelper.Clamp(phaseTicks / 12f, 0f, 1f), true);
                     break;
                 case Phase.Leaving:
-                    DrawShop(spriteBatch, MathHelper.Clamp((LeaveTicks - phaseTicks) / 20f, 0f, 1f), false);
+                    DrawShop(spriteBatch, MathHelper.Clamp(1f - phaseTicks / (float)LeaveFadeTicks, 0f, 1f), false);
                     break;
             }
         }
