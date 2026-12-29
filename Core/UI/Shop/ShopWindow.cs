@@ -445,6 +445,8 @@ namespace OvermorrowMod.Core.UI.Shop
 
         private float CardArriving(int card) => EasingUtils.EaseOutCubic(MathHelper.Clamp((dealTicks - DealOutTicks - card * 4) / 18f, 0f, 1f));
 
+        private bool Dealing => CardArriving(ShopRun.GetStock(Stall, Main.LocalPlayer).Count - 1) < 1f;
+
         private void DrawCards(SpriteBatch spriteBatch, Rectangle row, float alpha, bool interactive)
         {
             if (dealTicks < DealOutTicks)
@@ -602,7 +604,7 @@ namespace OvermorrowMod.Core.UI.Shop
 
         private void DrawReroll(SpriteBatch spriteBatch, Rectangle button, float alpha, bool interactive)
         {
-            bool hovered = DrawButton(spriteBatch, button, alpha, interactive);
+            bool hovered = DrawButton(spriteBatch, button, alpha, interactive && !Dealing);
             int price = ShopRun.RerollPrice(Stall, Main.LocalPlayer);
             string label = Text("Reroll");
 
