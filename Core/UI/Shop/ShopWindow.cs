@@ -271,7 +271,7 @@ namespace OvermorrowMod.Core.UI.Shop
             }
 
             SoundEngine.PlaySound(SoundID.Coins);
-            Say(trades >= 2 ? ShopEvent.Flip : trades == 1 ? ShopEvent.SellBought : ShopEvent.Sell, LootMetadata.RarityOf(item.type));
+            Say(trades >= 2 ? ShopEvent.Flip : trades == 1 ? ShopEvent.SellBought : ShopEvent.Sell, LootRarityItem.RarityOf(item).Value);
             return true;
         }
 

@@ -96,9 +96,9 @@ namespace OvermorrowMod.Core.Shop
             return ShopResult.Done;
         }
 
-        public static bool CanSell(Item item) => !RunCountedItem.IsKit(item) && LootMetadata.TryGetAny(item.type, out _);
+        public static bool CanSell(Item item) => !RunCountedItem.IsKit(item) && LootRarityItem.RarityOf(item) != null;
 
-        public static int SellPrice(Item item) => ArchiveShopPool.PriceFor(LootMetadata.RarityOf(item.type)) / SellPriceDivisor * item.stack;
+        public static int SellPrice(Item item) => ArchiveShopPool.PriceFor(LootRarityItem.RarityOf(item).Value) / SellPriceDivisor * item.stack;
 
         public static Item SellSlot(Point16 stall) => shelves.TryGetValue(stall, out Shelf shelf) ? shelf.SellSlot : new Item();
 

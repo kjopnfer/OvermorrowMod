@@ -1,3 +1,4 @@
+using System;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -20,6 +21,16 @@ namespace OvermorrowMod.Core.Loot
                 Rarity.Legendary => ModContent.RarityType<LegendaryRarity>(),
                 _ => ModContent.RarityType<CommonRarity>(),
             };
+        }
+
+        public static Rarity? RarityOf(Item item)
+        {
+            foreach (Rarity rarity in Enum.GetValues<Rarity>())
+            {
+                if (item.rare == RarityType(rarity)) return rarity;
+            }
+
+            return null;
         }
     }
 }
