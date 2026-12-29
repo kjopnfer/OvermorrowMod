@@ -1023,7 +1023,7 @@ Items: {
 			The quiet burns with cursed intent,  
 			Its final spark is violence spent.
 			'''
-		ShopFlavor: Smells nice. Explodes nicer.
+		ShopFlavor: Careful with that one, it tends to explode if you shake it too much.
 	}
 
 	WarriorsEpic: {
@@ -1043,11 +1043,11 @@ Items: {
 		DisplayName: The White Page
 		Tooltip: "{Keyword:Strike}: Magic hits have a {CoronaChance} chance to create a <Projectile:Stellar Corona>"
 		Flavor: You feel compelled to read this
-		ShopFlavor:
-			'''
-			Don't read it out loud. Or do. I'm not your mother.
-			Glows at night. Keeps me up. Take it.
-			'''
+
+		ShopFlavor: {
+			Line0: It's not any ordinary paper that's for sure.
+			Line1: Glows at night. Keeps me up. Take it.
+		}
 	}
 
 	ArchiveKey: {
@@ -1063,6 +1063,7 @@ Items: {
 			At maximum Shadow points, [c/808080:[Right Click][c/808080:]] to enter <Buff:Shadow Form>.
 			'''
 		Flavor: Light reveals form. Shadow gives it meaning.
+		ShopFlavor: Careful to not fall into a darker state of mind. Well, you'll see what I mean.
 	}
 
 	BlackPage: {
@@ -1073,11 +1074,11 @@ Items: {
 			Enemies that die with <Debuff:Shadowbrand> spawn {EchoCount} <Projectile:Black Echoes>
 			'''
 		Flavor: YOU SHOULDN'T BE READING THIS
-		ShopFlavor:
-			'''
-			The ink moves. I stopped asking why.
-			Whip folk love that one. Something about the screaming.
-			'''
+
+		ShopFlavor: {
+			Line0: The ink moves. I stopped asking why.
+			Line1: Whip folk love that one. Something about the screaming.
+		}
 	}
 
 	ChaosDiamond: {
@@ -1150,6 +1151,7 @@ Items: {
 		DisplayName: Trusty Armband
 		Tooltip: "{Keyword:Vigor}: Gain {CritPerHealthPercent}% critical strike chance for each 1% of health above 80% (up to {MaxCrit}%)"
 		CurrentBonus: Current bonus: {0}% critical strike chance
+		ShopFlavor: Looked like it was important for someone. Well, that someone can be you now.
 	}
 
 	CohortOfWisps: {
@@ -1185,6 +1187,7 @@ Items: {
 	WandOfWelding: {
 		DisplayName: Wand of Welding
 		Tooltip: Fires rapid arcs of electricity at nearby enemies
+		ShopFlavor: Careful not to touch the tip. It's got quite a shock.
 	}
 
 	RazorgleamStaff: {
@@ -1199,17 +1202,17 @@ Items: {
 	ArcanistsStaff: {
 		DisplayName: Arcanist's Staff
 		Tooltip: Hold down attack to create a <Projectile:Clockwork Domain>
-		ShopFlavor: Hold it long enough and the room starts ticking. Don't ask whose clock.
+		ShopFlavor: Real powerful magic. Easy to set up, hard to control. I wouldn't recommend it for a novice.
 	}
 
 	Pentacle: {
 		DisplayName: Pentacle
 		Tooltip: Enchants the accessory in the slot above, increasing every number on it by {EnchantBonus}
-		ShopFlavor:
-			'''
-			Five points, one purpose. Makes whatever sits above it better. Choose wisely.
-			That one's special. I keep it facing away from me.
-			'''
+
+		ShopFlavor: {
+			Line0: Great power, but with great cost. I'm just talking about the coins... Mostly.
+			Line1: Not sure which God this belongs to, but they seem to have a thing for pentagrams.
+		}
 	}
 
 	BondingNecklace: {
@@ -1251,6 +1254,7 @@ Items: {
 			Melee and ranged weapons deal {Increase:{PoisonPoints}} {Keyword:Poison} affliction
 			Melee and ranged weapons gain {Increase:{ArmorPenetration}} armor penetration
 			'''
+		ShopFlavor: Ah, I wouldn't recommend drinking that.
 	}
 
 	SickeningSnack: {
@@ -1270,6 +1274,7 @@ Items: {
 			Increases maximum mana by 20
 			20% chance to not consume ammo
 			'''
+		ShopFlavor: Came off the head of one of those 'Dungeon Diving' fellows like yourself. Think it might suit you better though.
 	}
 
 	AdventurerArmor: {
@@ -1280,6 +1285,7 @@ Items: {
 			Increases maximum life by 20
 			Increases your max number of minions by 1
 			'''
+		ShopFlavor: Picked this up just recently. I think it belonged to a fellow who was a bit too adventurous for his own good.
 	}
 
 	AdventurerBoots: {
@@ -1289,6 +1295,7 @@ Items: {
 			8% increased movement speed
 			Negates fall damage
 			'''
+		ShopFlavor: Can save you from a nasty fall. Just don't mind the smell, can't seem to get rid of that.
 	}
 
 	HuntersCap: {
@@ -1353,6 +1360,7 @@ Items: {
 			• Can only be activated once every {Cooldown}
 			'''
 		Flavor: A remnant of the Architect Wars, when builders and destroyers were the same caste.
+		ShopFlavor: Lot of history in this one. Still breaks brick and bone just as easily.
 	}
 
 	AntlerWand: {
@@ -1675,11 +1683,12 @@ Dialogue: {
 	CartShopkeeper: {
 		Intro: {
 			Line0: Funny thing about the deep places: they take the people but leave the things. I just tidy up after.
-			Line1: Why charge coin? Let's just say blood and brawls aren't the only things that change hands down here. You'll find it. Or it'll find you.
-			Line2: I sell you gear for coin today. Tomorrow, if this place keeps you, I'll come collect it back. Nothing down here ever goes to waste.
-			Line3: Picked clean off the ones who didn't walk out. No sense leaving good steel to rust on a corpse, eh? Have a look.
-			Line4: Buying, or selling? Sell, I'd advise. Sooner or later it all finds its way to my cart, free of charge. Might as well get paid first, friend.
+			Line1: Why charge coin? Let's just say blood and brawls aren't the only things that change hands down here.
+			Line2: I sell you gear for coin today. Tomorrow, I'll come collect it back. Nothing down here ever goes to waste.
+			Line3: Picked clean off the ones who didn't walk out. No sense leaving good steel to rust on a corpse, eh?
+			Line4: Buying, or selling? Sell, I'd advise. Sooner or later it all finds its way to my cart, free of charge.
 			Line5: Who am I? Ha. I'm the fellow who's still here when everyone else isn't. Let's leave it at that.
+			Line6: Lot of racket you lot make. I like it. Makes the silence down here a bit more bearable, and more profitable.
 		}
 
 		Greet: {
@@ -1690,32 +1699,33 @@ Dialogue: {
 
 		Hover: {
 			Common: {
-				Line0: That one? It's fine. It's... fine.
-				Line1: Bargain bin. Don't tell anyone I said that.
+				Line0: That one? It's fine. Just don't mind the scratch marks.
+				Line1: This price is as low as it gets.
 				Line2: Cheap, and it does the job. Mostly.
 			}
 
 			Rare: {
 				Line0: Decent pick. Its last owner thought so too.
-				Line1: Barely used. The fellow didn't get far.
-				Line2: Solid. Won't save your life, but it'll make it longer.
+				Line1: Oh I remember this one, the owner didn't get far.
+				Line2: Solid. Might even save your life.
 			}
 
 			Epic: {
-				Line0: Now you're looking. Don't drool on the merchandise.
+				Line0: I don't let just anyone hover over that.
 				Line1: Pricey, yes. So is a funeral.
 				Line2: Ooh. I was hoping someone with taste would come by.
 			}
 
 			Legendary: {
-				Line0: Careful! ...Sorry. Habit. That one's special.
+				Line0: Don't drool on the merchandise.
 				Line1: I don't let just anyone hover over that.
 				Line2: Pulled that from a vault nobody walked out of. Well, I did.
+				Line3: With great power, comes great profit. And great danger. Mostly profit.
 			}
 
 			Collectible: {
-				Line0: Keep it in your pocket and it keeps you breathing. Mostly.
-				Line1: Small thing. Does more than it looks.
+				Line0: It's the little things that count.
+				Line1: Interested in a few collectibles?
 			}
 
 			Potion: {
@@ -1725,8 +1735,9 @@ Dialogue: {
 		}
 
 		Sold: {
-			Line0: Already sold. You've got taste, you just spent it.
-			Line1: Gone. Like the last guy who wanted it.
+			Line0: That's all I've got.
+			Line1: Sorry, I ain't got a spare.
+			Line2: Going for seconds? I don't have any more. Not yet, anyway.
 		}
 
 		Sweep: {
@@ -1737,30 +1748,30 @@ Dialogue: {
 		Idle: {
 			Line0: Take your time. Not too much. The timer's ticking.
 			Line1: I'm not getting any younger. Neither are you, down here.
-			Line2: Buy something or keep me company. Either's fine. One's better.
+			Line2: Are you gonna be buying something or just keeping me company?
 		}
 
 		Buy: {
 			Line0: Pleasure doing business.
-			Line1: No refunds. Nobody comes back for them anyway.
-			Line2: Wear it well. I'd hate to buy it back off the floor.
+			Line1: Thanks for the coin, stranger.
+			Line2: Wear it well. I'm the one that has to pick it up after anyways.
 		}
 
 		CantAfford: {
 			Line0: Your pockets say no. I listen to pockets.
-			Line1: Coin first, then the shiny. That's how this works.
-			Line2: Come back when you've robbed a few more corpses. Er, adventured.
+			Line1: Go a loot a few corpses first, then we'll talk.
+			Line2: Come back when you're a little richer.
 		}
 
 		NoRoom: {
-			Line0: Your pockets are stuffed. I'm not holding it for you.
-			Line1: No room. Sell me something first, I'm right here.
+			Line0: How do you expect to carry this with your arms full?
+			Line1: No room. You wanna sell me something to make room?
 		}
 
 		Reroll: {
 			Line0: Fine, fine. Let me dig around the back.
-			Line1: Picky, aren't we? Good. Picky lives longer.
-			Line2: Out with the old. Mostly cursed anyway.
+			Line1: Picky, aren't we?
+			Line2: Out with the old. In with the older.
 		}
 
 		Sell: {
@@ -1789,7 +1800,7 @@ Dialogue: {
 
 		Kit: {
 			Line0: Your starter gear? Keep it. Nobody wants that.
-			Line1: That's guild issue. Can't take it, wouldn't want to.
+			Line1: I've got way too many of those lying around.
 		}
 
 		Unwanted: {
@@ -1799,7 +1810,7 @@ Dialogue: {
 
 		Leave: {
 			Line0: Don't die. Or do, and I'll see your gear again.
-			Line1: Come back alive. Or don't. Either way, I get paid.
+			Line1: Until next time. If there is a next time.
 		}
 	}
 
