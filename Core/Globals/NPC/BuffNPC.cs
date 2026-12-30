@@ -23,6 +23,10 @@ namespace OvermorrowMod.Core.Globals
         /// </summary>
         public int StealthDelay = 0;
 
+        private bool wasStealthed;
+        private bool chaseableBeforeStealth;
+        private bool showNameBeforeStealth;
+
         public override bool? DrawHealthBar(NPC npc, byte hbPosition, ref float scale, ref Vector2 position)
         {
             if (npc.HasBuff<Stealth>()) return false;
@@ -64,8 +68,21 @@ namespace OvermorrowMod.Core.Globals
             }
 
             if (!npc.HasBuff<Stealth>() && StealthDelay > 0) StealthDelay--;
-            npc.chaseable = !npc.HasBuff<Stealth>();
-            npc.ShowNameOnHover = !npc.HasBuff<Stealth>();
+
+            bool stealthed = npc.HasBuff<Stealth>();
+            if (stealthed && !wasStealthed)
+            {
+                chaseableBeforeStealth = npc.chaseable;
+                showNameBeforeStealth = npc.ShowNameOnHover;
+                npc.chaseable = false;
+                npc.ShowNameOnHover = false;
+            }
+            else if (!stealthed && wasStealthed)
+            {
+                npc.chaseable = chaseableBeforeStealth;
+                npc.ShowNameOnHover = showNameBeforeStealth;
+            }
+            wasStealthed = stealthed;
 
             //Main.NewText("I am active: " + npc.FullName);
             return base.PreAI(npc);
