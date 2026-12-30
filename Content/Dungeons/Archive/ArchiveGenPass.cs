@@ -60,6 +60,7 @@ namespace OvermorrowMod.Content.Dungeons.Archive
             layout.AddRoom([west, waxhead, inkwell], () => new ShadyShopRoom());
             int[] dungeons = [spawn, west, waxhead, inkwell];
             layout.AddRoom(dungeons, () => new DivinationRoom());
+            layout.AddRoom(dungeons, () => new ArmoryRoom());
 
             int[] summoningWeighted = [spawn, west, west, waxhead, waxhead, inkwell, inkwell];
             for (int i = 0; i < SummoningChambers; i++)
