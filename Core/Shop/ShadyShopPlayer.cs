@@ -34,7 +34,7 @@ namespace OvermorrowMod.Core.Shop
 
         public void Reset() => LostMaxLife = 0;
 
-        public override void PostUpdateEquips() => Player.statLifeMax2 = Math.Max(1, Player.statLifeMax2 - LostMaxLife);
+        public override void PostUpdateEquips() => Player.statLifeMax2 -= LostMaxLife;
 
         public override void SaveData(TagCompound tag)
         {

@@ -170,9 +170,6 @@ namespace OvermorrowMod.Core.Items.Collectibles
             float luck = Get(CollectibleStat.Luck);
             if (luck != 0f)
                 Player.luck += luck;
-
-            if (Player.statLifeMax2 < 1)
-                Player.statLifeMax2 = 1;
         }
 
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)

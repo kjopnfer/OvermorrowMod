@@ -3,6 +3,7 @@ using OvermorrowMod.Common.Utilities;
 using OvermorrowMod.Content.Items;
 using OvermorrowMod.Core.Items;
 using OvermorrowMod.Core.Items.Accessories;
+using System;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -36,6 +37,8 @@ namespace OvermorrowMod.Core.Globals
             AlertBonus = 0;
             AggroLossBonus = 0;
         }
+
+        public override void PostUpdateMiscEffects() => Player.statLifeMax2 = Math.Max(Player.statLifeMax2, 1);
 
         public static Vector2 PendingTeleportTarget;
         public static int PendingTeleportFrames;
