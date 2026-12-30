@@ -176,12 +176,12 @@ namespace OvermorrowMod.Common.Items.Bows
         }
 
         //private float PracticeTargetModifier => currentStats.MaxChargeTime * (0.05f * player.GetModPlayer<BowPlayer>().PracticeTargetCounter);
-        private int ModifiedChargeTime => (int)Math.Ceiling(currentStats.MaxChargeTime < 6 ? 6 : currentStats.MaxChargeTime);
+        protected int ModifiedChargeTime => (int)Math.Ceiling(currentStats.MaxChargeTime < 6 ? 6 : currentStats.MaxChargeTime);
 
         /// <summary>
         /// Handles player arm positioning and bow rotation based on mouse position.
         /// </summary>
-        private void HandlePlayerDrawing()
+        protected virtual void HandlePlayerDrawing()
         {
             float bowRotation = player.Center.DirectionTo(Main.MouseWorld).ToRotation();
             Projectile.rotation = bowRotation;
@@ -202,7 +202,7 @@ namespace OvermorrowMod.Common.Items.Bows
         /// <summary>
         /// Handles bow charging, firing, and delay mechanics.
         /// </summary>
-        private void HandleBowUse()
+        protected virtual void HandleBowUse()
         {
             if (delayCounter > 0) delayCounter--;
 
@@ -310,7 +310,7 @@ namespace OvermorrowMod.Common.Items.Bows
         /// <summary>
         /// Consumes ammo from the player's inventory if allowed by current stats.
         /// </summary>
-        private void ConsumeAmmo()
+        protected void ConsumeAmmo()
         {
             if (!currentStats.CanConsumeAmmo) return;
 
@@ -322,7 +322,7 @@ namespace OvermorrowMod.Common.Items.Bows
         /// Searches the player's ammo slots for compatible arrows and loads them into the bow.
         /// </summary>
         /// <returns>True if ammo was found and loaded, false otherwise.</returns>
-        private bool FindAmmo()
+        protected bool FindAmmo()
         {
             LoadedArrowItemType = -1;
 

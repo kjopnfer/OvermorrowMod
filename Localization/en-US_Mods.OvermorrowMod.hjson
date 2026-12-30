@@ -1187,6 +1187,15 @@ Items: {
 		Flavor: Feed the flame and watch it rise.
 	}
 
+	ClockworkArbalest: {
+		DisplayName: Clockwork Arbalest
+		Tooltip:
+			'''
+			Each shot overclocks the crossbow, firing more arrows and greatly reducing {Keyword:Focus} charge time
+			{Keyword:Focus}: Release all pressure in a powerful arrow that embeds in the enemy
+			'''
+	}
+
 	WandOfWelding: {
 		DisplayName: Wand of Welding
 		Tooltip: Fires rapid arcs of electricity at nearby enemies
@@ -2056,6 +2065,8 @@ Projectiles: {
 	FireballBlast.DisplayName: Fireball Blast
 	FlyingTableware.DisplayName: Flying Tableware
 	WandOfWeldingHeld.DisplayName: Wand of Welding
+	ClockworkArbalestHeld.DisplayName: Clockwork Arbalest
+	ClockworkBolt.DisplayName: Clockwork Bolt
 	MirageSlash.DisplayName: Mirage Slash
 	CeladonBeam.DisplayName: Celadon Beam
 	CeladonBolt.DisplayName: Celadon Bolt
