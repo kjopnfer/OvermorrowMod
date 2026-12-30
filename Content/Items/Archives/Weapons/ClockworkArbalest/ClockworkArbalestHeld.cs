@@ -27,6 +27,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private int burstSize;
         private int burstLeft;
         private int burstWait;
+        private int idleTicks;
 
         private bool wasUsing;
         private int queuedTicks;
@@ -105,6 +106,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 player.itemAnimation = 2;
             }
 
+            LeakPressure();
             UpdateSteam();
         }
 
@@ -149,6 +151,24 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
                 StartBurst();
 
             drawCounter = 0;
+        }
+
+        private void LeakPressure()
+        {
+            int leakDelay = 180;
+            int leakInterval = 30;
+
+            if (pressure == 0 || drawCounter > 0 || burstLeft > 0 || delayCounter > 0)
+            {
+                idleTicks = 0;
+                return;
+            }
+
+            idleTicks++;
+            if (idleTicks < leakDelay || idleTicks % leakInterval != 0) return;
+
+            pressure--;
+            ShowLeak();
         }
 
         private void StartBurst()

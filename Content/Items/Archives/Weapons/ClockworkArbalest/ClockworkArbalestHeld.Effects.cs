@@ -58,6 +58,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             ParticleManager.CreateParticleDirect(new WaxheadSteam(6f, size, life, 0.89f, true), ToWorld(vent.Position), angle.ToRotationVector2() * speed, Color.White, opacity);
         }
 
+        private void ShowLeak()
+        {
+            foreach (Vent vent in Vents)
+                Puff(vent, 0.16f, Main.rand.NextFloat(2f, 4f), Main.rand.NextFloat(24f, 36f), Main.rand.Next(14, 27), 0.5f);
+        }
+
         private void ShowBurstShot(int shot)
         {
             int puffs = 2 + (int)(3 * PressureRatio);
