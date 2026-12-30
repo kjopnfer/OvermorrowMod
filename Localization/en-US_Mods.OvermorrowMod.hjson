@@ -1689,6 +1689,7 @@ NPCs: {
 	SpiralStairLeftCollision.DisplayName: Spiral Stair Left Collision
 	SpiralStairRightCollision.DisplayName: Spiral Stair Right Collision
 	SummoningCircleCollision.DisplayName: Summoning Circle Collision
+	Fairy.DisplayName: Fairy
 }
 
 Dialogue: {
