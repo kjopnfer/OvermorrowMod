@@ -45,10 +45,11 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             Projectile.Center += Main.rand.NextVector2Square(-tremble, tremble);
 
             int hissInterval = 10;
-            if (scream < 0.2f)
+            float hiss = Math.Max(scream, 0.4f * PressureRatio * PressureRatio);
+            if (hiss < 0.2f)
                 hissTimer = 0;
             else if (hissTimer++ % hissInterval == 0)
-                SoundEngine.PlaySound(SoundID.Item34 with { Volume = 0.5f * scream, Pitch = MathHelper.Lerp(0.2f, 0.9f, scream), MaxInstances = 3 }, player.Center);
+                SoundEngine.PlaySound(SoundID.Item34 with { Volume = 0.5f * hiss, Pitch = MathHelper.Lerp(0.2f, 0.9f, hiss), MaxInstances = 3 }, player.Center);
         }
 
         private void Puff(Vent vent, float spread, float speed, float size, int life, float opacity)
