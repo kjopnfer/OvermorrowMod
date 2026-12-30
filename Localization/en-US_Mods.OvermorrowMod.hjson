@@ -1196,6 +1196,16 @@ Items: {
 			'''
 	}
 
+	QuicksilverSword: {
+		DisplayName: Quicksilver Sword
+		Tooltip:
+			'''
+			Right click to throw the liquid blade, applying {Keyword:Poison} affliction to enemies it passes through
+			Hitting a poisoned enemy consumes some of its {Keyword:Poison} affliction to deal extra damage
+			{Keyword:Focus}: Consume all of an enemy's {Keyword:Poison} affliction in one hit, dealing it as damage
+			'''
+	}
+
 	WandOfWelding: {
 		DisplayName: Wand of Welding
 		Tooltip: Fires rapid arcs of electricity at nearby enemies
@@ -2065,6 +2075,7 @@ Projectiles: {
 	FireballBlast.DisplayName: Fireball Blast
 	FlyingTableware.DisplayName: Flying Tableware
 	WandOfWeldingHeld.DisplayName: Wand of Welding
+	QuicksilverSwordHeld.DisplayName: Quicksilver Sword
 	ClockworkArbalestHeld.DisplayName: Clockwork Arbalest
 	ClockworkBolt.DisplayName: Clockwork Bolt
 	MirageSlash.DisplayName: Mirage Slash

@@ -24,6 +24,8 @@ namespace OvermorrowMod.Core.Elements
 
         public ElementPoints Points { get; private set; } = new();
 
+        public bool AppliesOnHit = true;
+
         public override void SetDefaults(Item item)
         {
             if (VanillaPoints.TryGetValue(item.type, out ElementHit vanilla)) Points[vanilla.Type] = vanilla.Points;
@@ -88,10 +90,17 @@ namespace OvermorrowMod.Core.Elements
         /// <summary>
         /// Own elements first, then bonuses in the order added (accessory slot order), up to <see cref="MaxWeaponElements"/>.
         /// </summary>
-        public ElementHit[] ElementsFor(Item item)
+        public ElementHit[] ElementsFor(Item item) => Combine(item, item.GetGlobalItem<ElementItem>().Points);
+
+        public ElementHit[] HitElementsFor(Item item)
+        {
+            ElementItem elements = item.GetGlobalItem<ElementItem>();
+            return Combine(item, elements.AppliesOnHit ? elements.Points : new ElementPoints());
+        }
+
+        private ElementHit[] Combine(Item item, ElementPoints own)
         {
             List<ElementHit> elements = new();
-            ElementPoints own = item.GetGlobalItem<ElementItem>().Points;
             foreach (ElementType type in Enum.GetValues<ElementType>())
             {
                 if (own[type] > 0f) AddElement(elements, type, own[type]);
@@ -112,7 +121,7 @@ namespace OvermorrowMod.Core.Elements
             else if (elements.Count < MaxWeaponElements) elements.Add(new ElementHit(type, points));
         }
 
-        public override void OnHitNPCWithItem(Item item, NPC target, NPC.HitInfo hit, int damageDone) => Apply(target, ElementsFor(item));
+        public override void OnHitNPCWithItem(Item item, NPC target, NPC.HitInfo hit, int damageDone) => Apply(target, HitElementsFor(item));
 
         public override void OnHitNPCWithProj(Projectile proj, NPC target, NPC.HitInfo hit, int damageDone) => Apply(target, proj.GetGlobalProjectile<ElementProjectile>().Elements);
 
@@ -135,7 +144,7 @@ namespace OvermorrowMod.Core.Elements
         {
             Elements = source switch
             {
-                EntitySource_ItemUse { Item: Item item } when projectile.owner < Main.maxPlayers => Main.player[projectile.owner].GetModPlayer<ElementPlayer>().ElementsFor(item),
+                EntitySource_ItemUse { Item: Item item } when projectile.owner < Main.maxPlayers => Main.player[projectile.owner].GetModPlayer<ElementPlayer>().HitElementsFor(item),
                 EntitySource_Parent { Entity: Projectile parent } => parent.GetGlobalProjectile<ElementProjectile>().Elements,
                 _ => [],
             };
@@ -146,7 +155,7 @@ namespace OvermorrowMod.Core.Elements
             if (projectile.owner >= Main.maxPlayers) return;
 
             Player owner = Main.player[projectile.owner];
-            if (owner.heldProj == projectile.whoAmI) Elements = owner.GetModPlayer<ElementPlayer>().ElementsFor(owner.HeldItem);
+            if (owner.heldProj == projectile.whoAmI) Elements = owner.GetModPlayer<ElementPlayer>().HitElementsFor(owner.HeldItem);
         }
     }
 }
