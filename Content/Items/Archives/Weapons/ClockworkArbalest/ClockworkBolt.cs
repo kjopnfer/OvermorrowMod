@@ -118,9 +118,10 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
             Projectile.ai[1] = target.whoAmI;
-            embedOffset = EntryPoint(target) - target.Center;
+            Vector2 entry = EntryPoint(target);
+            embedOffset = entry - target.Center;
+            ShowImpact(entry, Projectile.velocity);
             CurrentState = State.Embedded;
-            SoundEngine.PlaySound(SoundID.Dig with { Pitch = -0.3f }, Projectile.Center);
         }
 
         private Vector2 EntryPoint(NPC target)
@@ -144,7 +145,10 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         {
             Projectile.Center = TileSurface(oldVelocity);
             CurrentState = State.InWall;
-            ShowTileImpact(oldVelocity);
+            ShowImpact(Projectile.Center, oldVelocity);
+            for (int i = 0; i < 3; i++)
+                Collision.HitTiles(Projectile.Center - new Vector2(8f), oldVelocity, 16, 16);
+
             return false;
         }
 
@@ -158,30 +162,26 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             return point;
         }
 
-        private void ShowTileImpact(Vector2 velocity)
+        private void ShowImpact(Vector2 point, Vector2 velocity)
         {
             if (Main.dedServ) return;
 
-            Vector2 surface = Projectile.Center;
             Vector2 rebound = -velocity.SafeNormalize(Vector2.UnitX);
-
-            for (int i = 0; i < 3; i++)
-                Collision.HitTiles(surface - new Vector2(8f), velocity, 16, 16);
 
             for (int i = 0; i < 14; i++)
             {
-                Dust spark = Dust.NewDustPerfect(surface, DustID.Torch, rebound.RotatedByRandom(0.9f) * Main.rand.NextFloat(2f, 8f), Scale: Main.rand.NextFloat(1f, 1.8f));
+                Dust spark = Dust.NewDustPerfect(point, DustID.Torch, rebound.RotatedByRandom(0.9f) * Main.rand.NextFloat(2f, 8f), Scale: Main.rand.NextFloat(1f, 1.8f));
                 spark.noGravity = Main.rand.NextBool();
             }
 
             for (int i = 0; i < 10; i++)
-                ParticleManager.CreateParticleDirect(new WaxheadSteam(8f, Main.rand.NextFloat(30f, 65f), Main.rand.Next(20, 40), 0.86f, true), surface, rebound.RotatedByRandom(1.1f) * Main.rand.NextFloat(2f, 9f), Color.White, 0.55f);
+                ParticleManager.CreateParticleDirect(new WaxheadSteam(8f, Main.rand.NextFloat(30f, 65f), Main.rand.Next(20, 40), 0.86f, true), point, rebound.RotatedByRandom(1.1f) * Main.rand.NextFloat(2f, 9f), Color.White, 0.55f);
 
             if (Projectile.owner == Main.myPlayer)
-                Main.instance.CameraModifiers.Add(new PunchCameraModifier(surface, -rebound, 5f, 12f, 10, 600f));
+                Main.instance.CameraModifiers.Add(new PunchCameraModifier(point, -rebound, 5f, 12f, 10, 600f));
 
-            SoundEngine.PlaySound(SoundID.DD2_MonkStaffGroundImpact, surface);
-            SoundEngine.PlaySound(SoundID.Dig with { Pitch = -0.4f }, surface);
+            SoundEngine.PlaySound(SoundID.DD2_MonkStaffGroundImpact, point);
+            SoundEngine.PlaySound(SoundID.Dig with { Pitch = -0.4f }, point);
         }
 
         public override void SendExtraAI(BinaryWriter writer) => writer.WriteVector2(embedOffset);
@@ -207,7 +207,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             }
 
             float embedDepth = CurrentState == State.InWall ? 14f : 8f;
-            float quiver = CurrentState == State.InWall ? 0.16f * MathF.Exp(-timer / 9f) * MathF.Sin(timer * 1.4f) : 0f;
+            float quiver = CurrentState != State.Flying ? 0.16f * MathF.Exp(-timer / 9f) * MathF.Sin(timer * 1.4f) : 0f;
             Vector2 tip = Projectile.Center + Projectile.rotation.ToRotationVector2() * embedDepth - Main.screenPosition;
             Main.EntitySpriteDraw(texture, tip, null, lightColor * Projectile.Opacity, Projectile.rotation + quiver + MathHelper.PiOver2, new Vector2(texture.Width / 2f, 0f), 1f, SpriteEffects.None);
             return false;
