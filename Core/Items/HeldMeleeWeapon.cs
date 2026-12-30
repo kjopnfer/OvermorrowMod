@@ -276,10 +276,7 @@ namespace OvermorrowMod.Core.Items
             DodgePlayer dodge = Owner.GetModPlayer<DodgePlayer>();
             if (dodge.CounterTicks > 0)
             {
-                NPC target = FindCounterTarget(dodge);
-                dodge.ConsumeCounter();
-                if (target?.ModNPC is OvermorrowNPC overmorrow) overmorrow.OnCountered();
-                BeginCounter(target);
+                BeginCounter(dodge.ConsumeCounter());
                 return;
             }
 
@@ -298,23 +295,6 @@ namespace OvermorrowMod.Core.Items
         protected abstract void BeginCounter(NPC target);
 
         protected virtual bool TakeOpening() => false;
-
-        private NPC FindCounterTarget(DodgePlayer dodge)
-        {
-            float range = 260f;
-
-            if (dodge.CounterTarget is { active: true } attacker && attacker.CanBeChasedBy() && attacker.Distance(Owner.Center) < range)
-                return attacker;
-
-            NPC nearest = null;
-            foreach (NPC npc in Main.ActiveNPCs)
-            {
-                if (!npc.CanBeChasedBy() || npc.Distance(Owner.Center) >= range) continue;
-                if (nearest == null || npc.Distance(Owner.Center) < nearest.Distance(Owner.Center)) nearest = npc;
-            }
-
-            return nearest;
-        }
 
         protected virtual Swing Vary(Swing swing) => swing;
 

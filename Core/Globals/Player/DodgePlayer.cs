@@ -76,12 +76,12 @@ namespace OvermorrowMod.Core.Globals
         private float manaBurstPerTick;
         private float manaBurst;
         private bool creditedThisDash;
+        private NPC lastAttacker;
 
         public string Result { get; private set; }
         public uint ResultTick { get; private set; }
 
         public int CounterTicks { get; private set; }
-        public NPC CounterTarget { get; private set; }
 
         public Rectangle NearMissBox
         {
@@ -157,16 +157,36 @@ namespace OvermorrowMod.Core.Globals
                 ShowResult("Too early");
         }
 
-        public void ConsumeCounter()
+        public NPC ConsumeCounter()
         {
+            NPC target = FindCounterTarget();
             CounterTicks = 0;
-            CounterTarget = null;
+            lastAttacker = null;
+            if (target?.ModNPC is OvermorrowNPC overmorrow) overmorrow.OnCountered();
+            return target;
+        }
+
+        public NPC FindCounterTarget()
+        {
+            float range = 260f;
+
+            if (lastAttacker is { active: true } && lastAttacker.CanBeChasedBy() && lastAttacker.Distance(Player.Center) < range)
+                return lastAttacker;
+
+            NPC nearest = null;
+            foreach (NPC npc in Main.ActiveNPCs)
+            {
+                if (!npc.CanBeChasedBy() || npc.Distance(Player.Center) >= range) continue;
+                if (nearest == null || npc.Distance(Player.Center) < nearest.Distance(Player.Center)) nearest = npc;
+            }
+
+            return nearest;
         }
 
         public override void PostUpdate()
         {
             if (hurtImmuneTicks > 0) hurtImmuneTicks--;
-            if (CounterTicks > 0 && --CounterTicks == 0) CounterTarget = null;
+            if (CounterTicks > 0 && --CounterTicks == 0) lastAttacker = null;
             if (!IsLocal || Player.dead) return;
 
             RefillMana();
@@ -231,7 +251,7 @@ namespace OvermorrowMod.Core.Globals
             manaBurstTicks = 30;
             manaBurstPerTick = Player.statManaMax2 * 0.15f / manaBurstTicks;
             CounterTicks = 45;
-            if (attacker != null) CounterTarget = attacker;
+            if (attacker != null) lastAttacker = attacker;
             ShowResult("Credit: " + reason);
 
             if (creditedThisDash) return;
