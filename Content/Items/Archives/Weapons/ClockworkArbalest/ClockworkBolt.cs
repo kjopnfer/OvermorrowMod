@@ -117,10 +117,12 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
-            Projectile.ai[1] = target.whoAmI;
             Vector2 entry = EntryPoint(target);
-            embedOffset = entry - target.Center;
             ShowImpact(entry, Projectile.velocity);
+            if (target.life <= 0) return;
+
+            Projectile.ai[1] = target.whoAmI;
+            embedOffset = entry - target.Center;
             CurrentState = State.Embedded;
         }
 
