@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using OvermorrowMod.Common;
 using OvermorrowMod.Common.Utilities;
+using OvermorrowMod.Content.Buffs;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -181,7 +182,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
             ChiselCrackNPC cracks = Target.GetGlobalNPC<ChiselCrackNPC>();
             cracks.Deepen(Driven);
-            if (last) cracks.BreakDefense();
+            if (last) DefenseShattered.Inflict(Target);
 
             float shatterBonus = 1.5f;
             int damage = (int)(Projectile.damage * driven * (last ? shatterBonus : 1f));

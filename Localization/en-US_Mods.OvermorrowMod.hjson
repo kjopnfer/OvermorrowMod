@@ -344,6 +344,11 @@ Buffs: {
 		Description: A knife is still in the wound
 	}
 
+	DefenseShattered: {
+		DisplayName: Defense Shattered
+		Description: Your armor is in pieces
+	}
+
 	BlackEchoes: {
 		DisplayName: Black Echoes
 		Description: Mods.OvermorrowMod.Buffs.BlackEchoes.Description
@@ -1213,9 +1218,9 @@ Items: {
 		DisplayName: Arcanist's Sculptor
 		Tooltip:
 			'''
-			Right click to throw a chisel that lodges in an enemy
-			Hammer the chisel in until it shatters, breaking the enemy's defense
-			{Keyword:Focus}: Shatter the chisel in one blow
+			Right click to throw a chisel at an enemy
+			Hammering the chisel will shatter it, breaking the enemy's defense
+			{Keyword:Focus}: Does a heavy strike that immediately shatters the chisel
 			'''
 	}
 

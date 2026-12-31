@@ -26,6 +26,7 @@ namespace OvermorrowMod.Core.Elements
         {
             public string Text;
             public ElementPalette Palette;
+            public bool Calm;
             public Vector2 Position;
             public Vector2 Velocity;
             public float Tilt;
@@ -63,7 +64,7 @@ namespace OvermorrowMod.Core.Elements
 
         public static void Spawn(NPC npc, ElementType type) => Spawn(npc, Language.GetTextValue(LocalizationPath.UI + "ElementPopup." + type), ElementDefinition.Of(type).Palette);
 
-        public static void Spawn(NPC npc, string text, ElementPalette palette)
+        public static void Spawn(NPC npc, string text, ElementPalette palette, bool calm = false)
         {
             if (Main.dedServ) return;
 
@@ -77,8 +78,9 @@ namespace OvermorrowMod.Core.Elements
             {
                 Text = text,
                 Palette = palette,
+                Calm = calm,
                 Position = position,
-                Velocity = new Vector2(Main.rand.NextFloat(-0.8f, 0.8f), -3.5f),
+                Velocity = calm ? new Vector2(0f, -2.5f) : new Vector2(Main.rand.NextFloat(-0.8f, 0.8f), -3.5f),
                 Tilt = Main.rand.NextFloat(-0.15f, 0.15f),
                 WobblePhase = Main.rand.NextFloat(MathHelper.TwoPi),
                 WobbleSpeed = Main.rand.NextFloat(0.22f, 0.38f),
@@ -159,13 +161,15 @@ namespace OvermorrowMod.Core.Elements
 
         private static float Opacity(Popup popup) => Math.Min((Lifetime - popup.Age) / (float)FadeTime, 1f);
 
-        private static float Rotation(Popup popup) => popup.Tilt + MathF.Sin(popup.Age * popup.WobbleSpeed + popup.WobblePhase) * 0.1f * MathF.Exp(-popup.Age / 25f);
+        private static float Rotation(Popup popup) => popup.Calm ? 0f : popup.Tilt + MathF.Sin(popup.Age * popup.WobbleSpeed + popup.WobblePhase) * 0.1f * MathF.Exp(-popup.Age / 25f);
 
         /// <summary>
         /// Overshooting pop-in plus a jelly squash, both settling over time.
         /// </summary>
         private static Vector2 Scale(Popup popup)
         {
+            if (popup.Calm) return new Vector2(0.5f);
+
             float size = 0.75f * popup.Size * MathHelper.Lerp(0.7f, 1f, Opacity(popup));
             float pop = 1f + 0.6f * MathF.Exp(-popup.Age / 6f) * MathF.Cos(popup.Age * popup.PopSpeed);
             float jelly = popup.JellyStrength * MathF.Exp(-popup.Age / 8f) * MathF.Sin(popup.Age * popup.JellySpeed);

@@ -42,6 +42,8 @@ namespace OvermorrowMod.Core.Elements
 
         public override bool InstancePerEntity => true;
 
+        public int BarsHeight => meters.Count * (BarHeight + BarGap);
+
         /// <summary>
         /// Fires when a meter fills, including when the fill sets off a reaction instead of a burst.
         /// </summary>

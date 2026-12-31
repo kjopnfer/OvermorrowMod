@@ -1,6 +1,5 @@
 using Microsoft.Xna.Framework;
-using OvermorrowMod.Common.Utilities;
-using OvermorrowMod.Core.NPCs;
+using OvermorrowMod.Content.Buffs;
 using System;
 using Terraria;
 using Terraria.ModLoader;
@@ -11,7 +10,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
     {
         public override bool InstancePerEntity => true;
 
-        private int brokenTicks;
         private int openTicks;
 
         private Vector2 offset;
@@ -46,11 +44,8 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             wave = 0f;
         }
 
-        public void BreakDefense() => brokenTicks = ModUtils.SecondsToTicks(6);
-
         public override void PostAI(NPC npc)
         {
-            if (brokenTicks > 0) brokenTicks--;
             if (openTicks > 0) openTicks--;
             if (!Cracked) return;
 
@@ -58,12 +53,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             heat *= 0.95f;
             wave += 0.06f;
             beat += MathHelper.Lerp(0.05f, 0.15f, depth);
-            if (brokenTicks == 0 && openTicks == 0) fade -= 0.025f;
-        }
-
-        public override void ModifyIncomingHit(NPC npc, ref NPC.HitModifiers modifiers)
-        {
-            if (brokenTicks > 0) modifiers.Defense *= EnemyTiers.IsMinibossOrBoss(npc) ? 0.5f : 0f;
+            if (openTicks == 0 && !npc.HasBuff<DefenseShattered>()) fade -= 0.025f;
         }
 
         public void DrawCracks(NPC npc)
