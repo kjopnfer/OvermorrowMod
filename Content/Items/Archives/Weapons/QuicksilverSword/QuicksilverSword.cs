@@ -3,6 +3,8 @@ using OvermorrowMod.Common;
 using OvermorrowMod.Core.Elements;
 using OvermorrowMod.Core.Interfaces;
 using OvermorrowMod.Core.Items;
+using OvermorrowMod.Core.Loot;
+using OvermorrowMod.Core.Loot.Pools;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
@@ -10,6 +12,7 @@ using Terraria.ModLoader;
 
 namespace OvermorrowMod.Content.Items.Archives.Weapons
 {
+    [Loot<ArchivePool>(ItemType.Melee, Rarity.Rare)]
     public class QuicksilverSword : ModItem, IWeaponClassification
     {
         public override string Texture => AssetDirectory.ArchiveItems + Name;
