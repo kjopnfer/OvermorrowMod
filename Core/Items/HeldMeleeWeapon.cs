@@ -74,17 +74,14 @@ namespace OvermorrowMod.Core.Items
         private int spinLap;
 
         private readonly Dictionary<Button, int> comboIndex = new() { [Button.Use] = 0, [Button.Alt] = 0 };
-        private readonly Dictionary<Button, int> heldTicks = new() { [Button.Use] = 0, [Button.Alt] = 0 };
+        private readonly Dictionary<Button, AttackInput> inputs = new() { [Button.Use] = new(bufferTicks: 14), [Button.Alt] = new(bufferTicks: 14) };
         private int ticksSinceSwing;
-        private int queuedTicks;
-        private Button queuedButton;
         protected Button button;
 
         protected bool charging;
         protected int chargeTicks;
         private float chargeTicksOwed;
         protected int chargeNeeded;
-        private Swing? earlyRelease;
         protected int flashTicks;
 
         private int comboHits;
@@ -118,7 +115,6 @@ namespace OvermorrowMod.Core.Items
 
         protected virtual bool UsesAltButton => false;
 
-        private const int AltChargeDelay = 10;
 
         protected virtual TrailStyle? Trail => null;
 
@@ -132,14 +128,14 @@ namespace OvermorrowMod.Core.Items
 
         protected virtual bool Armed => true;
 
-        public bool CanQueue => queuedTicks == 0;
+        public bool CanQueue => !inputs[Button.Use].Queued;
 
         public void Queue() => Queue(Button.Use);
 
         private void Queue(Button pressed)
         {
-            queuedTicks = 14;
-            queuedButton = pressed;
+            foreach (AttackInput input in inputs.Values) input.Clear();
+            inputs[pressed].Queue();
         }
 
         public static HeldMeleeWeapon FindHeldBy(Player player)
@@ -227,11 +223,6 @@ namespace OvermorrowMod.Core.Items
 
         protected virtual float ChargeSeconds => 0.8f;
 
-        /// <summary>
-        /// Holding attack through a windup charges the Focus unless this is null. Letting go early uses the returned swing.
-        /// </summary>
-        protected virtual Swing? EarlyRelease(Swing interrupted) => null;
-
         protected bool Holding(Button pressed)
         {
             if (Projectile.owner != Main.myPlayer) return false;
@@ -240,38 +231,22 @@ namespace OvermorrowMod.Core.Items
             return UsesAltButton && Main.mouseRight && !Owner.mouseInterface && Owner.noThrow == 0;
         }
 
-        protected int HeldTicks(Button pressed) => heldTicks[pressed];
+        protected int HeldTicks(Button pressed) => inputs[pressed].HeldTicks;
 
         private void UpdateInput()
         {
-            int altHeldBefore = heldTicks[Button.Alt];
-            foreach (Button each in Enum.GetValues<Button>())
-                heldTicks[each] = Holding(each) ? heldTicks[each] + 1 : 0;
+            foreach (var (pressed, input) in inputs) input.Update(Holding(pressed));
+            if (HeldTicks(Button.Alt) == 1) Queue(Button.Alt);
 
-            bool altTapped = altHeldBefore > 0 && altHeldBefore < AltChargeDelay && heldTicks[Button.Alt] == 0;
-            if (altTapped && !charging) Queue(Button.Alt);
+            if (charging && !Holding(button)) ReleaseCharge();
 
-            if (queuedTicks > 0)
+            foreach (var (pressed, input) in inputs)
             {
-                if (!charging && CanChain)
-                {
-                    bool focusAgain = Holding(queuedButton) && Armed && swing.Focus && (swinging || ticksSinceSwing <= 24) && Owner.GetModPlayer<DodgePlayer>().CounterTicks == 0;
-                    if (focusAgain && HeldTicks(queuedButton) < 8) return;
-
-                    queuedTicks = 0;
-                    if (focusAgain) StartCharge(queuedButton);
-                    else BeginNext(queuedButton);
-                }
-                else queuedTicks--;
+                bool countering = Owner.GetModPlayer<DodgePlayer>().CounterTicks > 0;
+                AttackChoice choice = input.Decide(!charging && CanChain, onPress: countering);
+                if (choice == AttackChoice.Swing) BeginNext(pressed);
+                else if (choice == AttackChoice.Focus && Armed) StartCharge(pressed);
             }
-
-            bool ready = !charging && CanChain && queuedTicks == 0 && Armed;
-            if (ready && Holding(Button.Use))
-                StartCharge(Button.Use);
-            else if (ready && HeldTicks(Button.Alt) >= AltChargeDelay)
-                StartCharge(Button.Alt);
-            else if (charging && !Holding(button))
-                ReleaseCharge();
         }
 
         protected bool CanChain => !swinging || timer >= swing.Windup + swing.Strike + swing.Settle;
@@ -291,11 +266,16 @@ namespace OvermorrowMod.Core.Items
             Swing[] moves = pressed == Button.Alt ? AltCombo : Combo;
             if (moves.Length == 0) return;
 
-            if (!swinging && ticksSinceSwing > 24) comboIndex[pressed] = 0;
+            RestartStaleCombo(pressed);
 
             Begin(Vary(moves[comboIndex[pressed] % moves.Length]));
             comboSwing = true;
             comboIndex[pressed] = (comboIndex[pressed] + 1) % moves.Length;
+        }
+
+        private void RestartStaleCombo(Button pressed)
+        {
+            if (!swinging && ticksSinceSwing > 24) comboIndex[pressed] = 0;
         }
 
         protected abstract void BeginCounter(NPC target);
@@ -412,22 +392,8 @@ namespace OvermorrowMod.Core.Items
             return ticks;
         }
 
-        private void ChargeFromWindup(Swing release)
-        {
-            int windup = swing.Windup;
-            StartCharge(button);
-            earlyRelease = release;
-            chargeNeeded = Math.Max(1, chargeNeeded - windup);
-        }
-
         private void StepSwing()
         {
-            if (comboSwing && timer == swing.Windup && Holding(button) && EarlyRelease(swing) is Swing release)
-            {
-                ChargeFromWindup(release);
-                return;
-            }
-
             timer++;
 
             if (timer == swing.Windup + 1)
@@ -488,10 +454,10 @@ namespace OvermorrowMod.Core.Items
 
         private void StartCharge(Button pressed)
         {
+            RestartStaleCombo(pressed);
             End();
             button = pressed;
             charging = true;
-            earlyRelease = null;
             chargeTicks = 0;
             chargeTicksOwed = 0f;
             float comboCutSeconds = 0.15f;
@@ -529,10 +495,7 @@ namespace OvermorrowMod.Core.Items
             End();
             if (!full)
             {
-                if (earlyRelease is not Swing release) return;
-
-                Begin(release);
-                comboSwing = true;
+                BeginNext(button);
                 return;
             }
 

@@ -44,8 +44,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private int timer;
         private int idleTicks;
         private int comboIndex;
-        private bool queued;
-        private int useHeldTicks;
+        private readonly AttackInput input = new(bufferTicks: 60);
         private bool focusing;
         private int chargedTicks;
 
@@ -62,9 +61,9 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         private Vector2 cursor;
 
-        public bool CanQueueStep => !queued;
+        public bool CanQueueStep => !input.Queued;
 
-        public void QueueStep() => queued = true;
+        public void QueueStep() => input.Queue();
 
         public static CandlestandHeld FindHeldBy(Player player)
         {
@@ -118,26 +117,23 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
         private void UpdateCombo()
         {
             int chainWindow = 3;
-            int holdToFocusTicks = 8;
 
             bool attacking = step is Step.Swipe or Step.BackSwipe or Step.Point;
             bool chainable = !attacking || timer >= keys[^1].Tick - chainWindow;
             bool holding = Projectile.owner == Main.myPlayer && Owner.controlUseItem;
-            useHeldTicks = holding ? useHeldTicks + 1 : 0;
+            input.Update(holding);
 
-            bool deciding = queued && holding && useHeldTicks < holdToFocusTicks;
-            if (queued && chainable && !holding)
+            AttackChoice choice = input.Decide(chainable && !focusing);
+            if (choice == AttackChoice.Swing)
             {
                 if (!attacking)
                     comboIndex = 0;
 
-                queued = false;
                 Begin(Combo[comboIndex]);
                 comboIndex = (comboIndex + 1) % Combo.Length;
             }
-            else if (holding && chainable && !focusing && !deciding)
+            else if (choice == AttackChoice.Focus)
             {
-                queued = false;
                 Begin(Step.Point);
             }
 
@@ -177,7 +173,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
             }
 
             int idleLimit = step == Step.Point ? 8 : 40;
-            if (++idleTicks > idleLimit && !queued)
+            if (++idleTicks > idleLimit && !input.Queued)
                 Begin(Step.Recover);
         }
 

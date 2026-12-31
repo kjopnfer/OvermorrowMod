@@ -66,8 +66,6 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         protected override Swing[] Combo => ComboMoves;
 
-        protected override Swing? EarlyRelease(Swing interrupted) => interrupted with { Windup = MotionOf(interrupted) == SmashMotion ? 3 : 9 };
-
         protected override bool UsesBackArm => true;
 
         protected override float ChargeSeconds => 1f;
@@ -294,9 +292,7 @@ namespace OvermorrowMod.Content.Items.Archives.Weapons
 
         protected override void UpdateRush() { }
 
-        private static Motion MotionOf(Swing swing) => SameMove(swing, SideSwing) ? SideMotion : SameMove(swing, Upswing) ? UpMotion : SmashMotion;
-
-        private static bool SameMove(Swing swing, Swing move) => swing with { Windup = move.Windup } == move;
+        private static Motion MotionOf(Swing swing) => swing == SideSwing ? SideMotion : swing == Upswing ? UpMotion : SmashMotion;
 
         private Pose ToPose(Stance stance)
         {
