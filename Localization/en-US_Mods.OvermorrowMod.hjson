@@ -1204,6 +1204,19 @@ Items: {
 			Hitting a poisoned enemy consumes some of its {Keyword:Poison} affliction to deal extra damage
 			{Keyword:Focus}: Consume all of an enemy's {Keyword:Poison} affliction in one hit, dealing it as damage
 			'''
+		Flavor: An experimental blade made to bypass armor. These were discarded when deemed too difficult to wield.
+		ShopFlavor: This ones a bit of a handful. Careful not to get any in your mouth.
+		ShadyShopFlavor: Don't drink the blade. I don't want your blood to get yucky.
+	}
+
+	ArcanistsSculptor: {
+		DisplayName: Arcanist's Sculptor
+		Tooltip:
+			'''
+			Right click to throw a chisel that lodges in an enemy
+			Hammer the chisel in until it shatters, breaking the enemy's defense
+			{Keyword:Focus}: Shatter the chisel in one blow
+			'''
 	}
 
 	WandOfWelding: {
@@ -2076,6 +2089,8 @@ Projectiles: {
 	FlyingTableware.DisplayName: Flying Tableware
 	WandOfWeldingHeld.DisplayName: Wand of Welding
 	QuicksilverSwordHeld.DisplayName: Quicksilver Sword
+	ArcanistsSculptorHeld.DisplayName: Arcanist's Sculptor
+	ArcanistsChisel.DisplayName: Arcanist's Chisel
 	ClockworkArbalestHeld.DisplayName: Clockwork Arbalest
 	ClockworkBolt.DisplayName: Clockwork Bolt
 	MirageSlash.DisplayName: Mirage Slash

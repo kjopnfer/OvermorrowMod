@@ -84,6 +84,7 @@ namespace OvermorrowMod.Core.Items
         protected int chargeTicks;
         private float chargeTicksOwed;
         protected int chargeNeeded;
+        private Swing? earlyRelease;
         protected int flashTicks;
 
         private int comboHits;
@@ -225,6 +226,11 @@ namespace OvermorrowMod.Core.Items
         protected virtual bool Slowed => charging || (swinging && swing.Kind != Kind.Rush);
 
         protected virtual float ChargeSeconds => 0.8f;
+
+        /// <summary>
+        /// Holding attack through a windup charges the Focus unless this is null. Letting go early uses the returned swing.
+        /// </summary>
+        protected virtual Swing? EarlyRelease(Swing interrupted) => null;
 
         protected bool Holding(Button pressed)
         {
@@ -406,8 +412,22 @@ namespace OvermorrowMod.Core.Items
             return ticks;
         }
 
+        private void ChargeFromWindup(Swing release)
+        {
+            int windup = swing.Windup;
+            StartCharge(button);
+            earlyRelease = release;
+            chargeNeeded = Math.Max(1, chargeNeeded - windup);
+        }
+
         private void StepSwing()
         {
+            if (comboSwing && timer == swing.Windup && Holding(button) && EarlyRelease(swing) is Swing release)
+            {
+                ChargeFromWindup(release);
+                return;
+            }
+
             timer++;
 
             if (timer == swing.Windup + 1)
@@ -471,6 +491,7 @@ namespace OvermorrowMod.Core.Items
             End();
             button = pressed;
             charging = true;
+            earlyRelease = null;
             chargeTicks = 0;
             chargeTicksOwed = 0f;
             float comboCutSeconds = 0.15f;
@@ -506,7 +527,14 @@ namespace OvermorrowMod.Core.Items
         {
             bool full = chargeTicks >= chargeNeeded;
             End();
-            if (!full) return;
+            if (!full)
+            {
+                if (earlyRelease is not Swing release) return;
+
+                Begin(release);
+                comboSwing = true;
+                return;
+            }
 
             comboHits = 0;
             comboHitTicks = 0;
@@ -581,7 +609,7 @@ namespace OvermorrowMod.Core.Items
             return Blend(LastPose(hand), RestPose(hand), EasingUtils.EaseOutCubic(restTicks / 10f));
         }
 
-        protected Pose Blend(Pose from, Pose to, float k)
+        protected virtual Pose Blend(Pose from, Pose to, float k)
         {
             float start = LocalAngle(from.Offset);
             float rotation = start + MathHelper.WrapAngle(LocalAngle(to.Offset) - start) * k;
@@ -707,6 +735,14 @@ namespace OvermorrowMod.Core.Items
             afterimages.RemoveAll(afterimage => afterimage.Life <= 0);
         }
 
+        protected virtual int TrailTicks => swing.Kind == Kind.Spin ? 7 : 4;
+
+        protected virtual (Vector2 Inner, Vector2 Outer) TrailEdges(float t, float inner, float outer, Hands hand)
+        {
+            Pose pose = PoseAt(swing, t, hand);
+            return (BladePoint(pose, inner, hand), BladePoint(pose, outer, hand));
+        }
+
         private Afterimage SampleTrail(float from, float to, int segments, Hands hand, bool whole)
         {
             TrailStyle style = Trail.Value;
@@ -717,10 +753,8 @@ namespace OvermorrowMod.Core.Items
             for (int i = 0; i <= segments; i++)
             {
                 float k = i / (float)segments;
-                Pose pose = PoseAt(swing, MathHelper.Lerp(from, to, k), hand);
                 float taper = !style.Tapered ? 1f : whole ? MathF.Pow(MathF.Sin(MathHelper.Pi * k), 0.7f) : MathF.Pow(k, 0.6f);
-                inner[i] = BladePoint(pose, MathHelper.Lerp(edge, style.Inner, taper), hand);
-                outer[i] = BladePoint(pose, edge, hand);
+                (inner[i], outer[i]) = TrailEdges(MathHelper.Lerp(from, to, k), MathHelper.Lerp(edge, style.Inner, taper), edge, hand);
             }
 
             return new Afterimage(inner, outer, style, Owner.Center);
@@ -748,8 +782,7 @@ namespace OvermorrowMod.Core.Items
             bool trailing = swinging && timer > swing.Windup && timer < swing.Windup + swing.Strike + swing.Settle;
             if (!trailing || Trail == null || swing.Kind == Kind.Rush || swing.Damage == 0f) return;
 
-            int lag = swing.Kind == Kind.Spin ? 7 : 4;
-            float tail = Math.Max(swing.Windup, timer - lag);
+            float tail = Math.Max(swing.Windup, timer - TrailTicks);
             if (timer - tail <= 0.2f) return;
 
             foreach (Hands hand in SwingHands)
@@ -776,7 +809,7 @@ namespace OvermorrowMod.Core.Items
             PrimitiveRenderer.Draw(Main.spriteBatch, RibbonVertices(inner, outer, style.Edge, alpha, headAtU: 0f), edge, BlendState.Additive);
         }
 
-        private static List<VertexPositionColorTexture> RibbonVertices(Vector2[] inner, Vector2[] outer, Color color, float alpha, float headAtU)
+        protected static List<VertexPositionColorTexture> RibbonVertices(Vector2[] inner, Vector2[] outer, Color color, float alpha, float headAtU)
         {
             List<VertexPositionColorTexture> vertices = [];
             int last = inner.Length - 1;

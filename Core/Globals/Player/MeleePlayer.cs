@@ -1,3 +1,4 @@
+using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -8,6 +9,7 @@ namespace OvermorrowMod.Core.Globals
         public int SlowedTicks;
         public int CounterImmuneTicks;
         public int PassThroughTicks;
+        public Vector2? CarriedTo;
 
         public override bool CanBeHitByNPC(NPC npc, ref int cooldownSlot) => CounterImmuneTicks == 0 || DashPlayer.IgnoresDodges(npc);
 
@@ -20,6 +22,15 @@ namespace OvermorrowMod.Core.Globals
             float speed = 0.4f;
             Player.maxRunSpeed *= speed;
             Player.accRunSpeed *= speed;
+        }
+
+        public override void PreUpdateMovement()
+        {
+            if (CarriedTo is not Vector2 center) return;
+
+            Player.velocity = center - Player.Center;
+            Player.fallStart = (int)(Player.position.Y / 16f);
+            CarriedTo = null;
         }
 
         public override void PostUpdate()

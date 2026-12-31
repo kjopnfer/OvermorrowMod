@@ -24,5 +24,6 @@ namespace OvermorrowMod.Core.Items
         MachineGun = 1 << 15,
         Launcher = 1 << 16,
         Sniper = 1 << 17,
+        Hammer = 1 << 18,
     }
 }

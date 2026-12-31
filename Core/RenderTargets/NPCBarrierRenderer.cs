@@ -96,25 +96,28 @@ namespace OvermorrowMod.Core.RenderTargets
         private void DrawTargets(List<NPC> validNPCs)
         {
             foreach (NPC npc in validNPCs)
+                DrawCaptured(npc);
+        }
+
+        public static void DrawCaptured(NPC npc)
+        {
+            bool shouldDraw = true;
+
+            if (npc.ModNPC is OvermorrowNPC overmorrowNPC)
             {
-                bool shouldDraw = true;
+                // This is different because OvermorrowNPC has draw hooks that shouldn't be captured.
+                shouldDraw = overmorrowNPC.DrawOvermorrowNPC(Main.spriteBatch, Main.screenPosition, npc.GetAlpha(Color.White));
+                overmorrowNPC.PostDraw(Main.spriteBatch, Main.screenPosition, npc.GetAlpha(Color.White));
+            }
+            else if (npc.ModNPC is ModNPC modNPC)
+            {
+                shouldDraw = modNPC.PreDraw(Main.spriteBatch, Main.screenPosition, npc.GetAlpha(Color.White));
+                modNPC.PostDraw(Main.spriteBatch, Main.screenPosition, npc.GetAlpha(Color.White));
+            }
 
-                if (npc.ModNPC is OvermorrowNPC overmorrowNPC)
-                {
-                    // This is different because OvermorrowNPC has draw hooks that shouldn't be captured.
-                    shouldDraw = overmorrowNPC.DrawOvermorrowNPC(Main.spriteBatch, Main.screenPosition, npc.GetAlpha(Color.White));
-                    overmorrowNPC.PostDraw(Main.spriteBatch, Main.screenPosition, npc.GetAlpha(Color.White));
-                }
-                else if (npc.ModNPC is ModNPC modNPC)
-                {
-                    shouldDraw = modNPC.PreDraw(Main.spriteBatch, Main.screenPosition, npc.GetAlpha(Color.White));
-                    modNPC.PostDraw(Main.spriteBatch, Main.screenPosition, npc.GetAlpha(Color.White));
-                }
-
-                if (shouldDraw)
-                {
-                    Main.instance.DrawNPC(npc.whoAmI, false);
-                }
+            if (shouldDraw)
+            {
+                Main.instance.DrawNPC(npc.whoAmI, false);
             }
         }
     }

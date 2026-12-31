@@ -16,6 +16,8 @@ namespace OvermorrowMod.Core
         public Asset<Effect> FireballShader;
         public Asset<Effect> LightningShader;
         public Asset<Effect> CeladonMagic;
+        public Asset<Effect> ImpactRing;
+        public Asset<Effect> ChiselCracks;
 
         public Asset<Texture2D> BarrierNoiseTexture;
 
@@ -30,6 +32,8 @@ namespace OvermorrowMod.Core
             FireballShader = Assets.Request<Effect>("Effects/Fireball");
             LightningShader = Assets.Request<Effect>("Effects/Lightning");
             CeladonMagic = Assets.Request<Effect>("Effects/CeladonMagic");
+            ImpactRing = Assets.Request<Effect>("Effects/ImpactRing");
+            ChiselCracks = Assets.Request<Effect>("Effects/ChiselCracks");
 
             BarrierNoiseTexture = Assets.Request<Texture2D>("Assets/Textures/TextureMaps/color_range", AssetRequestMode.ImmediateLoad);
         }
@@ -45,6 +49,8 @@ namespace OvermorrowMod.Core
             FireballShader = null;
             LightningShader = null;
             CeladonMagic = null;
+            ImpactRing = null;
+            ChiselCracks = null;
         }
     }
 }
